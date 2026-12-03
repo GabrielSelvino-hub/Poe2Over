@@ -1656,7 +1656,7 @@ export const EN: Record<string, string> = {
   'ranking.metric.best_session': 'Longest Session',
   'ranking.metric.avg_session': 'Average Session',
   'ranking.metric.survival_rate': 'Survival (Lowest Deaths/Map)',
-  'ranking.metric.deaths_total': 'Most Deaths (Hall of Shame)',
+  'ranking.metric.deaths_total': 'Most Deaths',
   'ranking.metric.weapon_dps': 'Highest Weapon DPS',
   'ranking.metric.loans_lent': 'Clan Bank (Most Loans Lent)',
   'ranking.metric.composite': 'Overall Ranking (Composite Score)',

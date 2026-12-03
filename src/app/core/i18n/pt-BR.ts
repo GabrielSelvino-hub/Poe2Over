@@ -1655,7 +1655,7 @@ export const PT_BR: Record<string, string> = {
   'ranking.metric.best_session': 'Maior Sessão',
   'ranking.metric.avg_session': 'Média por Sessão',
   'ranking.metric.survival_rate': 'Sobrevivência (Menos Mortes/Mapa)',
-  'ranking.metric.deaths_total': 'Mais Mortes (Zoeira do Clã)',
+  'ranking.metric.deaths_total': 'Mais Mortes',
   'ranking.metric.weapon_dps': 'Maior DPS da Arma',
   'ranking.metric.loans_lent': 'Banco do Clã (Mais Empréstimos)',
   'ranking.metric.composite': 'Ranking Geral (Score Composto)',

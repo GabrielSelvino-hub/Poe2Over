@@ -52,12 +52,10 @@
       <section class="weights-box">
         <h4>Pesos do Ranking Geral (personalize como o clã pontua!)</h4>
         <div class="weights-grid">
-          <label><span>Máximo Gold ({{ weights().max_gold }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().max_gold" (ngModelChange)="setWeight('max_gold', $event)" /></label>
           <label><span>Mapas Feitos ({{ weights().maps_done }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().maps_done" (ngModelChange)="setWeight('maps_done', $event)" /></label>
           <label><span>Tempo Total ({{ weights().played_total }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().played_total" (ngModelChange)="setWeight('played_total', $event)" /></label>
           <label><span>Sobrevivência ({{ weights().survival_rate }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().survival_rate" (ngModelChange)="setWeight('survival_rate', $event)" /></label>
           <label><span>DPS da Arma ({{ weights().weapon_dps }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().weapon_dps" (ngModelChange)="setWeight('weapon_dps', $event)" /></label>
-          <label><span>Empréstimos ({{ weights().loans_lent }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().loans_lent" (ngModelChange)="setWeight('loans_lent', $event)" /></label>
         </div>
       </section>
     }

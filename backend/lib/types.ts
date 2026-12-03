@@ -73,6 +73,13 @@ export interface UserProfile {
   lastSeenAt: string;
 }
 
+/** Currency the player typed in the profile (Divine, Exalted, Chaos); each viewer converts it with today's prices. */
+export interface CurrencyHoldings {
+  divine: number;
+  exalted: number;
+  chaos: number;
+}
+
 export interface CharacterSummary {
   id: string;
   userId: string;
@@ -87,6 +94,7 @@ export interface CharacterSummary {
   currentGold: number;
   maxGold: number;
   weaponDps: number;
+  currency: CurrencyHoldings;
   isActive: boolean;
   updatedAt: string;
 }
@@ -141,6 +149,7 @@ export interface MemberStatsView {
     currentGold: number;
     maxGold: number;
     weaponDps: number;
+    currency: CurrencyHoldings;
     loansLentCount: number;
     loansPaidCount: number;
   };
@@ -283,6 +292,7 @@ export interface SyncPayload {
     currentGold: number;
     maxGold: number;
     weaponDps?: number;
+    currency?: Partial<CurrencyHoldings>;
   };
   gear?: GearSnapshot;
   sessions?: Array<{

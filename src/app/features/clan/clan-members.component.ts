@@ -7,6 +7,7 @@ import { formatDuration, formatGold } from './format-utils';
 import { GEAR_SLOTS } from './gear-capture';
 import { GearPaperdollComponent } from './gear-paperdoll.component';
 import { SessionTrackerService } from './session-tracker.service';
+import { CurrencyWealthService } from './currency-wealth.service';
 import { SocialApiService } from './social-api.service';
 import type { MemberStatsView } from './social-models';
 
@@ -158,7 +159,7 @@ import type { MemberStatsView } from './social-models';
               </header>
 
               <div class="stats-grid">
-                <div class="stat"><span>Máx. Gold</span><strong>{{ fmtGold(m.metrics.maxGold) }}</strong></div>
+                <div class="stat"><span>Patrimônio</span><strong class="copper-txt" [title]="wealth.parts(m.metrics.currency)">{{ wealth.format(m.metrics.currency) }}</strong></div>
                 <div class="stat"><span>Tempo Total</span><strong>{{ fmtDur(m.metrics.playedSecsTotal) }}</strong></div>
                 <div class="stat"><span>Últ. Sessão</span><strong>{{ fmtDur(m.metrics.lastSessionSecs) }}</strong></div>
                 <div class="stat"><span>Mapas</span><strong>{{ m.metrics.mapsDone }}</strong></div>
@@ -205,7 +206,7 @@ import type { MemberStatsView } from './social-models';
             <button class="icon-btn" (click)="inspecting.set(null)"><app-icon name="close" [size]="18" /></button>
           </header>
           <div class="modal-stats">
-            <div><span>Máx. Gold</span><strong>{{ fmtGold(target.metrics.maxGold) }}</strong></div>
+            <div><span>Patrimônio</span><strong [title]="wealth.parts(target.metrics.currency)">{{ wealth.format(target.metrics.currency) }}</strong></div>
             <div><span>Tempo Total</span><strong>{{ fmtDur(target.metrics.playedSecsTotal) }}</strong></div>
             <div><span>Média Sessão</span><strong>{{ fmtDur(target.metrics.avgSessionSecs) }}</strong></div>
             <div><span>Mapas</span><strong>{{ target.metrics.mapsDone }}</strong></div>
@@ -286,6 +287,7 @@ import type { MemberStatsView } from './social-models';
 })
 export class ClanMembersComponent {
   protected api = inject(SocialApiService);
+  protected wealth = inject(CurrencyWealthService);
   protected tracker = inject(SessionTrackerService);
   readonly compareMember = output<string>();
 

@@ -60,12 +60,15 @@ CREATE TABLE IF NOT EXISTS characters (
   deaths_cmd        INTEGER,
   current_gold      BIGINT NOT NULL DEFAULT 0,
   max_gold          BIGINT NOT NULL DEFAULT 0,
+  currency          JSONB NOT NULL DEFAULT '{}'::jsonb,
   weapon_dps        NUMERIC(12,2) NOT NULL DEFAULT 0,
   is_active         BOOLEAN NOT NULL DEFAULT TRUE,
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (user_id, name, league)
 );
 CREATE INDEX IF NOT EXISTS idx_chars_user_updated ON characters(user_id, updated_at DESC);
+-- Databases created before the currency column.
+ALTER TABLE characters ADD COLUMN IF NOT EXISTS currency JSONB NOT NULL DEFAULT '{}'::jsonb;
 
 CREATE TABLE IF NOT EXISTS gear_snapshots (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),

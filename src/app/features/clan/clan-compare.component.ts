@@ -5,6 +5,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { formatDuration, formatGold } from './format-utils';
 import { GEAR_SLOTS } from './gear-capture';
 import { GearItemCardComponent } from './item-card.component';
+import { CurrencyWealthService } from './currency-wealth.service';
 import { SocialApiService } from './social-api.service';
 import type { MemberStatsView } from './social-models';
 
@@ -149,6 +150,7 @@ interface CompareRow {
 })
 export class ClanCompareComponent {
   protected api = inject(SocialApiService);
+  protected wealth = inject(CurrencyWealthService);
   readonly preselectId = input<string | null>(null);
 
   protected readonly slots = GEAR_SLOTS;
@@ -205,8 +207,7 @@ export class ClanCompareComponent {
     };
 
     return [
-      makeRow('Máximo Gold', (m) => m.metrics.maxGold, (v) => formatGold(v)),
-      makeRow('Gold Atual', (m) => m.metrics.currentGold, (v) => formatGold(v)),
+      makeRow('Patrimônio', (m) => this.wealth.score(m.metrics.currency), (_v, m) => this.wealth.format(m.metrics.currency)),
       makeRow('Tempo Total Jogado', (m) => m.metrics.playedSecsTotal, (v) => formatDuration(v)),
       makeRow('Média por Sessão', (m) => m.metrics.avgSessionSecs, (v) => formatDuration(v)),
       makeRow('Maior Sessão', (m) => m.metrics.bestSessionSecs, (v) => formatDuration(v)),

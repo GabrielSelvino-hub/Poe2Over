@@ -4,6 +4,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { formatDuration, formatGold } from './format-utils';
 import { GEAR_SLOTS } from './gear-capture';
 import { GearPaperdollComponent } from './gear-paperdoll.component';
+import { CurrencyWealthService } from './currency-wealth.service';
 import { SocialApiService } from './social-api.service';
 
 @Component({
@@ -53,7 +54,7 @@ import { SocialApiService } from './social-api.service';
           </header>
 
           <div class="kpi-strip">
-            <div class="kpi"><span>Máximo Gold</span><strong>{{ fmtGold(p.metrics.maxGold) }}</strong></div>
+            <div class="kpi"><span>Patrimônio</span><strong [title]="wealth.parts(p.metrics.currency)">{{ wealth.format(p.metrics.currency) }}</strong></div>
             <div class="kpi"><span>Tempo Total</span><strong>{{ fmtDur(p.metrics.playedSecsTotal) }}</strong></div>
             <div class="kpi"><span>Média Sessão</span><strong>{{ fmtDur(p.metrics.avgSessionSecs) }}</strong></div>
             <div class="kpi"><span>Mapas Feitos</span><strong>{{ p.metrics.mapsDone }}</strong></div>
@@ -97,6 +98,7 @@ import { SocialApiService } from './social-api.service';
 })
 export class ClanInspectComponent {
   protected api = inject(SocialApiService);
+  protected wealth = inject(CurrencyWealthService);
   readonly initialCode = input<string | null>(null);
   readonly compareProfile = output<string>();
   readonly joinedClan = output<void>();

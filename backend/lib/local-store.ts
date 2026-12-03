@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { generateRecoveryCode, generateShortCode, generateToken, hashSecret, normalizeShortCode } from './codes.js';
+import { generateRecoveryCode, generateShortCode, generateToken, hashSecret, normalizeShortCode, normCurrency } from './codes.js';
 import type {
   CharacterSummary,
   ClanInfo,
@@ -267,6 +267,7 @@ export class LocalSocialStore implements SocialStore {
         currentGold: character?.currentGold ?? 0,
         maxGold: character?.maxGold ?? 0,
         weaponDps: character?.weaponDps ?? latestGear?.summary.weaponDps ?? 0,
+        currency: normCurrency(character?.currency),
         loansLentCount,
         loansPaidCount,
       },
@@ -393,6 +394,7 @@ export class LocalSocialStore implements SocialStore {
           currentGold: c.currentGold,
           maxGold: Math.max(c.currentGold, c.maxGold),
           weaponDps: c.weaponDps ?? 0,
+          currency: normCurrency(c.currency),
           isActive: true,
           updatedAt: now,
         };
@@ -407,6 +409,7 @@ export class LocalSocialStore implements SocialStore {
         existing.currentGold = c.currentGold;
         existing.maxGold = Math.max(existing.maxGold, c.maxGold, c.currentGold);
         if (c.weaponDps != null) existing.weaponDps = c.weaponDps;
+        if (c.currency) existing.currency = normCurrency({ ...existing.currency, ...c.currency });
         existing.isActive = true;
         existing.updatedAt = now;
       }

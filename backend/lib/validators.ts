@@ -66,6 +66,14 @@ export const syncSchema = z.object({
       currentGold: z.number().int().min(0).max(9_000_000_000_000),
       maxGold: z.number().int().min(0).max(9_000_000_000_000),
       weaponDps: z.number().min(0).max(10_000_000).optional(),
+      currency: z
+        .object({
+          divine: z.number().int().min(0).max(1_000_000_000),
+          exalted: z.number().int().min(0).max(1_000_000_000),
+          chaos: z.number().int().min(0).max(1_000_000_000),
+        })
+        .partial()
+        .optional(),
     })
     .optional(),
   gear: z

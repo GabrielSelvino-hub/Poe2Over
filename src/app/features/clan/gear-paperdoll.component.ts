@@ -11,30 +11,35 @@ import { TPipe } from '../../core/i18n/i18n';
 import { GEAR_SLOTS } from './gear-capture';
 import type { GearItemData } from './social-models';
 
-/** Base name (lowercase, English or Portuguese) → local icon. Generated from the craft data (public/data/base-icons.json). */
+/** Base or unique name (lowercase, English or Portuguese) → inventory art (public/data/base-icons.json). */
 const baseIcons = signal<Record<string, string>>({});
 let baseIconsLoading: Promise<void> | null = null;
 function loadBaseIcons(): void {
   baseIconsLoading ??= fetch('data/base-icons.json')
     .then((r) => r.json())
     .then((j: { names?: Record<string, string> }) => baseIcons.set(j.names ?? {}))
-    .catch(() => undefined);
+    .catch(() => {
+      baseIconsLoading = null;
+    });
 }
 
-/** Position of each slot in the PoE2 equipment screen: column, column span, row, row span (8 × 8 grid). */
+/**
+ * Position of each slot in the PoE 2 inventory: column, column span, row, row span. Columns 1 and 10 are the
+ * thin previews of the other weapon set; the equipment itself uses columns 2 to 9.
+ */
 const LAYOUT: Record<string, [number, number, number, number]> = {
-  mainHand: [1, 2, 1, 4],
-  offHand: [7, 2, 1, 4],
-  helm: [4, 2, 1, 2],
-  amulet: [6, 1, 3, 1],
-  ring1: [3, 1, 4, 1],
-  ring2: [6, 1, 4, 1],
-  body: [4, 2, 3, 3],
-  gloves: [2, 2, 5, 2],
-  belt: [4, 2, 6, 1],
-  boots: [6, 2, 5, 2],
-  flask1: [2, 1, 7, 2],
-  flask2: [7, 1, 7, 2],
+  mainHand: [2, 2, 1, 4],
+  offHand: [8, 2, 1, 4],
+  helm: [5, 2, 1, 2],
+  amulet: [7, 1, 3, 1],
+  ring1: [4, 1, 4, 1],
+  ring2: [7, 1, 4, 1],
+  body: [5, 2, 3, 3],
+  gloves: [3, 2, 5, 2],
+  belt: [5, 2, 6, 1],
+  boots: [7, 2, 5, 2],
+  flask1: [3, 1, 7, 2],
+  flask2: [8, 1, 7, 2],
 };
 const CHARMS = ['charm1', 'charm2', 'charm3'];
 const SLOT_KEYS: Record<string, string> = Object.fromEntries(
@@ -49,7 +54,8 @@ interface Tip {
 
 /**
  * Equipment screen in the Path of Exile 2 format (weapons, armour, jewellery, flasks and charms in their places,
- * weapon sets I and II), with the item tooltip on hover. Used in my profile and in the profiles of clan members.
+ * weapon sets I and II with the other set shown on the sides), with the item tooltip on hover.
+ * Used in my profile and in the profiles of clan members.
  */
 @Component({
   selector: 'app-gear-paperdoll',
@@ -57,10 +63,16 @@ interface Tip {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'pinned.set(null)', '(document:click)': 'pinned.set(null)' },
   template: `
-    <div class="doll">
-      <div class="sets">
-        @for (side of [0, 1]; track side) {
-          <div class="set-toggle" role="group" [attr.aria-label]="'clan.gear.weaponSet' | t">
+    <div class="frame">
+      <div class="title">{{ 'clan.gear.equipment' | t }}</div>
+      <div class="grid">
+        @for (side of sides; track side.col) {
+          <div
+            class="set-toggle"
+            [style.grid-column]="side.col"
+            role="group"
+            [attr.aria-label]="'clan.gear.weaponSet' | t"
+          >
             <button
               [class.on]="weaponSet() === 1"
               (click)="$event.stopPropagation(); weaponSet.set(1)"
@@ -75,9 +87,26 @@ interface Tip {
             </button>
           </div>
         }
-      </div>
 
-      <div class="grid">
+        @for (sw of swaps(); track sw.col) {
+          <button
+            class="swap"
+            [style.grid-column]="sw.col"
+            [attr.aria-label]="'clan.gear.weaponSet' | t"
+            (mouseenter)="hover(sw.item, $event)"
+            (mouseleave)="hovered.set(null)"
+            (click)="
+              $event.stopPropagation(); hovered.set(null); weaponSet.set(weaponSet() === 1 ? 2 : 1)
+            "
+          >
+            @if (sw.item; as it) {
+              @if (icon(it); as src) {
+                <img [src]="src" alt="" draggable="false" />
+              }
+            }
+          </button>
+        }
+
         @for (c of cells(); track c.id) {
           <button
             [class]="'cell r-' + rarity(c.item)"
@@ -124,7 +153,11 @@ interface Tip {
               (click)="pin(it, $event)"
             >
               @if (it) {
-                <span class="nm">{{ it.name }}</span>
+                @if (icon(it); as src) {
+                  <img [src]="src" alt="" draggable="false" />
+                } @else {
+                  <span class="nm">{{ it.name }}</span>
+                }
                 @if (editable()) {
                   <span
                     class="rm"
@@ -207,126 +240,173 @@ interface Tip {
     :host {
       display: block;
     }
-    .doll {
-      --u: 44px;
-      --g: 6px;
-      width: calc(8 * var(--u) + 7 * var(--g));
+    .frame {
+      --u: 50px;
+      --g: 7px;
+      --sw: 26px;
+      width: max-content;
       margin: 0 auto;
+      padding: 12px 18px 18px;
+      border: 1px solid #5a4a31;
+      border-radius: 6px;
+      background:
+        radial-gradient(ellipse at 50% 35%, rgba(120, 100, 70, 0.16), transparent 65%),
+        linear-gradient(180deg, #1c1a17, #0f0e0c);
+      box-shadow:
+        inset 0 0 0 1px #000,
+        inset 0 0 40px rgba(0, 0, 0, 0.8),
+        0 6px 20px rgba(0, 0, 0, 0.5);
     }
-    .sets {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 8px;
-    }
-    .set-toggle {
-      display: flex;
-      gap: 4px;
-      width: calc(2 * var(--u) + var(--g));
-      justify-content: center;
-    }
-    .set-toggle button {
-      width: 22px;
-      height: 30px;
-      border-radius: 5px;
-      border: 1px solid var(--line-2);
-      background: var(--bg-2);
-      color: var(--muted);
+    .title {
+      text-align: center;
+      margin: 0 auto 10px;
+      padding: 3px 26px;
+      width: max-content;
       font-family: var(--font-title);
-      cursor: pointer;
-    }
-    .set-toggle button.on {
-      background: #3a4552;
-      border-color: #8a9bb0;
-      color: #e8eef5;
+      font-size: 1.05rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #e8cf96;
+      background: linear-gradient(180deg, #2f271b, #1a150e);
+      border: 1px solid #7a6440;
+      border-radius: 3px;
+      text-shadow: 0 1px 2px #000;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(8, var(--u));
-      grid-template-rows: repeat(8, var(--u));
+      grid-template-columns: var(--sw) repeat(8, var(--u)) var(--sw);
+      grid-template-rows: 26px repeat(8, var(--u));
       gap: var(--g);
     }
-    .cell {
+    .set-toggle {
+      grid-row: 1;
+      display: flex;
+      gap: 3px;
+      justify-content: center;
+      align-items: center;
+    }
+    .set-toggle button {
+      width: 20px;
+      height: 24px;
+      padding: 0;
+      border-radius: 3px;
+      border: 1px solid #4a3d29;
+      background: #14110d;
+      color: #7d6d52;
+      font-family: var(--font-title);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .set-toggle button.on {
+      background: #3a2f1f;
+      border-color: #c9a865;
+      color: #f3dfae;
+    }
+
+    .cell,
+    .swap {
       position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 3px;
-      border-radius: 3px;
-      border: 1px solid #3c4650;
-      background: #1f2830;
+      padding: 4px;
+      border-radius: 2px;
+      border: 1px solid #3d3324;
+      background: radial-gradient(circle at 50% 45%, #15130f, #080706);
+      box-shadow:
+        inset 0 0 0 1px #000,
+        inset 0 0 14px rgba(0, 0, 0, 0.9);
       cursor: pointer;
       overflow: hidden;
       font: inherit;
       color: var(--text);
     }
     .cell.empty {
-      background: #1a2129;
-      border-color: #2a333c;
       cursor: default;
+      border-color: #2a241a;
     }
-    .cell img {
+    .cell img,
+    .swap img {
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
       pointer-events: none;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
     }
     .cell:not(.empty):hover,
     .cell.pinned {
-      outline: 1px solid #e8d9a8;
-      outline-offset: 0;
-    }
-    .cell.r-rare {
-      background: #3b443a;
-      border-color: #8f9a5e;
+      border-color: #d8b770;
+      box-shadow:
+        inset 0 0 0 1px #000,
+        inset 0 0 18px rgba(216, 183, 112, 0.18);
     }
     .cell.r-unique {
-      background: #3a322a;
-      border-color: #a9643a;
+      box-shadow:
+        inset 0 0 0 1px #000,
+        inset 0 -10px 18px rgba(175, 96, 37, 0.22);
+    }
+    .cell.r-rare {
+      box-shadow:
+        inset 0 0 0 1px #000,
+        inset 0 -10px 18px rgba(255, 255, 119, 0.1);
     }
     .cell.r-magic {
-      background: #2b3550;
-      border-color: #6271b8;
+      box-shadow:
+        inset 0 0 0 1px #000,
+        inset 0 -10px 18px rgba(136, 136, 255, 0.16);
     }
-    .cell.r-normal {
-      background: #2d3238;
-      border-color: #6c737a;
+
+    .swap {
+      grid-row: 2 / span 3;
+      padding: 2px;
+      opacity: 0.75;
     }
+    .swap:hover {
+      opacity: 1;
+      border-color: #8a7448;
+    }
+
     .slot-label {
-      font-size: 0.6rem;
+      font-size: 0.55rem;
       line-height: 1.1;
       text-align: center;
-      color: #56616c;
+      color: #4d4335;
       text-transform: uppercase;
       letter-spacing: 0.04em;
+      white-space: normal;
+      overflow-wrap: anywhere;
     }
     .nm {
       font-size: 0.62rem;
       line-height: 1.15;
       text-align: center;
-      color: var(--text-2);
+      color: #c8c8c8;
+      white-space: normal;
+      overflow-wrap: anywhere;
       display: -webkit-box;
-      -webkit-line-clamp: 3;
+      -webkit-line-clamp: 4;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
     .r-rare .nm {
-      color: #f5e88f;
+      color: #ffff77;
     }
     .r-unique .nm {
-      color: #e2894a;
+      color: #af6025;
     }
     .r-magic .nm {
-      color: #a9b6ff;
+      color: #8888ff;
     }
     .rm {
       position: absolute;
       top: 1px;
       right: 3px;
-      font-size: 13px;
+      font-size: 14px;
       line-height: 1;
-      color: var(--muted);
+      color: #b9a98a;
       opacity: 0;
       transition: opacity 0.12s;
+      text-shadow: 0 1px 2px #000;
     }
     .cell:hover .rm {
       opacity: 1;
@@ -335,8 +415,8 @@ interface Tip {
       color: var(--danger);
     }
     .charms {
-      grid-column: 3 / span 4;
-      grid-row: 7;
+      grid-column: 4 / span 4;
+      grid-row: 8;
       display: flex;
       justify-content: center;
       gap: var(--g);
@@ -446,11 +526,14 @@ export class GearPaperdollComponent {
   protected readonly pinned = signal<Tip | null>(null);
   protected readonly tip = computed(() => this.hovered() ?? this.pinned());
   protected readonly charmIds = CHARMS;
+  /** I / II toggles above each weapon column, like the game. */
+  protected readonly sides = [{ col: '2 / span 2' }, { col: '8 / span 2' }];
 
   constructor() {
     loadBaseIcons();
   }
 
+  /** Slots one row down (row 1 holds the I / II toggles). */
   protected readonly cells = computed(() => {
     const s = this.slots() ?? {};
     const two = this.weaponSet() === 2;
@@ -461,9 +544,19 @@ export class GearPaperdollComponent {
         key: SLOT_KEYS[real] ?? SLOT_KEYS[id],
         item: s[real] as GearItemData | undefined,
         col: `${c} / span ${cs}`,
-        row: `${r} / span ${rs}`,
+        row: `${r + 1} / span ${rs}`,
       };
     });
+  });
+
+  /** Thin previews of the other weapon set, at the far left (weapon) and far right (off hand). */
+  protected readonly swaps = computed(() => {
+    const s = this.slots() ?? {};
+    const other = this.weaponSet() === 1 ? '2' : '';
+    return [
+      { col: '1', item: s['mainHand' + other] as GearItemData | undefined },
+      { col: '10', item: s['offHand' + other] as GearItemData | undefined },
+    ];
   });
 
   protected slotKey(id: string): string {
@@ -479,9 +572,12 @@ export class GearPaperdollComponent {
     return 'normal';
   }
 
+  /** Unique art first (by name), then the base art. */
   protected icon(it: GearItemData): string {
     const map = baseIcons();
-    return map[(it.base || '').toLowerCase()] ?? map[(it.name || '').toLowerCase()] ?? '';
+    const name = (it.name || '').toLowerCase();
+    const base = (it.base || '').toLowerCase();
+    return (this.rarity(it) === 'unique' ? map[name] : undefined) ?? map[base] ?? map[name] ?? '';
   }
 
   /** Properties shown in the game tooltip (quality and item level have their own lines). */

@@ -1632,6 +1632,7 @@ export const EN: Record<string, string> = {
   'clan.gear.pastePlaceholder': 'Or paste copied PoE 2 item text here (Ctrl+C or Ctrl+Alt+C)…',
   'clan.gear.pasteBtn': 'Add pasted item',
   'clan.gear.weaponSet': 'Weapon set',
+  'clan.gear.equipment': 'Equipment',
   'clan.gear.remove': 'Remove',
 
   'clan.stash.rule.free': 'Free',

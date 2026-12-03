@@ -16,6 +16,15 @@ import { SocialApiService } from './social-api.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (api.user(); as u) {
+      <section class="kpi-strip">
+        <div class="kpi"><span>Tempo Total</span><strong>{{ fmtDur(tracker.totalPlayedSecs()) }}</strong></div>
+        <div class="kpi"><span>Sessão Atual</span><strong>{{ fmtDur(tracker.activeSession()?.activeSecs ?? 0) }}</strong></div>
+        <div class="kpi"><span>Média Sessão</span><strong>{{ fmtDur(tracker.avgSessionSecs()) }}</strong></div>
+        <div class="kpi"><span>Maior Sessão</span><strong>{{ fmtDur(tracker.bestSessionSecs()) }}</strong></div>
+        <div class="kpi"><span>Mapas Feitos</span><strong>{{ tracker.mapSummary().count }}</strong></div>
+        <div class="kpi"><span>Mortes Totais</span><strong class="danger">{{ tracker.totalDeaths() }}</strong></div>
+        <div class="kpi"><span>DPS Arma</span><strong class="copper">{{ tracker.gearSnapshot().summary.weaponDps || '—' }}</strong></div>
+      </section>
       <section class="panel gear-section">
         <div class="gear-layout">
           <app-gear-paperdoll [slots]="tracker.gearSlots()" [editable]="true" [(weaponSet)]="tracker.weaponSet" (remove)="tracker.removeGearSlot($event)" />
@@ -96,15 +105,6 @@ import { SocialApiService } from './social-api.service';
         </section>
       </div>
 
-      <section class="kpi-strip">
-        <div class="kpi"><span>Tempo Total</span><strong>{{ fmtDur(tracker.totalPlayedSecs()) }}</strong></div>
-        <div class="kpi"><span>Sessão Atual</span><strong>{{ fmtDur(tracker.activeSession()?.activeSecs ?? 0) }}</strong></div>
-        <div class="kpi"><span>Média Sessão</span><strong>{{ fmtDur(tracker.avgSessionSecs()) }}</strong></div>
-        <div class="kpi"><span>Maior Sessão</span><strong>{{ fmtDur(tracker.bestSessionSecs()) }}</strong></div>
-        <div class="kpi"><span>Mapas Feitos</span><strong>{{ tracker.mapSummary().count }}</strong></div>
-        <div class="kpi"><span>Mortes Totais</span><strong class="danger">{{ tracker.totalDeaths() }}</strong></div>
-        <div class="kpi"><span>DPS Arma</span><strong class="copper">{{ tracker.gearSnapshot().summary.weaponDps || '—' }}</strong></div>
-      </section>
 
     }
   `,

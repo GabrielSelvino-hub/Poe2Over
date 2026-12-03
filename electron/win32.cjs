@@ -33,6 +33,7 @@ function load() {
       MapVirtualKeyW: user32.func('uint32_t __stdcall MapVirtualKeyW(uint32_t code, uint32_t mapType)'),
       GetWindowThreadProcessId: user32.func('uint32_t __stdcall GetWindowThreadProcessId(void* hWnd, _Out_ uint32_t* pid)'),
       FindWindowW: user32.func('void* __stdcall FindWindowW(str16 cls, str16 title)'),
+      GetWindow: user32.func('uintptr_t __stdcall GetWindow(uintptr_t hWnd, uint32_t cmd)'),
     };
     // Last resort detection (executable name). If it fails, the other strategies still apply.
     try {
@@ -342,6 +343,32 @@ function foregroundHandle() {
   }
 }
 
+/**
+ * Is one of our windows below the foreground window (the game) in the Windows z-order? Walks up from our
+ * window (GW_HWNDPREV) looking for the foreground one. Only reads the window order, like the other queries.
+ * @param {Buffer} nativeHandle BrowserWindow.getNativeWindowHandle()
+ * @returns {boolean} true also when it cannot check (then the caller raises the window, as before)
+ */
+function isBelowForeground(nativeHandle) {
+  const a = load();
+  if (!a || !a.GetWindow || !nativeHandle) return true;
+  try {
+    const fg = a.GetForegroundWindow();
+    if (!fg) return false;
+    const target = BigInt(a.koffi.address(fg));
+    let h = nativeHandle.length >= 8 ? nativeHandle.readBigUInt64LE(0) : BigInt(nativeHandle.readUInt32LE(0));
+    // Few windows sit above a topmost overlay: the limit only guards against a broken chain.
+    for (let i = 0; i < 512; i++) {
+      h = BigInt(a.GetWindow(h, 3)); // GW_HWNDPREV: the window just above
+      if (!h) return false;
+      if (h === target) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 /** Gives focus back to a remembered window (like an Alt+Tab back to the game, after typing in the price window). */
 function restoreForeground(hwnd) {
   const a = load();
@@ -429,4 +456,4 @@ function sendCtrlTap(vk) {
   return true;
 }
 
-module.exports = { setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };
+module.exports = { setExtraTitle, foregroundHandle, isBelowForeground, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };

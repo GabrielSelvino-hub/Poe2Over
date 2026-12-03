@@ -1,5 +1,5 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
-import { generateRecoveryCode, generateShortCode, generateToken, hashSecret, normalizeShortCode } from './codes.js';
+import { generateRecoveryCode, generateShortCode, generateToken, hashSecret, normalizeShortCode, normCurrency } from './codes.js';
 import type {
   CharacterSummary,
   ClanInfo,
@@ -137,12 +137,12 @@ export class NeonSocialStore implements SocialStore {
         INSERT INTO characters (
           user_id, name, class_name, level, league,
           played_secs_total, played_secs_cmd, deaths_total, deaths_cmd,
-          current_gold, max_gold, weapon_dps, is_active, updated_at
+          current_gold, max_gold, weapon_dps, currency, is_active, updated_at
         )
         VALUES (
           ${userId}, ${c.name}, ${c.className}, ${c.level}, ${c.league},
           ${c.playedSecsTotal}, ${c.playedSecsCmd ?? null}, ${c.deathsTotal}, ${c.deathsCmd ?? null},
-          ${c.currentGold}, ${Math.max(c.currentGold, c.maxGold)}, ${c.weaponDps ?? 0}, TRUE, NOW()
+          ${c.currentGold}, ${Math.max(c.currentGold, c.maxGold)}, ${c.weaponDps ?? 0}, ${JSON.stringify(normCurrency(c.currency))}::jsonb, TRUE, NOW()
         )
         ON CONFLICT (user_id, name, league) DO UPDATE SET
           class_name = CASE WHEN EXCLUDED.class_name <> '' THEN EXCLUDED.class_name ELSE characters.class_name END,
@@ -154,6 +154,7 @@ export class NeonSocialStore implements SocialStore {
           current_gold = EXCLUDED.current_gold,
           max_gold = GREATEST(characters.max_gold, EXCLUDED.max_gold, EXCLUDED.current_gold),
           weapon_dps = CASE WHEN EXCLUDED.weapon_dps > 0 THEN EXCLUDED.weapon_dps ELSE characters.weapon_dps END,
+          currency = CASE WHEN ${!!c.currency}::boolean THEN EXCLUDED.currency ELSE characters.currency END,
           is_active = TRUE,
           updated_at = NOW()
         RETURNING id
@@ -408,6 +409,7 @@ export class NeonSocialStore implements SocialStore {
         currentGold: character?.currentGold ?? 0,
         maxGold: character?.maxGold ?? 0,
         weaponDps: character?.weaponDps ?? gear?.summary.weaponDps ?? 0,
+        currency: normCurrency(character?.currency),
         loansLentCount,
         loansPaidCount,
       },
@@ -963,6 +965,7 @@ export class NeonSocialStore implements SocialStore {
       currentGold: Number(r.current_gold ?? 0),
       maxGold: Number(r.max_gold ?? 0),
       weaponDps: Number(r.weapon_dps ?? 0),
+      currency: normCurrency(r.currency),
       isActive: Boolean(r.is_active),
       updatedAt: toIso(r.updated_at),
     };

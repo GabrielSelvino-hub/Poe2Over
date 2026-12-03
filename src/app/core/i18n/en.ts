@@ -1631,6 +1631,9 @@ export const EN: Record<string, string> = {
   'clan.gear.captureOff': 'Capture Gear in-game (Ctrl+Alt+C)',
   'clan.gear.pastePlaceholder': 'Or paste copied PoE 2 item text here (Ctrl+C or Ctrl+Alt+C)…',
   'clan.gear.pasteBtn': 'Add pasted item',
+  'clan.gear.weaponSet': 'Weapon set',
+  'clan.gear.equipment': 'Equipment',
+  'clan.gear.remove': 'Remove',
 
   'clan.stash.rule.free': 'Free',
   'clan.stash.rule.leveling': 'Leveling',
@@ -1653,7 +1656,7 @@ export const EN: Record<string, string> = {
   'ranking.metric.best_session': 'Longest Session',
   'ranking.metric.avg_session': 'Average Session',
   'ranking.metric.survival_rate': 'Survival (Lowest Deaths/Map)',
-  'ranking.metric.deaths_total': 'Most Deaths (Hall of Shame)',
+  'ranking.metric.deaths_total': 'Most Deaths',
   'ranking.metric.weapon_dps': 'Highest Weapon DPS',
   'ranking.metric.loans_lent': 'Clan Bank (Most Loans Lent)',
   'ranking.metric.composite': 'Overall Ranking (Composite Score)',

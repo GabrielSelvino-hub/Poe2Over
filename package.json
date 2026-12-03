@@ -120,5 +120,9 @@
       "en-US"
     ],
     "npmRebuild": false
+  },
+  "overrides": {
+    "cross-spawn": "^8.0.0",
+    "tar": "^8.1.0"
   }
 }

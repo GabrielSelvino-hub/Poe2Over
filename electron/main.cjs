@@ -20,7 +20,7 @@ const { LogWatcher } = require('./log-watcher.cjs');
 const { setLang, tr } = require('./lang.cjs');
 const { splashHtml } = require('./splash.cjs');
 const { findClientLogs } = require('./poe-paths.cjs');
-const { setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
+const { setExtraTitle, foregroundHandle, isBelowForeground, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap } = require('./win32.cjs');
 const { JsonStore } = require('./store.cjs');
 const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
@@ -324,8 +324,9 @@ function syncHotkeys(fg = stableForeground()) {
 }
 
 /**
- * In-game overlays (item, price, macros, regex): kept ready (no delay on hotkey) only while playing.
- * Created when the game gains focus and closed after 3 min without the game (frees ~320 MB for people not playing).
+ * In-game overlays: item info and price check are kept ready (no delay on the hotkey) only while playing.
+ * The macro and regex menus are only created on first use (each window is one more process while playing).
+ * All of them are closed after 3 min without the game (frees memory for people not playing).
  */
 let overlayCoolTimer = null;
 let overlaysWarm = false;
@@ -335,9 +336,6 @@ function trackGameForOverlays(inGame) {
     overlayCoolTimer = null;
     if (overlaysWarm) return;
     overlaysWarm = true;
-    const hk = config?.hotkeys || {};
-    if (hk.macroMenu && macroItems().length && !macroWin) createMacroWindow();
-    if (hk.regexMenu && !regexWin) createRegexWindow();
     if (config?.itemInfo?.enabled !== false && !itemWin) createItemWindow();
     if (config?.price?.enabled !== false && !priceWin) createPriceWindow();
   } else if (overlaysWarm && !overlayCoolTimer) {
@@ -440,10 +438,14 @@ function pollEnv() {
   syncHotkeys(fg);
   evalWidgets(fg);
   // The game may put itself on top again (also "topmost") when focused: raise the overlays again without stealing focus.
+  // Only when the game really is above them: raising every second made Windows recompose the screen for nothing.
   if (fg.poeFocused) {
+    const raise = (w) => {
+      if (isBelowForeground(w.getNativeWindowHandle())) w.moveTop();
+    };
     try {
-      if (hudWin && !hudWin.isDestroyed() && hudWin.isVisible()) hudWin.moveTop();
-      for (const k of WIDGET_KINDS) if (widgetShown[k] && widgetWins[k] && !widgetWins[k].isDestroyed()) widgetWins[k].moveTop();
+      if (hudWin && !hudWin.isDestroyed() && hudWin.isVisible()) raise(hudWin);
+      for (const k of WIDGET_KINDS) if (widgetShown[k] && widgetWins[k] && !widgetWins[k].isDestroyed()) raise(widgetWins[k]);
     } catch {
       /* ignore */
     }

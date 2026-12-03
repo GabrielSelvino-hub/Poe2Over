@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
-import { formatDuration, formatGold } from '../clan/format-utils';
+import { formatDuration } from '../clan/format-utils';
 import { SocialApiService } from '../clan/social-api.service';
 import type { CompositeWeights, RankingEntry, RankingMetric } from '../clan/social-models';
 
@@ -22,20 +22,19 @@ export class RankingComponent {
   protected readonly range = signal<'7d' | '30d' | 'all'>('all');
 
   protected readonly weights = signal<CompositeWeights>({
-    max_gold: 20,
+    // Gold and loans are out of the overall ranking: sent as 0 so the server does not apply its defaults.
+    max_gold: 0,
     maps_done: 25,
     played_total: 15,
     survival_rate: 15,
     weapon_dps: 15,
-    loans_lent: 10,
+    loans_lent: 0,
   });
 
   protected readonly metrics: RankingMetric[] = [
     'maps_done',
-    'max_gold',
     'played_total',
     'best_session',
-    'avg_session',
     'survival_rate',
     'weapon_dps',
     'loans_lent',
@@ -65,8 +64,6 @@ export class RankingComponent {
   protected formatValue(entry: RankingEntry): string {
     const m = this.metric();
     switch (m) {
-      case 'max_gold':
-        return formatGold(entry.value);
       case 'played_total':
       case 'best_session':
       case 'avg_session':

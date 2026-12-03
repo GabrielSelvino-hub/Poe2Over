@@ -1630,6 +1630,9 @@ export const PT_BR: Record<string, string> = {
   'clan.gear.captureOff': 'Capturar Gear no jogo (Ctrl+Alt+C)',
   'clan.gear.pastePlaceholder': 'Ou cole aqui o texto copiado de qualquer item do PoE 2 (Ctrl+C ou Ctrl+Alt+C)…',
   'clan.gear.pasteBtn': 'Adicionar item colado',
+  'clan.gear.weaponSet': 'Conjunto de armas',
+  'clan.gear.equipment': 'Equipamento',
+  'clan.gear.remove': 'Remover',
 
   'clan.stash.rule.free': 'Livre',
   'clan.stash.rule.leveling': 'Leveling',
@@ -1652,7 +1655,7 @@ export const PT_BR: Record<string, string> = {
   'ranking.metric.best_session': 'Maior Sessão',
   'ranking.metric.avg_session': 'Média por Sessão',
   'ranking.metric.survival_rate': 'Sobrevivência (Menos Mortes/Mapa)',
-  'ranking.metric.deaths_total': 'Mais Mortes (Zoeira do Clã)',
+  'ranking.metric.deaths_total': 'Mais Mortes',
   'ranking.metric.weapon_dps': 'Maior DPS da Arma',
   'ranking.metric.loans_lent': 'Banco do Clã (Mais Empréstimos)',
   'ranking.metric.composite': 'Ranking Geral (Score Composto)',

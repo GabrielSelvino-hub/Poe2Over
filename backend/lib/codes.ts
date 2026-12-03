@@ -39,3 +39,18 @@ export function generateRecoveryCode(): string {
 export function hashSecret(secret: string): string {
   return crypto.createHash('sha256').update(secret.trim()).digest('hex');
 }
+
+/** Currency amounts (Divine, Exalted, Chaos) cleaned for storage; accepts the JSONB column as object or text. */
+export function normCurrency(v: unknown): { divine: number; exalted: number; chaos: number } {
+  let o: unknown = v;
+  if (typeof o === 'string') {
+    try {
+      o = JSON.parse(o);
+    } catch {
+      o = {};
+    }
+  }
+  const r = (o && typeof o === 'object' ? o : {}) as Record<string, unknown>;
+  const n = (x: unknown) => Math.max(0, Math.min(1_000_000_000, Math.floor(Number(x) || 0)));
+  return { divine: n(r.divine), exalted: n(r.exalted), chaos: n(r.chaos) };
+}

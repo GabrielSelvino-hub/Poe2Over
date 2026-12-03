@@ -5,16 +5,54 @@ import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { formatDuration, formatGold } from './format-utils';
 import { GEAR_SLOTS } from './gear-capture';
-import { GearItemCardComponent } from './item-card.component';
+import { GearPaperdollComponent } from './gear-paperdoll.component';
 import { SessionTrackerService } from './session-tracker.service';
+import { CurrencyWealthService } from './currency-wealth.service';
 import { SocialApiService } from './social-api.service';
 
 @Component({
   selector: 'app-clan-profile',
-  imports: [FormsModule, TPipe, IconComponent, GearItemCardComponent],
+  imports: [FormsModule, TPipe, IconComponent, GearPaperdollComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (api.user(); as u) {
+      <section class="kpi-strip">
+        <div class="kpi"><span>Tempo Total</span><strong>{{ fmtDur(tracker.totalPlayedSecs()) }}</strong></div>
+        <div class="kpi"><span>Sessão Atual</span><strong>{{ fmtDur(tracker.activeSession()?.activeSecs ?? 0) }}</strong></div>
+        <div class="kpi"><span>Média Sessão</span><strong>{{ fmtDur(tracker.avgSessionSecs()) }}</strong></div>
+        <div class="kpi"><span>Maior Sessão</span><strong>{{ fmtDur(tracker.bestSessionSecs()) }}</strong></div>
+        <div class="kpi"><span>Mapas Feitos</span><strong>{{ tracker.mapSummary().count }}</strong></div>
+        <div class="kpi"><span>Mortes Totais</span><strong class="danger">{{ tracker.totalDeaths() }}</strong></div>
+        <div class="kpi"><span>DPS Arma</span><strong class="copper">{{ tracker.gearSnapshot().summary.weaponDps || '—' }}</strong></div>
+      </section>
+      <section class="panel gear-section">
+        <div class="gear-layout">
+          <app-gear-paperdoll [slots]="tracker.gearSlots()" [editable]="true" [(weaponSet)]="tracker.weaponSet" (remove)="tracker.removeGearSlot($event)" />
+          <div class="gear-side">
+            <h3><app-icon name="swords" [size]="18" /> Meu Gear & Armas ({{ tracker.gearSnapshot().summary.totalSlotsFilled }}/{{ slots.length }})</h3>
+            <p class="sub">Ative a captura e aperte <strong>Ctrl+Alt+C</strong> (ou sua Omnikey) com o mouse sobre cada peça equipada no PoE 2. O app só lê o texto que o próprio jogo copia nessa hora: não lê memória nem tela, e é uma ação por tecla. Armas vão para o conjunto (I ou II) que estiver aberto ao lado.</p>
+            <button class="btn capture-btn" [class.capture-on]="api.captureMode() === 'gear'" (click)="toggleCapture()">
+              <app-icon name="spark" [size]="15" />
+              {{ (api.captureMode() === 'gear' ? 'clan.gear.captureOn' : 'clan.gear.captureOff') | t }}
+            </button>
+            <div class="paste-box">
+              <textarea rows="4" [(ngModel)]="pasteText" [placeholder]="'clan.gear.pastePlaceholder' | t"></textarea>
+              <div class="paste-actions">
+                <select [(ngModel)]="pasteSlot">
+                  <option value="">Slot automático</option>
+                  @for (s of slots; track s.id) {
+                    <option [value]="s.id">{{ s.i18nKey | t }}</option>
+                  }
+                </select>
+                <button class="btn primary small" [disabled]="!pasteText.trim()" (click)="pasteItem()">
+                  <app-icon name="plus" [size]="14" /> {{ 'clan.gear.pasteBtn' | t }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div class="top-grid">
         <section class="panel">
           <div class="panel-head">
@@ -41,20 +79,20 @@ import { SocialApiService } from './social-api.service';
         </section>
 
         <section class="panel">
-          <h3><app-icon name="coins" [size]="17" /> Gold & Personagem</h3>
+          <h3><app-icon name="coins" [size]="17" /> Moedas & Personagem</h3>
           <div class="gold-row">
-            <label>
-              <span>Gold atual no jogo (atualiza o recorde automaticamente)</span>
-              <div class="inline">
-                <input type="number" min="0" [(ngModel)]="goldInput" [placeholder]="tracker.currentGold().toString()" />
-                <button class="btn primary small" (click)="saveGold()">Salvar Gold</button>
-              </div>
-            </label>
-            <div class="gold-record">
-              <span>Máximo Gold</span>
-              <strong>{{ fmtGold(tracker.maxGold()) }}</strong>
+            <div class="cur-inputs">
+              <label><span>Divinos</span><input type="number" min="0" [(ngModel)]="curDivine" [placeholder]="tracker.currency().divine.toString()" /></label>
+              <label><span>Exaltados</span><input type="number" min="0" [(ngModel)]="curExalted" [placeholder]="tracker.currency().exalted.toString()" /></label>
+              <label><span>Caos</span><input type="number" min="0" [(ngModel)]="curChaos" [placeholder]="tracker.currency().chaos.toString()" /></label>
+              <button class="btn primary small" (click)="saveCurrency()">Salvar</button>
+            </div>
+            <div class="gold-record" [title]="wealth.parts(tracker.currency())">
+              <span>Patrimônio</span>
+              <strong>{{ wealth.format(tracker.currency()) }}</strong>
             </div>
           </div>
+          <p class="sub">Quantos Divinos, Exaltados e Caos você tem. O total é convertido com os preços da aba Economia e aparece para o clã.</p>
 
           <div class="char-edit">
             <input [(ngModel)]="charName" [placeholder]="tracker.character()" />
@@ -67,67 +105,7 @@ import { SocialApiService } from './social-api.service';
         </section>
       </div>
 
-      <section class="kpi-strip">
-        <div class="kpi"><span>Tempo Total</span><strong>{{ fmtDur(tracker.totalPlayedSecs()) }}</strong></div>
-        <div class="kpi"><span>Sessão Atual</span><strong>{{ fmtDur(tracker.activeSession()?.activeSecs ?? 0) }}</strong></div>
-        <div class="kpi"><span>Média Sessão</span><strong>{{ fmtDur(tracker.avgSessionSecs()) }}</strong></div>
-        <div class="kpi"><span>Maior Sessão</span><strong>{{ fmtDur(tracker.bestSessionSecs()) }}</strong></div>
-        <div class="kpi"><span>Mapas Feitos</span><strong>{{ tracker.mapSummary().count }}</strong></div>
-        <div class="kpi"><span>Mortes Totais</span><strong class="danger">{{ tracker.totalDeaths() }}</strong></div>
-        <div class="kpi"><span>DPS Arma</span><strong class="copper">{{ tracker.gearSnapshot().summary.weaponDps || '—' }}</strong></div>
-      </section>
 
-      <section class="panel gear-section">
-        <div class="panel-head">
-          <div>
-            <h3><app-icon name="swords" [size]="18" /> Meu Gear & Armas ({{ tracker.gearSnapshot().summary.totalSlotsFilled }}/{{ slots.length }})</h3>
-            <p class="sub">Zero leitura de memória: ative a captura e aperte <strong>Ctrl+Alt+C</strong> (ou sua Omnikey) nas peças equipadas no PoE 2.</p>
-          </div>
-          <button
-            class="btn"
-            [class.capture-on]="api.captureMode() === 'gear'"
-            (click)="toggleCapture()"
-          >
-            <app-icon name="spark" [size]="15" />
-            {{ (api.captureMode() === 'gear' ? 'clan.gear.captureOn' : 'clan.gear.captureOff') | t }}
-          </button>
-        </div>
-
-        <div class="paste-box">
-          <textarea rows="3" [(ngModel)]="pasteText" [placeholder]="'clan.gear.pastePlaceholder' | t"></textarea>
-          <div class="paste-actions">
-            <select [(ngModel)]="pasteSlot">
-              <option value="">Slot automático</option>
-              @for (s of slots; track s.id) {
-                <option [value]="s.id">{{ s.i18nKey | t }}</option>
-              }
-            </select>
-            <button class="btn primary small" [disabled]="!pasteText.trim()" (click)="pasteItem()">
-              <app-icon name="plus" [size]="14" /> {{ 'clan.gear.pasteBtn' | t }}
-            </button>
-          </div>
-        </div>
-
-        <div class="slots-grid">
-          @for (s of slots; track s.id) {
-            <div class="slot-card">
-              <div class="slot-head">
-                <span class="slot-name">{{ s.i18nKey | t }}</span>
-                @if (tracker.gearSlots()[s.id]) {
-                  <button class="icon-btn" title="Remover" (click)="tracker.removeGearSlot(s.id)">
-                    <app-icon name="trash" [size]="13" />
-                  </button>
-                }
-              </div>
-              @if (tracker.gearSlots()[s.id]; as item) {
-                <app-gear-item-card [item]="item" [compact]="true" />
-              } @else {
-                <div class="empty-slot">Vazio</div>
-              }
-            </div>
-          }
-        </div>
-      </section>
     }
   `,
   styles: `
@@ -142,6 +120,9 @@ import { SocialApiService } from './social-api.service';
     .gold-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
     .gold-row label { display: flex; flex-direction: column; gap: 5px; font-size: var(--fs-xs); color: var(--text-2); flex: 1; }
     .inline { display: flex; gap: 8px; }
+    .cur-inputs { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; flex: 1; }
+    .cur-inputs label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); }
+    .cur-inputs input { width: 92px; }
     .gold-record { background: var(--bg-2); border: 1px solid var(--copper-dim); border-radius: 8px; padding: 8px 14px; text-align: right; }
     .gold-record span { display: block; font-size: 0.72rem; color: var(--muted); }
     .gold-record strong { font-size: var(--fs-lg); color: var(--ember); }
@@ -155,7 +136,12 @@ import { SocialApiService } from './social-api.service';
     .kpi strong { font-size: var(--fs-lg); color: var(--title); font-variant-numeric: tabular-nums; }
     .kpi strong.danger { color: var(--danger); }
     .kpi strong.copper { color: var(--copper-2); }
-    .paste-box { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .gear-section { margin-bottom: 16px; }
+    .gear-layout { display: flex; gap: 22px; align-items: flex-start; flex-wrap: wrap; }
+    .gear-side { flex: 1; min-width: 300px; display: flex; flex-direction: column; gap: 10px; }
+    .gear-side .sub { margin: 0; }
+    .capture-btn { align-self: flex-start; }
+    .paste-box { display: flex; flex-direction: column; gap: 8px; }
     .paste-box textarea { width: 100%; resize: vertical; font-size: var(--fs-xs); }
     .paste-actions { display: flex; gap: 8px; align-items: center; }
     .slots-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
@@ -174,11 +160,15 @@ import { SocialApiService } from './social-api.service';
 })
 export class ClanProfileComponent {
   protected api = inject(SocialApiService);
+  protected wealth = inject(CurrencyWealthService);
   protected tracker = inject(SessionTrackerService);
 
   protected readonly slots = GEAR_SLOTS;
   protected readonly copied = signal<string | null>(null);
   protected goldInput: number | null = null;
+  protected curDivine: number | null = null;
+  protected curExalted: number | null = null;
+  protected curChaos: number | null = null;
   protected charName = '';
   protected charClass = '';
   protected charLevel: number | null = null;
@@ -188,6 +178,12 @@ export class ClanProfileComponent {
 
   protected fmtDur = formatDuration;
   protected fmtGold = formatGold;
+
+  protected saveCurrency(): void {
+    this.tracker.updateCurrency({ divine: this.curDivine, exalted: this.curExalted, chaos: this.curChaos });
+    this.curDivine = this.curExalted = this.curChaos = null;
+    this.api.syncNow();
+  }
 
   protected saveGold(): void {
     if (this.goldInput === null || this.goldInput < 0) return;

@@ -5,14 +5,15 @@ import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { formatDuration, formatGold } from './format-utils';
 import { GEAR_SLOTS } from './gear-capture';
-import { GearItemCardComponent } from './item-card.component';
+import { GearPaperdollComponent } from './gear-paperdoll.component';
 import { SessionTrackerService } from './session-tracker.service';
+import { CurrencyWealthService } from './currency-wealth.service';
 import { SocialApiService } from './social-api.service';
 import type { MemberStatsView } from './social-models';
 
 @Component({
   selector: 'app-clan-members',
-  imports: [FormsModule, TPipe, IconComponent, GearItemCardComponent],
+  imports: [FormsModule, TPipe, IconComponent, GearPaperdollComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!api.activeClan()) {
@@ -158,7 +159,7 @@ import type { MemberStatsView } from './social-models';
               </header>
 
               <div class="stats-grid">
-                <div class="stat"><span>Máx. Gold</span><strong>{{ fmtGold(m.metrics.maxGold) }}</strong></div>
+                <div class="stat"><span>Patrimônio</span><strong class="copper-txt" [title]="wealth.parts(m.metrics.currency)">{{ wealth.format(m.metrics.currency) }}</strong></div>
                 <div class="stat"><span>Tempo Total</span><strong>{{ fmtDur(m.metrics.playedSecsTotal) }}</strong></div>
                 <div class="stat"><span>Últ. Sessão</span><strong>{{ fmtDur(m.metrics.lastSessionSecs) }}</strong></div>
                 <div class="stat"><span>Mapas</span><strong>{{ m.metrics.mapsDone }}</strong></div>
@@ -205,26 +206,18 @@ import type { MemberStatsView } from './social-models';
             <button class="icon-btn" (click)="inspecting.set(null)"><app-icon name="close" [size]="18" /></button>
           </header>
           <div class="modal-stats">
-            <div><span>Máx. Gold</span><strong>{{ fmtGold(target.metrics.maxGold) }}</strong></div>
+            <div><span>Patrimônio</span><strong [title]="wealth.parts(target.metrics.currency)">{{ wealth.format(target.metrics.currency) }}</strong></div>
             <div><span>Tempo Total</span><strong>{{ fmtDur(target.metrics.playedSecsTotal) }}</strong></div>
             <div><span>Média Sessão</span><strong>{{ fmtDur(target.metrics.avgSessionSecs) }}</strong></div>
             <div><span>Mapas</span><strong>{{ target.metrics.mapsDone }}</strong></div>
             <div><span>Mortes</span><strong>{{ target.metrics.deathsTotal }}</strong></div>
             <div><span>DPS Arma</span><strong>{{ target.metrics.weaponDps || '—' }}</strong></div>
           </div>
-          <div class="gear-modal-grid">
-            @for (slot of slots; track slot.id) {
-              @if (target.gear?.slots?.[slot.id]; as it) {
-                <div class="slot-wrap">
-                  <div class="slot-label">{{ slot.i18nKey | t }}</div>
-                  <app-gear-item-card [item]="it" />
-                </div>
-              }
-            }
-            @if (!target.gear || target.gear.summary.totalSlotsFilled === 0) {
-              <p class="muted">Este amigo ainda não capturou peças de gear.</p>
-            }
-          </div>
+          @if (!target.gear || target.gear.summary.totalSlotsFilled === 0) {
+            <p class="muted">Este amigo ainda não capturou peças de gear.</p>
+          } @else {
+            <app-gear-paperdoll [slots]="target.gear.slots" />
+          }
         </div>
       </div>
     }
@@ -294,6 +287,7 @@ import type { MemberStatsView } from './social-models';
 })
 export class ClanMembersComponent {
   protected api = inject(SocialApiService);
+  protected wealth = inject(CurrencyWealthService);
   protected tracker = inject(SessionTrackerService);
   readonly compareMember = output<string>();
 

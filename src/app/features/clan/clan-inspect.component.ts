@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { formatDuration, formatGold } from './format-utils';
 import { GEAR_SLOTS } from './gear-capture';
-import { GearItemCardComponent } from './item-card.component';
+import { GearPaperdollComponent } from './gear-paperdoll.component';
+import { CurrencyWealthService } from './currency-wealth.service';
 import { SocialApiService } from './social-api.service';
 
 @Component({
   selector: 'app-clan-inspect',
-  imports: [FormsModule, TPipe, IconComponent, GearItemCardComponent],
+  imports: [FormsModule, IconComponent, GearPaperdollComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="panel search-box">
@@ -54,7 +54,7 @@ import { SocialApiService } from './social-api.service';
           </header>
 
           <div class="kpi-strip">
-            <div class="kpi"><span>Máximo Gold</span><strong>{{ fmtGold(p.metrics.maxGold) }}</strong></div>
+            <div class="kpi"><span>Patrimônio</span><strong [title]="wealth.parts(p.metrics.currency)">{{ wealth.format(p.metrics.currency) }}</strong></div>
             <div class="kpi"><span>Tempo Total</span><strong>{{ fmtDur(p.metrics.playedSecsTotal) }}</strong></div>
             <div class="kpi"><span>Média Sessão</span><strong>{{ fmtDur(p.metrics.avgSessionSecs) }}</strong></div>
             <div class="kpi"><span>Mapas Feitos</span><strong>{{ p.metrics.mapsDone }}</strong></div>
@@ -62,19 +62,11 @@ import { SocialApiService } from './social-api.service';
             <div class="kpi"><span>DPS Arma</span><strong class="copper">{{ p.metrics.weaponDps || '—' }}</strong></div>
           </div>
 
-          <div class="gear-grid">
-            @for (s of slots; track s.id) {
-              @if (p.gear?.slots?.[s.id]; as it) {
-                <div>
-                  <div class="slot-label">{{ s.i18nKey | t }}</div>
-                  <app-gear-item-card [item]="it" />
-                </div>
-              }
-            }
-            @if (!p.gear || p.gear.summary.totalSlotsFilled === 0) {
-              <p class="muted">Nenhum equipamento capturado ainda.</p>
-            }
-          </div>
+          @if (!p.gear || p.gear.summary.totalSlotsFilled === 0) {
+            <p class="muted">Nenhum equipamento capturado ainda.</p>
+          } @else {
+            <app-gear-paperdoll [slots]="p.gear.slots" />
+          }
         </section>
       }
     }
@@ -106,6 +98,7 @@ import { SocialApiService } from './social-api.service';
 })
 export class ClanInspectComponent {
   protected api = inject(SocialApiService);
+  protected wealth = inject(CurrencyWealthService);
   readonly initialCode = input<string | null>(null);
   readonly compareProfile = output<string>();
   readonly joinedClan = output<void>();

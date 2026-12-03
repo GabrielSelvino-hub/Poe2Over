@@ -14,7 +14,7 @@ Projeto open source (MIT), inspirado no [Exile-UI](https://github.com/Lailloken/
 ## FAQ:
 
 É pesado? Vai lagar o PC ou o jogo?
-> R: Não, consome aproximadamente 30-50mb de RAM e nada de processador, parece pesado mas é leve.
+> R: Não. Parado, usa menos de 0,2% do processador e cerca de 300 MB de RAM (é um app Electron, com alguns processos). Enquanto você joga, só as janelas de item e de price check ficam prontas; os menus de macro e regex abrem na primeira vez que você usa. Se a placa de vídeo for fraca, dá para desligar a aceleração gráfica em Configurações → Comportamento.
 
 Corro risco de tomar ban?
 > Não, segue todas as normas, regras e padrões da GGG, uma ação por clique, sem OCR (leitura de tela) assim como Exiled Exchange 2, PoE Overlay, ExileUI e etc...

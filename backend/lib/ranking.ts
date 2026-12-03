@@ -15,12 +15,12 @@ export interface RankingEntry {
 }
 
 export const DEFAULT_WEIGHTS: CompositeWeights = {
-  max_gold: 20,
+  max_gold: 0,
   maps_done: 25,
   played_total: 15,
   survival_rate: 15,
   weapon_dps: 15,
-  loans_lent: 10,
+  loans_lent: 0,
 };
 
 function survivalScore(m: MemberStatsView['metrics']): number {

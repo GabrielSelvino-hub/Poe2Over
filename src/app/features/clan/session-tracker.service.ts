@@ -5,7 +5,7 @@ import { ItemLangService } from '../item/item-lang.service';
 import { parseItem } from '../item/item-parser';
 import { MapTrackerService } from '../maps/map-tracker.service';
 import { buildGearSnapshot, toGearItem } from './gear-capture';
-import type { GearItemData, GearSnapshot, LocalPlaySession } from './social-models';
+import type { CurrencyHoldings, GearItemData, GearSnapshot, LocalPlaySession } from './social-models';
 
 interface LocalTrackerState {
   character: string;
@@ -17,6 +17,7 @@ interface LocalTrackerState {
   deathsLive: number;
   currentGold: number;
   maxGold: number;
+  currency: CurrencyHoldings;
   guildTag: string;
   sessions: LocalPlaySession[];
   gearSlots: Record<string, GearItemData>;
@@ -38,6 +39,7 @@ function emptyState(): LocalTrackerState {
     deathsLive: 0,
     currentGold: 0,
     maxGold: 0,
+    currency: { divine: 0, exalted: 0, chaos: 0 },
     guildTag: '',
     sessions: [],
     gearSlots: {},
@@ -70,6 +72,8 @@ export class SessionTrackerService {
 
   readonly currentGold = computed(() => this.state().currentGold);
   readonly maxGold = computed(() => this.state().maxGold);
+  /** Divine, Exalted and Chaos the player typed in the profile. */
+  readonly currency = computed<CurrencyHoldings>(() => ({ divine: 0, exalted: 0, chaos: 0, ...((this.state().currency as Partial<CurrencyHoldings> | undefined) ?? {}) }));
   readonly gearSlots = computed(() => this.state().gearSlots);
   /** Weapon set being captured (I or II, like the swap in the game): weapons and off hands go to that set. */
   readonly weaponSet = signal<1 | 2>(1);
@@ -245,6 +249,14 @@ export class SessionTrackerService {
     this.bump();
   }
 
+  /** Saves the currency typed in the profile (empty fields keep the current amount); synced so the clan sees the wealth. */
+  updateCurrency(h: { divine?: number | null; exalted?: number | null; chaos?: number | null }): void {
+    const now = this.currency();
+    const clean = (v: number | null | undefined, cur: number) => (v === null || v === undefined ? cur : Math.max(0, Math.floor(Number(v) || 0)));
+    this.patch({ currency: { divine: clean(h.divine, now.divine), exalted: clean(h.exalted, now.exalted), chaos: clean(h.chaos, now.chaos) } });
+    this.bump();
+  }
+
   updateCharacterManual(name: string, className: string, level: number, league: string): void {
     this.patch({
       character: name.trim() || this.character(),
@@ -348,6 +360,7 @@ export class SessionTrackerService {
         currentGold: st.currentGold,
         maxGold: st.maxGold,
         weaponDps: snap.summary.weaponDps,
+        currency: this.currency(),
       },
       gear: snap.summary.totalSlotsFilled > 0 ? snap : undefined,
       sessions: recentSessions,

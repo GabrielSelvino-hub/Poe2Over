@@ -1,0 +1,508 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isValidShortCode, normalizeShortCode } from './codes.js';
+import { checkRateLimit } from './rate-limit.js';
+import { computeRanking } from './ranking.js';
+import type { CompositeWeights, RankingMetric, SocialStore, UserProfile } from './types.js';
+import {
+  addLoanPaymentSchema,
+  addStashItemSchema,
+  addWishlistSchema,
+  adjustCurrencySchema,
+  createClanSchema,
+  createInviteSchema,
+  createLoanSchema,
+  joinClanSchema,
+  recoverSchema,
+  registerSchema,
+  syncSchema,
+  toggleWishlistSchema,
+  updateClanSchema,
+  updateLoanSchema,
+  updateProfileSchema,
+  updateStashItemSchema,
+} from './validators.js';
+
+type Req = IncomingMessage & { body?: unknown };
+
+class HttpError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function getClientIp(req: Req): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
+  return req.socket?.remoteAddress || 'unknown';
+}
+
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(JSON.stringify(body));
+}
+
+function sendHtml(res: ServerResponse, status: number, html: string): void {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.end(html);
+}
+
+function setCors(res: ServerResponse): void {
+  const allowed = process.env.ALLOWED_ORIGINS || '*';
+  res.setHeader('Access-Control-Allow-Origin', allowed);
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+}
+
+async function readJsonBody(req: Req): Promise<unknown> {
+  if (req.body !== undefined) {
+    if (typeof req.body === 'string') {
+      return req.body.trim() ? JSON.parse(req.body) : {};
+    }
+    return req.body;
+  }
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    size += buf.length;
+    if (size > 2 * 1024 * 1024) throw new HttpError(413, 'Payload muito grande (máx 2MB)');
+    chunks.push(buf);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8').trim();
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new HttpError(400, 'JSON inválido');
+  }
+}
+
+function parseOrThrow<T>(schema: { safeParse(v: unknown): { success: true; data: T } | { success: false; error: { issues: Array<{ path: (string | number)[]; message: string }> } } }, raw: unknown): T {
+  const res = schema.safeParse(raw);
+  if (!res.success) {
+    const first = res.error.issues[0];
+    const where = first?.path?.length ? `${first.path.join('.')}: ` : '';
+    throw new HttpError(400, `${where}${first?.message || 'Dados inválidos'}`);
+  }
+  return res.data;
+}
+
+async function requireUser(req: Req, store: SocialStore): Promise<UserProfile> {
+  const auth = String(req.headers.authorization || '');
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token) throw new HttpError(401, 'Autenticação necessária');
+  const user = await store.findUserByToken(token);
+  if (!user) throw new HttpError(401, 'Sessão inválida ou expirada');
+  return user;
+}
+
+async function requireClanMember(store: SocialStore, clanId: string, userId: string): Promise<'owner' | 'officer' | 'member'> {
+  const role = await store.getClanRole(clanId, userId);
+  if (!role) throw new HttpError(403, 'Você não faz parte deste clã');
+  return role;
+}
+
+function enforceRate(req: Req, bucket: string, max: number, windowMs: number): void {
+  const r = checkRateLimit(`${bucket}:${getClientIp(req)}`, max, windowMs);
+  if (!r.allowed) throw new HttpError(429, `Muitas tentativas. Aguarde ${r.retryAfterSec}s.`);
+}
+
+function escapeHtml(s: string): string {
+  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+}
+
+function deepLinkHtml(code: string, subtitle: string): string {
+  const deepUrl = `olhoopoeaee://open/${encodeURIComponent(code)}`;
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Olho O Poe Aee! — Código ${escapeHtml(code)}</title>
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#181613; color:#e4ded3; font-family:'Segoe UI',system-ui,sans-serif; padding:24px; }
+  .card { max-width:440px; width:100%; background:#24201c; border:1px solid #40372d; border-radius:14px; padding:28px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.55); }
+  h1 { margin:0 0 8px; color:#f1ebe0; font-size:22px; letter-spacing:.08em; text-transform:uppercase; }
+  p { color:#a89f90; margin:8px 0 18px; line-height:1.5; font-size:15px; }
+  .code { display:inline-block; font-size:34px; font-weight:700; letter-spacing:.28em; padding:12px 22px 12px 28px; border-radius:10px; background:#0f0d0b; border:1px solid #c98a52; color:#ff9b4a; margin:8px 0 20px; }
+  .actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+  a.btn, button.btn { cursor:pointer; text-decoration:none; border-radius:8px; padding:11px 18px; font-size:15px; font-weight:600; border:1px solid #c98a52; background:#c98a52; color:#181613; }
+  button.btn.sec { background:transparent; color:#e4ded3; border-color:#40372d; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Olho O Poe Aee!</h1>
+    <p>${escapeHtml(subtitle)}</p>
+    <div class="code" id="code">${escapeHtml(code)}</div>
+    <div class="actions">
+      <a class="btn" href="${deepUrl}">Abrir no App</a>
+      <button class="btn sec" onclick="navigator.clipboard?.writeText('${escapeHtml(code)}').then(()=>{this.textContent='Copiado!'})">Copiar Código</button>
+    </div>
+    <p style="font-size:13px;margin-top:18px">Se o aplicativo não abrir automaticamente, abra o <strong>Olho O Poe Aee!</strong> e digite o código acima na aba <strong>Clã</strong>.</p>
+  </div>
+  <script>setTimeout(function(){ location.href = ${JSON.stringify(deepUrl)}; }, 150);</script>
+</body>
+</html>`;
+}
+
+export async function handleApiRequest(req: Req, res: ServerResponse, store: SocialStore): Promise<void> {
+  setCors(res);
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+
+  try {
+    const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const pathname = url.pathname.replace(/\/+$/, '') || '/';
+    const method = (req.method || 'GET').toUpperCase();
+
+    // Deep-link redirect page: /open/ABCD or /api/open/ABCD
+    let m = /^\/(?:api\/)?open\/([A-Za-z0-9]{4})$/i.exec(pathname);
+    if (m && method === 'GET') {
+      enforceRate(req, 'open', 30, 60_000);
+      const code = normalizeShortCode(m[1]);
+      const found = await store.lookupCode(code);
+      const subtitle =
+        found?.kind === 'clan'
+          ? `Convite para o clã [${found.clan.tag}] ${found.clan.name} (${found.clan.memberCount} membros)`
+          : found?.kind === 'profile'
+            ? `Perfil e Gear compartilhado de ${found.profile.displayName}`
+            : 'Use este código dentro do aplicativo Olho O Poe Aee!';
+      sendHtml(res, 200, deepLinkHtml(code, subtitle));
+      return;
+    }
+
+    // Health check
+    if (pathname === '/api/health' && method === 'GET') {
+      sendJson(res, 200, await store.health());
+      return;
+    }
+
+    // Auth: register & recover
+    if (pathname === '/api/auth/register' && method === 'POST') {
+      enforceRate(req, 'register', 10, 60_000);
+      const body = parseOrThrow(registerSchema, await readJsonBody(req));
+      const result = await store.registerUser(body.displayName, body.poeAccount);
+      sendJson(res, 201, result);
+      return;
+    }
+
+    if (pathname === '/api/auth/recover' && method === 'POST') {
+      enforceRate(req, 'recover', 10, 60_000);
+      const body = parseOrThrow(recoverSchema, await readJsonBody(req));
+      const result = await store.recoverUser(body.recoveryCode);
+      if (!result) throw new HttpError(404, 'Código de recuperação inválido');
+      sendJson(res, 200, result);
+      return;
+    }
+
+    // Public code lookup / shared profile (4-char)
+    m = /^\/api\/share\/([A-Za-z0-9]{4})$/i.exec(pathname);
+    if (m && method === 'GET') {
+      enforceRate(req, 'share', 25, 60_000);
+      const code = normalizeShortCode(m[1]);
+      if (!isValidShortCode(code)) throw new HttpError(400, 'Código deve ter 4 caracteres');
+      const league = url.searchParams.get('league') || undefined;
+      const found = await store.lookupCode(code);
+      if (!found) throw new HttpError(404, 'Código não encontrado ou expirado');
+      if (found.kind === 'profile' && league) {
+        const filtered = await store.getSharedProfile(code, league);
+        sendJson(res, 200, { kind: 'profile', code, profile: filtered ?? found.profile });
+        return;
+      }
+      sendJson(res, 200, found);
+      return;
+    }
+
+    // Authenticated routes below
+    const user = await requireUser(req, store);
+
+    if (pathname === '/api/profile') {
+      if (method === 'GET') {
+        const clans = await store.listUserClans(user.id);
+        sendJson(res, 200, { user, clans });
+        return;
+      }
+      if (method === 'PATCH') {
+        const body = parseOrThrow(updateProfileSchema, await readJsonBody(req));
+        const updated = await store.updateProfile(user.id, body);
+        sendJson(res, 200, { user: updated });
+        return;
+      }
+    }
+
+    if (pathname === '/api/sync' && method === 'POST') {
+      const body = parseOrThrow(syncSchema, await readJsonBody(req));
+      const resSync = await store.syncUserData(user.id, body);
+      sendJson(res, 200, resSync);
+      return;
+    }
+
+    // Clans collection
+    if (pathname === '/api/clans') {
+      if (method === 'GET') {
+        sendJson(res, 200, { clans: await store.listUserClans(user.id) });
+        return;
+      }
+      if (method === 'POST') {
+        const body = parseOrThrow(createClanSchema, await readJsonBody(req));
+        const created = await store.createClan(user.id, body);
+        sendJson(res, 201, created);
+        return;
+      }
+    }
+
+    if (pathname === '/api/clans/join' && method === 'POST') {
+      enforceRate(req, 'join', 15, 60_000);
+      const body = parseOrThrow(joinClanSchema, await readJsonBody(req));
+      const code = normalizeShortCode(body.code);
+      if (!isValidShortCode(code)) throw new HttpError(400, 'Código de convite deve ter 4 letras/números');
+      const joined = await store.joinClanByCode(user.id, code);
+      sendJson(res, 200, joined);
+      return;
+    }
+
+    // Clan item: /api/clans/:id
+    m = /^\/api\/clans\/([0-9a-f-]{36})$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      const role = await requireClanMember(store, clanId, user.id);
+      if (method === 'GET') {
+        const league = url.searchParams.get('league') || undefined;
+        const range = (url.searchParams.get('range') as '7d' | '30d' | 'all') || 'all';
+        const detail = await store.getClanDetail(clanId, league, range);
+        const invites = role === 'owner' || role === 'officer' ? await store.listInvites(clanId) : await store.listInvites(clanId);
+        sendJson(res, 200, { ...detail, clan: { ...detail.clan, role }, invites });
+        return;
+      }
+      if (method === 'PATCH') {
+        const body = parseOrThrow(updateClanSchema, await readJsonBody(req));
+        const clan = await store.updateClan(clanId, user.id, body);
+        sendJson(res, 200, { clan });
+        return;
+      }
+      if (method === 'DELETE') {
+        const out = await store.leaveClan(clanId, user.id);
+        sendJson(res, 200, out);
+        return;
+      }
+    }
+
+    // Clan invites: /api/clans/:id/invites
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/invites$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      await requireClanMember(store, clanId, user.id);
+      if (method === 'GET') {
+        sendJson(res, 200, { invites: await store.listInvites(clanId) });
+        return;
+      }
+      if (method === 'POST') {
+        const body = parseOrThrow(createInviteSchema, await readJsonBody(req));
+        const invite = await store.createInvite(clanId, user.id, body);
+        sendJson(res, 201, { invite });
+        return;
+      }
+    }
+
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/invites\/([A-Za-z0-9]{4})$/i.exec(pathname);
+    if (m && method === 'DELETE') {
+      const clanId = m[1];
+      const role = await requireClanMember(store, clanId, user.id);
+      if (role !== 'owner' && role !== 'officer') throw new HttpError(403, 'Apenas líder/oficiais podem revogar convites');
+      const ok = await store.revokeInvite(clanId, m[2]);
+      sendJson(res, 200, { revoked: ok });
+      return;
+    }
+
+    // Clan compare: /api/clans/:id/compare
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/compare$/i.exec(pathname);
+    if (m && method === 'GET') {
+      const clanId = m[1];
+      await requireClanMember(store, clanId, user.id);
+      const league = url.searchParams.get('league') || undefined;
+      const range = (url.searchParams.get('range') as '7d' | '30d' | 'all') || 'all';
+      const wanted = (url.searchParams.get('members') || '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      const detail = await store.getClanDetail(clanId, league, range);
+      const selected = wanted.length ? detail.members.filter((mb) => wanted.includes(mb.userId)) : detail.members.slice(0, 4);
+      sendJson(res, 200, { clan: detail.clan, members: selected, leagues: detail.leagues });
+      return;
+    }
+
+    // Clan ranking: /api/clans/:id/ranking
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/ranking$/i.exec(pathname);
+    if (m && method === 'GET') {
+      const clanId = m[1];
+      await requireClanMember(store, clanId, user.id);
+      const league = url.searchParams.get('league') || undefined;
+      const range = (url.searchParams.get('range') as '7d' | '30d' | 'all') || 'all';
+      const metric = (url.searchParams.get('metric') as RankingMetric) || 'maps_done';
+      const weights: Partial<CompositeWeights> = {};
+      for (const k of ['max_gold', 'maps_done', 'played_total', 'survival_rate', 'weapon_dps', 'loans_lent'] as const) {
+        const v = url.searchParams.get(`w_${k}`);
+        if (v !== null && Number.isFinite(Number(v))) weights[k] = Math.max(0, Math.min(100, Number(v)));
+      }
+      const detail = await store.getClanDetail(clanId, league, range);
+      const entries = computeRanking(detail.members, metric, weights);
+      sendJson(res, 200, { clan: detail.clan, metric, range, league: league || 'all', leagues: detail.leagues, entries });
+      return;
+    }
+
+    // Guild Stash: /api/clans/:id/stash
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/stash$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      await requireClanMember(store, clanId, user.id);
+      if (method === 'GET') {
+        const league = url.searchParams.get('league') || undefined;
+        sendJson(res, 200, await store.listStash(clanId, league));
+        return;
+      }
+      if (method === 'POST') {
+        const body = parseOrThrow(addStashItemSchema, await readJsonBody(req));
+        const item = await store.addStashItem(clanId, user.id, body);
+        sendJson(res, 201, { item });
+        return;
+      }
+    }
+
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/stash\/([0-9a-f-]{36})$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      const itemId = m[2];
+      await requireClanMember(store, clanId, user.id);
+      if (method === 'PATCH') {
+        const body = parseOrThrow(updateStashItemSchema, await readJsonBody(req));
+        const out = await store.updateStashItem(clanId, itemId, user.id, body);
+        sendJson(res, 200, out);
+        return;
+      }
+      if (method === 'DELETE') {
+        const deleted = await store.deleteStashItem(clanId, itemId, user.id);
+        sendJson(res, 200, { deleted });
+        return;
+      }
+    }
+
+    // Guild Wishlist: /api/clans/:id/wishlist
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/wishlist$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      await requireClanMember(store, clanId, user.id);
+      if (method === 'GET') {
+        const league = url.searchParams.get('league') || undefined;
+        sendJson(res, 200, { wishlist: await store.listWishlist(clanId, league) });
+        return;
+      }
+      if (method === 'POST') {
+        const body = parseOrThrow(addWishlistSchema, await readJsonBody(req));
+        const wish = await store.addWishlistItem(clanId, user.id, body);
+        sendJson(res, 201, { wish });
+        return;
+      }
+    }
+
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/wishlist\/([0-9a-f-]{36})$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      const wishId = m[2];
+      await requireClanMember(store, clanId, user.id);
+      if (method === 'PATCH') {
+        const body = parseOrThrow(toggleWishlistSchema, await readJsonBody(req));
+        const wish = await store.toggleWishlistItem(clanId, wishId, user.id, body.fulfilled);
+        sendJson(res, 200, { wish });
+        return;
+      }
+      if (method === 'DELETE') {
+        sendJson(res, 200, { deleted: await store.deleteWishlistItem(clanId, wishId, user.id) });
+        return;
+      }
+    }
+
+    // Guild Currencies: /api/clans/:id/currencies
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/currencies$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      await requireClanMember(store, clanId, user.id);
+      if (method === 'GET') {
+        const league = url.searchParams.get('league') || 'Standard';
+        sendJson(res, 200, { currencies: await store.listCurrencies(clanId, league) });
+        return;
+      }
+      if (method === 'POST') {
+        const body = parseOrThrow(adjustCurrencySchema, await readJsonBody(req));
+        const entry = await store.adjustCurrency(clanId, user.id, body);
+        sendJson(res, 200, { entry });
+        return;
+      }
+    }
+
+    // Clan Loans: /api/clans/:id/loans
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/loans$/i.exec(pathname);
+    if (m) {
+      const clanId = m[1];
+      await requireClanMember(store, clanId, user.id);
+      if (method === 'GET') {
+        const league = url.searchParams.get('league') || undefined;
+        sendJson(res, 200, { loans: await store.listLoans(clanId, league) });
+        return;
+      }
+      if (method === 'POST') {
+        const body = parseOrThrow(createLoanSchema, await readJsonBody(req));
+        if (body.lenderId !== user.id && body.borrowerId !== user.id) {
+          throw new HttpError(403, 'Você precisa ser o credor ou o devedor do empréstimo');
+        }
+        const loan = await store.createLoan(clanId, user.id, body);
+        sendJson(res, 201, { loan });
+        return;
+      }
+    }
+
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/loans\/([0-9a-f-]{36})$/i.exec(pathname);
+    if (m && method === 'PATCH') {
+      const clanId = m[1];
+      const loanId = m[2];
+      await requireClanMember(store, clanId, user.id);
+      const body = parseOrThrow(updateLoanSchema, await readJsonBody(req));
+      const loan = await store.updateLoanStatus(clanId, loanId, user.id, body.action, body.returnToStash);
+      sendJson(res, 200, { loan });
+      return;
+    }
+
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/loans\/([0-9a-f-]{36})\/payments$/i.exec(pathname);
+    if (m && method === 'POST') {
+      const clanId = m[1];
+      const loanId = m[2];
+      await requireClanMember(store, clanId, user.id);
+      const body = parseOrThrow(addLoanPaymentSchema, await readJsonBody(req));
+      const loan = await store.addLoanPayment(clanId, loanId, user.id, body.amount, body.note);
+      sendJson(res, 200, { loan });
+      return;
+    }
+
+    throw new HttpError(404, 'Rota não encontrada');
+  } catch (err) {
+    if (err instanceof HttpError) {
+      sendJson(res, err.status, { error: err.message });
+      return;
+    }
+    const msg = err instanceof Error ? err.message : 'Erro interno do servidor';
+    const isClientErr = /não encontrado|inválido|revogado|expirado|limite|permissão|mesma pessoa|aguardando|quitado|ativo/i.test(msg);
+    sendJson(res, isClientErr ? 400 : 500, { error: msg });
+  }
+}

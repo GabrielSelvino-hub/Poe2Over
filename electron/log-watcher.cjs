@@ -23,9 +23,23 @@ const RE_LEVEL = /\] : (.+?) \(([^)]+)\) is now level (\d+)/;
 const RE_DEATH = /] : (.+?) (?:has been slain|has committed suicide).?$/;
 const RE_LOGIN = /connected to [^ ]*\.login\.|\*{5} LOG FILE OPENING/i;
 const RE_TIME = /^(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2})/;
+// Official server responses to /played and /deaths in Client.txt (EN and PT-BR).
+const RE_PLAYED_EN = /\] : You have played for (?:(\d+)\s+days?,?\s*)?(?:(\d+)\s+hours?,?\s*)?(?:(\d+)\s+minutes?,?\s*)?(?:and\s+)?(\d+)\s+seconds?\.?/i;
+const RE_PLAYED_PT = /\] : Voc[êe] jogou por (?:(\d+)\s+dias?,?\s*)?(?:(\d+)\s+horas?,?\s*)?(?:(\d+)\s+minutos?,?\s*)?(?:e\s+)?(\d+)\s+segundos?\.?/i;
+const RE_DEATHS_TOTAL = /\] : (?:You have died (\d+) times?|Voc[êe] morreu (\d+) vez(?:es)?)\.?/i;
+// Passive guild tag detection from guild chat lines: "&<TAG> CharacterName: ..." (never reads or stores chat text).
+const RE_GUILD_TAG = /\] &<([^>\r\n]{1,12})>\s+([^:\r\n]{1,40}):/;
 
 // Bugged area IDs in PoE2 (same fix used by Exile-UI).
 const BUGGED_IDS = { c_g2_9_2_: 'c_g2_9_2', c_g3_16_: 'c_g3_16' };
+
+function parsePlayedMatch(m) {
+  const days = Number(m[1] || 0);
+  const hours = Number(m[2] || 0);
+  const mins = Number(m[3] || 0);
+  const secs = Number(m[4] || 0);
+  return days * 86400 + hours * 3600 + mins * 60 + secs;
+}
 
 function parseLine(line) {
   const time = (RE_TIME.exec(line) || [])[1] || null;
@@ -41,6 +55,12 @@ function parseLine(line) {
   if (m) return { type: 'level', character: m[1].trim(), className: m[2].trim(), level: Number(m[3]), time };
   m = RE_DEATH.exec(line);
   if (m) return { type: 'death', character: m[1].trim(), time };
+  m = RE_PLAYED_EN.exec(line) || RE_PLAYED_PT.exec(line);
+  if (m) return { type: 'played', seconds: parsePlayedMatch(m), time };
+  m = RE_DEATHS_TOTAL.exec(line);
+  if (m) return { type: 'deathsTotal', total: Number(m[1] || m[2] || 0), time };
+  m = RE_GUILD_TAG.exec(line);
+  if (m) return { type: 'guild', tag: m[1].trim(), character: m[2].trim(), time };
   if (RE_LOGIN.test(line)) return { type: 'login', time };
   return null;
 }
@@ -104,6 +124,9 @@ class LogWatcher {
       const lines = buf.toString('utf8').split(/\r?\n/);
       let lastArea = null;
       let lastLevel = null;
+      let lastPlayed = null;
+      let lastDeathsTotal = null;
+      let lastGuild = null;
       let loginAfterArea = false;
       for (const line of lines) {
         const ev = parseLine(line);
@@ -113,8 +136,14 @@ class LogWatcher {
           loginAfterArea = false;
         } else if (ev.type === 'login') loginAfterArea = true;
         else if (ev.type === 'level' && (!this.character || ev.character.toLowerCase() === this.character)) lastLevel = ev;
+        else if (ev.type === 'played') lastPlayed = ev;
+        else if (ev.type === 'deathsTotal') lastDeathsTotal = ev;
+        else if (ev.type === 'guild') lastGuild = ev;
       }
       if (lastLevel) this.emit({ ...lastLevel, initial: true });
+      if (lastPlayed) this.emit({ ...lastPlayed, initial: true });
+      if (lastDeathsTotal) this.emit({ ...lastDeathsTotal, initial: true });
+      if (lastGuild) this.emit({ ...lastGuild, initial: true });
       if (lastArea) this.emit({ ...lastArea, initial: true });
       // Last event was a login with no area after it: the player is on the login/character selection screen.
       if (loginAfterArea) this.emit({ type: 'login', time: null, initial: true });

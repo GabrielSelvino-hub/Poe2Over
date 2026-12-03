@@ -38,6 +38,23 @@ export interface HudCommand {
 /** Response of price requests (the main process never throws: it returns ok/error). */
 export type PriceReply<T> = { ok: true; data: T } | { ok: false; error: string; retry?: number };
 
+export type SocialReply<T = unknown> = { ok: true; status: number; data: T } | { ok: false; status: number; error: string };
+export type SocialCaptureMode = 'gear' | 'stash' | 'loan' | null;
+export interface SocialDeepLink {
+  action: string;
+  code: string;
+}
+export interface SocialSessionInfo {
+  authenticated: boolean;
+  user: {
+    id: string;
+    displayName: string;
+    poeAccount: string;
+    shareCode: string;
+    shareEnabled: boolean;
+  } | null;
+}
+
 export interface ExiladoPriceApi {
   onShow(cb: (p: { text: string; locked: boolean }) => void): Unsub;
   size(height: number): void;
@@ -152,6 +169,16 @@ export interface ExiladoBridge {
     dragEnd(): void;
     resetPosition(): void;
   };
+  social: {
+    getSession(): Promise<SocialSessionInfo>;
+    setSession(s: { token: string; user: SocialSessionInfo['user'] }): Promise<boolean>;
+    clearSession(): Promise<boolean>;
+    request<T = unknown>(opts: { baseUrl: string; method?: string; pathname: string; body?: unknown; skipAuth?: boolean }): Promise<SocialReply<T>>;
+    setCaptureMode(mode: SocialCaptureMode): void;
+    onCapturedItem(cb: (payload: { mode: Exclude<SocialCaptureMode, null>; text: string }) => void): Unsub;
+    onDeepLink(cb: (dl: SocialDeepLink) => void): Unsub;
+    consumeDeepLink(): Promise<SocialDeepLink | null>;
+  };
 }
 
 /** Browser implementation (ng serve without Electron) to develop the interface. */
@@ -240,6 +267,46 @@ function browserFallback(): ExiladoBridge {
       dragStart: () => {},
       dragEnd: () => {},
       resetPosition: () => {},
+    },
+    social: {
+      getSession: async () => {
+        const s = read<{ token: string; user: SocialSessionInfo['user'] }>('poe2over-social-session');
+        return s?.token ? { authenticated: true, user: s.user ?? null } : { authenticated: false, user: null };
+      },
+      setSession: async (s) => (write('poe2over-social-session', s), true),
+      clearSession: async () => (localStorage.removeItem('poe2over-social-session'), true),
+      request: async <T = unknown>(opts: { baseUrl: string; method?: string; pathname: string; body?: unknown; skipAuth?: boolean }): Promise<SocialReply<T>> => {
+        try {
+          const cleanBase = opts.baseUrl.trim().replace(/\/+$/, '');
+          const s = read<{ token: string }>('poe2over-social-session');
+          const res = await fetch(cleanBase + opts.pathname, {
+            method: opts.method || 'GET',
+            headers: {
+              Accept: 'application/json',
+              ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+              ...(!opts.skipAuth && s?.token ? { Authorization: `Bearer ${s.token}` } : {}),
+            },
+            body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+          });
+          const text = await res.text();
+          let json: unknown = null;
+          try {
+            json = text ? JSON.parse(text) : null;
+          } catch {
+            /* ignore */
+          }
+          if (!res.ok) {
+            return { ok: false, status: res.status, error: (json as { error?: string })?.error || `HTTP ${res.status}` };
+          }
+          return { ok: true, status: res.status, data: json as T };
+        } catch {
+          return { ok: false, status: 0, error: 'Sem conexão com a API.' };
+        }
+      },
+      setCaptureMode: () => {},
+      onCapturedItem: noop,
+      onDeepLink: noop,
+      consumeDeepLink: async () => null,
     },
   };
 }

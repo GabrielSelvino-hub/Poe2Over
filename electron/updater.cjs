@@ -17,8 +17,9 @@ const { Readable, Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { tr } = require('./lang.cjs');
 
-const REPO = 'zahduk/guia-do-exilado';
-const HEADERS = { 'User-Agent': 'guia-do-exilado-updater', Accept: 'application/vnd.github+json' };
+// Fork repo for releases (leave empty to disable upstream auto-overwrite until configured).
+const REPO = process.env.POE2OVER_UPDATE_REPO || '';
+const HEADERS = { 'User-Agent': 'olho-o-poe-aee-updater', Accept: 'application/vnd.github+json' };
 
 function parseVersion(v) {
   return String(v || '')
@@ -57,6 +58,10 @@ class Updater {
 
   async check() {
     if (this.busy) return this.status;
+    if (!REPO) {
+      this.set({ state: 'none', checkedAt: Date.now() });
+      return this.status;
+    }
     this.set({ state: 'checking', error: undefined });
     try {
       const res = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, { headers: HEADERS });

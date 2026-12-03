@@ -8,6 +8,8 @@ import { LevelService } from '../features/campaign/level.service';
 import { LogWatcherService } from '../core/log-watcher.service';
 import { TimerService } from '../features/campaign/timer.service';
 import { MapTrackerService } from '../features/maps/map-tracker.service';
+import { SessionTrackerService } from '../features/clan/session-tracker.service';
+import { SocialApiService } from '../features/clan/social-api.service';
 import { ToolsService } from '../features/tools/tools.service';
 import { UpdateService } from '../core/update.service';
 import { WidgetSyncService } from '../features/tools/widget-sync.service';
@@ -51,6 +53,10 @@ export class ShellComponent {
   private readonly widgetSync = inject(WidgetSyncService);
   /** Records the map runs (Atlas) all the time, even without opening the tab. */
   private readonly mapTracker = inject(MapTrackerService);
+  /** Records play sessions, global deaths, /played and /deaths all the time. */
+  private readonly sessionTracker = inject(SessionTrackerService);
+  /** Connects cloud sync and olhoopoeaee:// deep links at startup. */
+  private readonly socialApi = inject(SocialApiService);
 
   protected readonly nav = [
     { path: '/campanha', icon: 'map', label: 'nav.campaign' },
@@ -59,10 +65,13 @@ export class ShellComponent {
     { path: '/builds', icon: 'swords', label: 'nav.builds' },
     { path: '/economia', icon: 'coins', label: 'nav.economy' },
     { path: '/ferramentas', icon: 'sliders', label: 'nav.tools' },
+    { path: '/cla', icon: 'users', label: 'nav.clan' },
+    { path: '/ranking', icon: 'trophy', label: 'nav.ranking' },
   ];
 
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
+    void this.socialApi.init();
   }
 
   protected openRelease(url?: string): void {

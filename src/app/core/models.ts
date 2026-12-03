@@ -144,6 +144,13 @@ export interface AppConfig {
     /** Quick pick (in-game key): chooses the search without opening the app and applies it in the vendor search field. */
     quick: { onlyFavorites: boolean; closeAfter: boolean; remember: boolean; lastId?: string };
   };
+  /** Olho O Poe Aee! — Cloud sync for Clan, Comparison, Guild Stash, Loans and Ranking. */
+  social: {
+    apiUrl: string;
+    autoSync: boolean;
+    activeClanId: string;
+    displayName: string;
+  };
 }
 
 export interface LogAreaEvent {
@@ -179,7 +186,34 @@ export interface LogDeathEvent {
   time: string | null;
   initial: boolean;
 }
-export type LogEvent = LogAreaEvent | LogLevelEvent | LogLoginEvent | LogStatusEvent | LogDeathEvent;
+export interface LogPlayedEvent {
+  type: 'played';
+  seconds: number;
+  time: string | null;
+  initial: boolean;
+}
+export interface LogDeathsTotalEvent {
+  type: 'deathsTotal';
+  total: number;
+  time: string | null;
+  initial: boolean;
+}
+export interface LogGuildEvent {
+  type: 'guild';
+  tag: string;
+  character: string;
+  time: string | null;
+  initial: boolean;
+}
+export type LogEvent =
+  | LogAreaEvent
+  | LogLevelEvent
+  | LogLoginEvent
+  | LogStatusEvent
+  | LogDeathEvent
+  | LogPlayedEvent
+  | LogDeathsTotalEvent
+  | LogGuildEvent;
 
 export interface EnvInfo {
   focusDetection: boolean;

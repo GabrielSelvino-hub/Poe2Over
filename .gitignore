@@ -64,3 +64,12 @@ docs/*
 !docs/PRIVACIDADE.md
 claude.md
 cloudflare/twitch-status/README.md
+
+# Backend (Vercel + Neon)
+/backend/node_modules
+/backend/.env
+/backend/.env.local
+/backend/.vercel
+/backend/dist
+/backend/.local-db.json
+guia-do-exilado-main.zip

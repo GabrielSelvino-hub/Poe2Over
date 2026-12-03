@@ -63,7 +63,7 @@ body.out{animation:out .32s ease-in forwards}
 @keyframes title{from{opacity:0;transform:translateY(10px);letter-spacing:.5em}to{opacity:1;transform:none;letter-spacing:.2em}}
 @keyframes rule{to{transform:scaleX(1)}}
 @keyframes out{to{opacity:0}}
-</style></head><body><div class="glow"></div><div class="wrap">${BANNER}<div class="title">GUIA DO EXILADO</div><div class="rule"></div></div></body></html>`;
+</style></head><body><div class="glow"></div><div class="wrap">${BANNER}<div class="title">OLHO O POE AEE!</div><div class="rule"></div></div></body></html>`;
 }
 
 module.exports = { splashHtml };

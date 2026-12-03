@@ -26,6 +26,7 @@ const { Updater } = require('./updater.cjs');
 const { ChannelWatcher } = require('./channel.cjs');
 const { ObsServer } = require('./obs-server.cjs');
 const { TradeClient } = require('./trade.cjs');
+const { SocialClient } = require('./social.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
 /**
@@ -99,6 +100,9 @@ let priceWin = null;
 let priceTipWin = null;
 const priceTip = { rowTop: 0, height: 200, hideTimer: null, shown: false };
 let trade = null;
+let social = null;
+let socialCaptureMode = null; // null | 'gear' | 'stash' | 'loan'
+let pendingDeepLink = null;
 let updater = null;
 // Main window over the game (holding ESC or "See route"); minimizes again on a click in the game.
 let overGame = false;
@@ -171,7 +175,26 @@ function isCampaignArea(id) {
 }
 
 function exportsDir() {
-  return path.join(app.getPath('documents'), 'Guia do Exilado');
+  return path.join(app.getPath('documents'), 'Olho O Poe Aee');
+}
+
+/** Parses olhoopoeaee://open/ABCD, olhoopoeaee://cla/ABCD, olhoopoeaee://perfil/ABCD. */
+function parseDeepLink(argv = []) {
+  for (const arg of argv) {
+    if (typeof arg !== 'string' || !arg.toLowerCase().startsWith('olhoopoeaee://')) continue;
+    const m = /^olhoopoeaee:\/\/([a-z]+)\/([A-Za-z0-9]{4})/i.exec(arg.trim());
+    if (m) return { action: m[1].toLowerCase(), code: m[2].toUpperCase() };
+  }
+  return null;
+}
+
+function dispatchDeepLink(dl) {
+  if (!dl) return;
+  pendingDeepLink = dl;
+  if (mainWin && !mainWin.isDestroyed()) {
+    showMain();
+    send(mainWin, 'social:deeplink', dl);
+  }
 }
 
 /*
@@ -559,7 +582,7 @@ function applyLang() {
   if (!tray) return;
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: tr('Abrir o Guia', 'Open the Guide'), click: () => showMain() },
+      { label: tr('Abrir Olho O Poe Aee!', 'Open Olho O Poe Aee!'), click: () => showMain() },
       { type: 'separator' },
       {
         label: tr('Sair', 'Quit'),
@@ -577,7 +600,7 @@ function createTray() {
   let img = nativeImage.createFromPath(file);
   if (!img.isEmpty()) img = img.resize({ width: 16, height: 16, quality: 'best' });
   tray = new Tray(img);
-  tray.setToolTip('Guia do Exilado');
+  tray.setToolTip('Olho O Poe Aee!');
   applyLang();
   tray.on('click', () => {
     if (mainWin?.isVisible() && !mainWin.isMinimized()) hideMain();
@@ -593,7 +616,7 @@ function createMainWindow() {
     minHeight: 680,
     show: false,
     backgroundColor: '#181613',
-    title: 'Guia do Exilado',
+    title: 'Olho O Poe Aee!',
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#c9a27a', height: 40 },
     webPreferences: {
@@ -1373,6 +1396,9 @@ async function clipboardTickInner() {
       dlog('item copiado', { ok, poeFocused: fg.poeFocused, cls: fg.className, firstLine: text.split(/\r?\n/)[0] });
       if (ok && fg.poeFocused) detectGameLanguage(text);
       if (ok) {
+        if (socialCaptureMode && mainWin && !mainWin.isDestroyed()) {
+          send(mainWin, 'social:captured-item', { mode: socialCaptureMode, text });
+        }
         const pend = priceState.pending;
         priceState.pending = null;
         if (pend && Date.now() < pend.until) {
@@ -2082,6 +2108,18 @@ function registerIpc() {
   ipcMain.handle('update:get', () => updater?.status ?? null);
   ipcMain.handle('update:check', () => updater?.check());
   ipcMain.handle('update:install', () => updater?.install());
+  ipcMain.handle('social:session-get', () => social?.getPublicSession() ?? { authenticated: false, user: null });
+  ipcMain.handle('social:session-set', (_e, s) => social?.saveSession(s?.token || '', s?.user || null) ?? false);
+  ipcMain.handle('social:session-clear', () => social?.saveSession('', null) ?? true);
+  ipcMain.handle('social:request', (_e, opts) => social?.request(opts || {}));
+  ipcMain.on('social:capture-mode', (_e, mode) => {
+    socialCaptureMode = mode === 'gear' || mode === 'stash' || mode === 'loan' ? mode : null;
+  });
+  ipcMain.handle('social:deeplink-consume', () => {
+    const dl = pendingDeepLink;
+    pendingDeepLink = null;
+    return dl;
+  });
   ipcMain.on('macros:run', (_e, index) => void runMacro(Number(index)));
   ipcMain.on('macros:close', () => closeMacroMenu());
   ipcMain.on('regex:pick', (_e, id, variant) => pickRegex(id, variant));
@@ -2170,7 +2208,11 @@ function registerIpc() {
 /* Lifecycle                                                           */
 /* ------------------------------------------------------------------ */
 
-app.on('second-instance', () => showMain());
+app.on('second-instance', (_ev, argv) => {
+  const dl = parseDeepLink(argv);
+  if (dl) dispatchDeepLink(dl);
+  else showMain();
+});
 app.on('before-quit', () => {
   quitting = true;
 });
@@ -2232,6 +2274,17 @@ function closeSplash() {
 }
 
 app.whenReady().then(() => {
+  // Register custom URL protocol olhoopoeaee:// for direct clan/profile links.
+  try {
+    if (process.defaultApp && process.argv.length >= 2) {
+      app.setAsDefaultProtocolClient('olhoopoeaee', process.execPath, [path.resolve(process.argv[1])]);
+    } else {
+      app.setAsDefaultProtocolClient('olhoopoeaee');
+    }
+  } catch {
+    /* ignore protocol registration failure in restricted environments */
+  }
+  pendingDeepLink = parseDeepLink(process.argv);
   showSplash();
   const dataDir = app.getPath('userData');
   configStore = new JsonStore(dataDir, 'config');
@@ -2262,6 +2315,7 @@ app.whenReady().then(() => {
   createTray();
   createHudWindow();
   trade = new TradeClient(dlog);
+  social = new SocialClient(dlog);
   // Warms the cache (site data and league) so the first check is fast.
   if (config?.price?.enabled !== false) setTimeout(() => void trade.warmUp(config?.price?.league || '', config?.ui?.gameNames === 'pt'), 4000);
   registerHotkeys();
@@ -2273,9 +2327,7 @@ app.whenReady().then(() => {
   };
   setTimeout(autoCheck, 8000);
   updateTimer = setInterval(autoCheck, 6 * 60 * 60 * 1000);
-  // Live badge in the footer (always visible): only reads a public JSON from GitHub.
-  channel = new ChannelWatcher((st) => send(mainWin, 'channel:status', st), dlog, () => true);
-  channel.start();
+  // The live badge (Twitch/YouTube/Discord/support) was removed from the footer in this version: the channel is no longer checked.
   // OBS Browser Source: local server on 127.0.0.1 only, off by default.
   obs = new ObsServer(() => config, dlog);
   obs.rendererDir = RENDERER_DIR;

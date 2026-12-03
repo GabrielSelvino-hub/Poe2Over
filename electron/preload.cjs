@@ -115,4 +115,14 @@ contextBridge.exposeInMainWorld('exilado', {
     dragEnd: () => ipcRenderer.send('hud:drag-end'),
     resetPosition: () => ipcRenderer.send('hud:reset-position'),
   },
+  social: {
+    getSession: () => ipcRenderer.invoke('social:session-get'),
+    setSession: (s) => ipcRenderer.invoke('social:session-set', s),
+    clearSession: () => ipcRenderer.invoke('social:session-clear'),
+    request: (opts) => ipcRenderer.invoke('social:request', opts),
+    setCaptureMode: (mode) => ipcRenderer.send('social:capture-mode', mode),
+    onCapturedItem: on('social:captured-item'),
+    onDeepLink: on('social:deeplink'),
+    consumeDeepLink: () => ipcRenderer.invoke('social:deeplink-consume'),
+  },
 });

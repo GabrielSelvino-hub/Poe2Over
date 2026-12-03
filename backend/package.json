@@ -1,0 +1,24 @@
+{
+  "name": "olho-o-poe-aee-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API serverless (Vercel + Neon PostgreSQL) para Clã, Comparação, Baú da Guilda, Empréstimos e Ranking do Olho O Poe Aee!",
+  "scripts": {
+    "dev": "tsx scripts/dev-server.mjs",
+    "migrate": "node scripts/migrate.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx scripts/test-api.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0",
+    "dotenv": "^16.4.7",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@vercel/node": "^5.1.0",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

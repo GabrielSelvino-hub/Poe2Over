@@ -1,5 +1,11 @@
 # Avisos de terceiros e créditos
 
+## Olho O Poe Aee! (Fork do Guia do Exilado)
+
+O **Olho O Poe Aee!** é um fork open source (MIT) baseado no projeto
+[Guia do Exilado](https://github.com/zahduk/guia-do-exilado) (MIT), expandido com
+recursos de Clã, Comparação de Amigos, Baú da Guilda Melhorado, Sistema de Empréstimos e Ranking.
+
 ## Exile-UI
 
 O Guia do Exilado reimplementa, em Angular + Electron, ideias e funções do

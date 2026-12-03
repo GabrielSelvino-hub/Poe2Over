@@ -8,6 +8,7 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "test:craft": "node --no-warnings scripts/test-craft-engine.mjs",
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
+    "test:social": "node --no-warnings scripts/test-social-parsers.mjs",
     "regex:data": "node scripts/import-poe2db-regex.mjs",
     "craft:data": "node scripts/import-poe2db-craft.mjs",
     "icons": "node scripts/import-icons.mjs",
@@ -56,14 +57,22 @@
     "msgpackr-extract": false,
     "@parcel/watcher": false
   },
-  "description": "Guia do Exilado — Act Tracker e Regex para Path of Exile 2 (pt-BR)",
+  "description": "Olho O Poe Aee! — Ferramenta de apoio, Clã, Comparação, Baú da Guilda e Ranking para Path of Exile 2",
   "license": "MIT",
-  "author": "Guia do Exilado",
+  "author": "Olho O Poe Aee! (fork de Guia do Exilado)",
   "main": "electron/main.cjs",
   "build": {
-    "appId": "br.guiadoexilado.app",
-    "productName": "Guia do Exilado",
-    "copyright": "MIT — Guia do Exilado. Exile-UI (c) 2022 Lailloken.",
+    "appId": "br.olhoopoeaee.app",
+    "productName": "Olho O Poe Aee!",
+    "copyright": "MIT — Olho O Poe Aee!. Baseado em Guia do Exilado (MIT) e Exile-UI (c) 2022 Lailloken.",
+    "protocols": [
+      {
+        "name": "Olho O Poe Aee!",
+        "schemes": [
+          "olhoopoeaee"
+        ]
+      }
+    ],
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -99,11 +108,11 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "shortcutName": "Guia do Exilado",
-      "artifactName": "${productName}-${version}-instalador.${ext}"
+      "shortcutName": "Olho O Poe Aee!",
+      "artifactName": "Olho-O-Poe-Aee-${version}-instalador.${ext}"
     },
     "portable": {
-      "artifactName": "${productName}-${version}-portatil.${ext}"
+      "artifactName": "Olho-O-Poe-Aee-${version}-portatil.${ext}"
     },
     "compression": "maximum",
     "electronLanguages": [

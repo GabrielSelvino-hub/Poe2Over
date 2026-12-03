@@ -11,7 +11,7 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-export const CONFIG_VERSION = 8;
+export const CONFIG_VERSION = 9;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
@@ -32,12 +32,13 @@ export const DEFAULT_CONFIG: AppConfig = {
     ],
   },
   itemInfo: { enabled: true, omnikey: true },
-  updates: { autoCheck: true },
+  updates: { autoCheck: false },
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: 1.1 },
   window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true } },
+  social: { apiUrl: 'https://poe2over-backend.vercel.app', autoSync: true, activeClanId: '', displayName: '' },
 };
 
 function merge<T>(base: T, over: unknown): T {
@@ -113,6 +114,16 @@ export class ConfigService {
       const old = cfg.hud?.scale ?? 1;
       const scale = Math.max(0.6, Math.min(1.6, Math.round((old / 0.8) * 20) / 20));
       cfg = { ...cfg, version: 8, hud: { ...cfg.hud, scale } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 9) {
+      // v9: Olho O Poe Aee! fork defaults (disable upstream auto-overwrite and initialize social config).
+      cfg = {
+        ...cfg,
+        version: 9,
+        updates: { ...cfg.updates, autoCheck: false },
+        social: { ...DEFAULT_CONFIG.social, ...(cfg.social ?? {}) },
+      };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

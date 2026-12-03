@@ -28,6 +28,8 @@ export const routes: Routes = [
       { path: 'macros-chat', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=macros') },
       { path: 'ferramentas', loadComponent: () => import('./features/tools/tools.component').then((m) => m.ToolsComponent) },
       { path: 'regex', loadComponent: () => import('./features/regex/regex.component').then((m) => m.RegexComponent) },
+      { path: 'cla', loadComponent: () => import('./features/clan/clan.component').then((m) => m.ClanComponent) },
+      { path: 'ranking', loadComponent: () => import('./features/ranking/ranking.component').then((m) => m.RankingComponent) },
       { path: 'configuracoes', loadComponent: () => import('./features/settings/settings.component').then((m) => m.SettingsComponent) },
     ],
   },

@@ -2,10 +2,10 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { bridge } from './bridge';
 import { ConfigService } from './config.service';
-import type { EnvInfo, LogAreaEvent, LogEvent, LogLevelEvent } from './models';
+import type { EnvInfo, LogAreaEvent, LogDeathsTotalEvent, LogEvent, LogGuildEvent, LogLevelEvent, LogPlayedEvent } from './models';
 
 /**
- * Receives from the main process the Client.txt events (area, level, login)
+ * Receives from the main process the Client.txt events (area, level, login, played, deaths, guild)
  * and the environment state (game focus, inactivity).
  */
 @Injectable({ providedIn: 'root' })
@@ -15,6 +15,9 @@ export class LogWatcherService {
   readonly character = signal<string>('');
   readonly className = signal<string>('');
   readonly level = signal<number | null>(null);
+  readonly playedCmdSecs = signal<number | null>(null);
+  readonly deathsCmdTotal = signal<number | null>(null);
+  readonly guildTag = signal<string>('');
   readonly onLoginScreen = signal(false);
   readonly file = signal<string | null>(null);
   readonly status = signal<'waiting' | 'ok' | 'not-found' | 'error'>('waiting');
@@ -29,6 +32,12 @@ export class LogWatcherService {
   readonly login$ = new Subject<void>();
   /** The character died: the next area is the respawn, not an advance on the route. */
   readonly death$ = new Subject<void>();
+  /** Response to /played in Client.txt. */
+  readonly played$ = new Subject<LogPlayedEvent>();
+  /** Response to /deaths in Client.txt. */
+  readonly deathsTotal$ = new Subject<LogDeathsTotalEvent>();
+  /** Passive guild tag detected from guild chat lines in Client.txt. */
+  readonly guild$ = new Subject<LogGuildEvent>();
 
   private started = false;
   private cfg = inject(ConfigService);
@@ -70,6 +79,20 @@ export class LogWatcherService {
       case 'death':
         // Ignores deaths of other characters (party) once we know which one is ours.
         if (!ev.initial && (!this.character() || ev.character === this.character())) this.death$.next();
+        break;
+      case 'played':
+        this.playedCmdSecs.set(ev.seconds);
+        this.played$.next(ev);
+        break;
+      case 'deathsTotal':
+        this.deathsCmdTotal.set(ev.total);
+        this.deathsTotal$.next(ev);
+        break;
+      case 'guild':
+        if (ev.tag) {
+          this.guildTag.set(ev.tag);
+          this.guild$.next(ev);
+        }
         break;
       case 'login':
         this.onLoginScreen.set(true);

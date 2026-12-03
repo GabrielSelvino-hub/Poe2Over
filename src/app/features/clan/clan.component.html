@@ -1,0 +1,128 @@
+<div class="page">
+  <nav class="side">
+    @if (api.clans().length > 1) {
+      <div class="clan-switcher">
+        <label class="side-label">Clã ativo</label>
+        <select [ngModel]="api.activeClanId()" (ngModelChange)="api.selectClan($event)">
+          @for (c of api.clans(); track c.id) {
+            <option [value]="c.id">[{{ c.tag }}] {{ c.name }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    @for (t of tabs; track t.id) {
+      <button class="side-item" [class.on]="tab() === t.id" (click)="tab.set(t.id)">
+        <app-icon [name]="t.icon" [size]="18" />
+        <span>{{ t.title | t }}</span>
+      </button>
+    }
+
+    <div class="side-footer">
+      <div class="api-status">
+        <span class="dot" [class.on]="api.apiHealthy() === true" [class.bad]="api.apiHealthy() === false"></span>
+        <span>
+          @if (api.apiHealthy() === true) {
+            {{ 'clan.api.online' | t: { kind: api.apiStorageKind() === 'neon' ? 'Neon' : 'Local' } }}
+          } @else {
+            {{ 'clan.api.offline' | t }}
+          }
+        </span>
+      </div>
+
+      @if (api.user(); as u) {
+        <div class="user-box">
+          <strong>{{ u.displayName }}</strong>
+          <span class="code-pill">{{ u.shareCode }}</span>
+        </div>
+        <button class="link-btn" (click)="api.logout()">Trocar conta / Sair</button>
+      }
+    </div>
+  </nav>
+
+  <div class="body">
+    @if (api.lastRecoveryCode(); as rc) {
+      <section class="banner recovery-banner">
+        <div>
+          <strong>{{ 'clan.auth.recoveryBanner' | t }}</strong>
+          <code class="rc-code">{{ rc }}</code>
+        </div>
+        <div class="api-input-row">
+          <button class="btn small" (click)="copyRecovery(rc)">{{ (copiedRecovery() ? 'clan.copied' : 'clan.copyCode') | t }}</button>
+          <button class="btn small" (click)="api.lastRecoveryCode.set(null)">Já anotei</button>
+        </div>
+      </section>
+    }
+
+    @if (api.error(); as err) {
+      <div class="alert err">
+        <span>{{ err }}</span>
+        <button class="x-btn" (click)="api.error.set(null)">×</button>
+      </div>
+    }
+    @if (api.notice(); as msg) {
+      <div class="alert ok">
+        <span>{{ msg }}</span>
+        <button class="x-btn" (click)="api.notice.set(null)">×</button>
+      </div>
+    }
+
+    @if (!api.user() && tab() !== 'inspect') {
+      <div class="auth-grid">
+        <section class="auth-card">
+          <h2><app-icon name="users" [size]="22" /> {{ 'clan.auth.title' | t }}</h2>
+          <p class="sub">{{ 'clan.auth.sub' | t }}</p>
+          <div class="form">
+            <label>
+              <span>{{ 'clan.auth.name' | t }}</span>
+              <input [(ngModel)]="regName" placeholder="Ex.: Gabriel" maxlength="32" (keyup.enter)="register()" />
+            </label>
+            <label>
+              <span>{{ 'clan.auth.account' | t }}</span>
+              <input [(ngModel)]="regAccount" placeholder="Ex.: Gabriel#1234" maxlength="64" (keyup.enter)="register()" />
+            </label>
+            <button class="btn primary" [disabled]="api.busy() || regName.trim().length < 2" (click)="register()">
+              {{ 'clan.auth.create' | t }}
+            </button>
+          </div>
+        </section>
+
+        <section class="auth-card">
+          <h3><app-icon name="key" [size]="18" /> {{ 'clan.auth.recoverTitle' | t }}</h3>
+          <p class="sub">Se você já criou seu perfil em outro computador, cole o código de recuperação para restaurar seu clã e histórico.</p>
+          <div class="form">
+            <input [(ngModel)]="recoverInput" [placeholder]="'clan.auth.recoverPlaceholder' | t" (keyup.enter)="recover()" />
+            <button class="btn" [disabled]="api.busy() || recoverInput.trim().length < 8" (click)="recover()">
+              {{ 'clan.auth.recoverBtn' | t }}
+            </button>
+          </div>
+        </section>
+      </div>
+    } @else {
+      @switch (tab()) {
+        @case ('members') {
+          <app-clan-members (compareMember)="openCompareWith($event)" />
+        }
+        @case ('profile') {
+          <app-clan-profile />
+        }
+        @case ('compare') {
+          <app-clan-compare [preselectId]="compareTargetId()" />
+        }
+        @case ('stash') {
+          <app-guild-stash />
+        }
+        @case ('loans') {
+          <app-clan-loans />
+        }
+        @case ('inspect') {
+          <app-clan-inspect
+            [initialCode]="inspectInitialCode()"
+            (compareProfile)="openCompareWith($event)"
+            (joinedClan)="tab.set('members')"
+          />
+        }
+      }
+    }
+  </div>
+</div>

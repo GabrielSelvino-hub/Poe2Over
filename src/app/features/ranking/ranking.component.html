@@ -1,0 +1,115 @@
+<div class="page">
+  <header class="head">
+    <div>
+      <h1><app-icon name="trophy" [size]="26" /> {{ 'ranking.title' | t }}</h1>
+      <p class="sub">{{ 'ranking.sub' | t }}</p>
+    </div>
+
+    @if (api.activeClan()) {
+      <div class="controls">
+        @if (api.clans().length > 1) {
+          <select [ngModel]="api.activeClanId()" (ngModelChange)="api.selectClan($event)">
+            @for (c of api.clans(); track c.id) {
+              <option [value]="c.id">[{{ c.tag }}] {{ c.name }}</option>
+            }
+          </select>
+        }
+        <select [ngModel]="league()" (ngModelChange)="league.set($event)">
+          <option value="all">Todas as ligas</option>
+          @for (lg of api.leagues(); track lg) {
+            <option [value]="lg">{{ lg }}</option>
+          }
+        </select>
+        <select [ngModel]="range()" (ngModelChange)="range.set($event)">
+          <option value="all">{{ 'ranking.range.all' | t }}</option>
+          <option value="30d">{{ 'ranking.range.30d' | t }}</option>
+          <option value="7d">{{ 'ranking.range.7d' | t }}</option>
+        </select>
+        <button class="btn" (click)="api.loadRanking(metric(), league(), range(), metric() === 'composite' ? weights() : undefined)">
+          <app-icon name="refresh" [size]="15" /> Atualizar
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (!api.activeClan()) {
+    <div class="empty-card">
+      <app-icon name="trophy" [size]="40" />
+      <h3>Nenhum clã ativo</h3>
+      <p>Crie um clã ou entre usando um código de 4 caracteres na aba <strong>Clã</strong> para liberar o ranking dos amigos.</p>
+      <a class="btn primary" routerLink="/cla">Ir para a aba Clã</a>
+    </div>
+  } @else {
+    <div class="metric-pills">
+      @for (m of metrics; track m) {
+        <button class="pill" [class.on]="metric() === m" (click)="metric.set(m)">
+          {{ 'ranking.metric.' + m | t }}
+        </button>
+      }
+    </div>
+
+    @if (metric() === 'composite') {
+      <section class="weights-box">
+        <h4>Pesos do Ranking Geral (personalize como o clã pontua!)</h4>
+        <div class="weights-grid">
+          <label><span>Máximo Gold ({{ weights().max_gold }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().max_gold" (ngModelChange)="setWeight('max_gold', $event)" /></label>
+          <label><span>Mapas Feitos ({{ weights().maps_done }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().maps_done" (ngModelChange)="setWeight('maps_done', $event)" /></label>
+          <label><span>Tempo Total ({{ weights().played_total }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().played_total" (ngModelChange)="setWeight('played_total', $event)" /></label>
+          <label><span>Sobrevivência ({{ weights().survival_rate }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().survival_rate" (ngModelChange)="setWeight('survival_rate', $event)" /></label>
+          <label><span>DPS da Arma ({{ weights().weapon_dps }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().weapon_dps" (ngModelChange)="setWeight('weapon_dps', $event)" /></label>
+          <label><span>Empréstimos ({{ weights().loans_lent }}%)</span><input type="range" min="0" max="100" [ngModel]="weights().loans_lent" (ngModelChange)="setWeight('loans_lent', $event)" /></label>
+        </div>
+      </section>
+    }
+
+    @if (podium().length) {
+      <section class="podium">
+        @for (e of podium(); track e.userId) {
+          <article [class]="'pod-card place-' + e.rank">
+            <div class="medal">#{{ e.rank }}</div>
+            <div class="pod-name">{{ e.displayName }}</div>
+            <div class="pod-char">{{ e.characterName }} · {{ e.className || 'Exile' }} Lv {{ e.level }}</div>
+            <div class="pod-val">{{ formatValue(e) }}</div>
+            @if (e.secondaryLabel) {
+              <div class="pod-sec">{{ e.secondaryLabel }}</div>
+            }
+          </article>
+        }
+      </section>
+    }
+
+    <section class="board">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:60px">#</th>
+            <th>Jogador</th>
+            <th>Personagem</th>
+            <th>Liga</th>
+            <th>Pontuação / Valor</th>
+            <th style="width:220px">Progresso</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (e of api.rankingEntries(); track e.userId) {
+            <tr [class.me]="e.userId === api.user()?.id">
+              <td class="pos">#{{ e.rank }}</td>
+              <td><strong>{{ e.displayName }}</strong></td>
+              <td class="muted">{{ e.characterName }} ({{ e.className || '—' }} Lv {{ e.level }})</td>
+              <td class="muted">{{ e.league }}</td>
+              <td>
+                <strong class="val">{{ formatValue(e) }}</strong>
+                @if (e.secondaryLabel) {
+                  <span class="sec">{{ e.secondaryLabel }}</span>
+                }
+              </td>
+              <td>
+                <div class="bar"><i [style.width.%]="e.pctOfLeader"></i></div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>

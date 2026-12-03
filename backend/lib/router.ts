@@ -184,9 +184,10 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
       return;
     }
 
-    // Health check
-    if (pathname === '/api/health' && method === 'GET') {
-      sendJson(res, 200, await store.health());
+    // Root & Health check
+    if ((pathname === '/' || pathname === '/api/health') && method === 'GET') {
+      const h = await store.health();
+      sendJson(res, 200, { app: 'Olho O Poe Aee! API', ...h });
       return;
     }
 

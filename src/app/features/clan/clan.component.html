@@ -19,7 +19,7 @@
     }
 
     <div class="side-footer">
-      <div class="api-status" (click)="showApiEditor.set(!showApiEditor())" title="Clique para configurar a URL da API (Vercel)">
+      <div class="api-status">
         <span class="dot" [class.on]="api.apiHealthy() === true" [class.bad]="api.apiHealthy() === false"></span>
         <span>
           @if (api.apiHealthy() === true) {
@@ -28,7 +28,6 @@
             {{ 'clan.api.offline' | t }}
           }
         </span>
-        <app-icon name="gear" [size]="14" />
       </div>
 
       @if (api.user(); as u) {
@@ -42,19 +41,6 @@
   </nav>
 
   <div class="body">
-    @if (showApiEditor() || api.apiHealthy() === false) {
-      <section class="banner api-banner">
-        <div>
-          <strong><app-icon name="globe" [size]="15" /> {{ 'clan.api.title' | t }}</strong>
-          <p>Cole a URL da sua API na Vercel (ex.: <code>https://sua-api.vercel.app</code>) ou rode <code>cd backend && npm run dev</code> para usar localmente em <code>http://127.0.0.1:3001</code>.</p>
-        </div>
-        <div class="api-input-row">
-          <input [(ngModel)]="apiUrlInput" placeholder="https://sua-api.vercel.app" />
-          <button class="btn primary small" (click)="saveApiUrl()">{{ 'clan.api.save' | t }}</button>
-        </div>
-      </section>
-    }
-
     @if (api.lastRecoveryCode(); as rc) {
       <section class="banner recovery-banner">
         <div>

@@ -738,6 +738,9 @@ export const EN: Record<string, string> = {
   'about.title': 'About the project',
   'about.by': 'Developed by',
   'about.free': '100% free',
+  'about.improvedBy': 'Improvements in this version by',
+  'about.thisVersion': 'Code of this version',
+  'about.improvements': 'In this version, Gabriel Selvino is part of the development: Clan and cloud (Vercel + Neon), a lighter overlay while playing and fixes.',
   'about.inspired': 'Inspired by Lailloken\'s Exile-UI. Built to help the Path of Exile community, with no subscriptions or paid features.',
   'about.sources': 'Sources and references',
   'about.src.exileui': 'Project inspiration',
@@ -1560,6 +1563,8 @@ export const EN: Record<string, string> = {
 
   'clan.slot.mainHand': 'Main Hand',
   'clan.slot.offHand': 'Off Hand',
+  'clan.slot.mainHand2': 'Main Hand (II)',
+  'clan.slot.offHand2': 'Off Hand (II)',
   'clan.slot.helm': 'Helmet',
   'clan.slot.body': 'Body Armour',
   'clan.slot.gloves': 'Gloves',

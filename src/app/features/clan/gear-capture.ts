@@ -9,6 +9,8 @@ export interface GearSlotDef {
 export const GEAR_SLOTS: GearSlotDef[] = [
   { id: 'mainHand', i18nKey: 'clan.slot.mainHand' },
   { id: 'offHand', i18nKey: 'clan.slot.offHand' },
+  { id: 'mainHand2', i18nKey: 'clan.slot.mainHand2' },
+  { id: 'offHand2', i18nKey: 'clan.slot.offHand2' },
   { id: 'helm', i18nKey: 'clan.slot.helm' },
   { id: 'body', i18nKey: 'clan.slot.body' },
   { id: 'gloves', i18nKey: 'clan.slot.gloves' },

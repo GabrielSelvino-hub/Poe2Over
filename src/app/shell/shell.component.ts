@@ -15,13 +15,12 @@ import { UpdateService } from '../core/update.service';
 import { WidgetSyncService } from '../features/tools/widget-sync.service';
 import { IconComponent } from '../shared/icon.component';
 import { EmblemComponent } from '../shared/emblem.component';
-import { ChannelBadgeComponent } from '../shared/channel-badge.component';
 import { HelpDialogComponent } from '../shared/help-dialog.component';
 import { IntroComponent } from '../shared/intro.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, EmblemComponent, ChannelBadgeComponent, IntroComponent, HelpDialogComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, EmblemComponent, IntroComponent, HelpDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',

@@ -71,6 +71,8 @@ export class SessionTrackerService {
   readonly currentGold = computed(() => this.state().currentGold);
   readonly maxGold = computed(() => this.state().maxGold);
   readonly gearSlots = computed(() => this.state().gearSlots);
+  /** Weapon set being captured (I or II, like the swap in the game): weapons and off hands go to that set. */
+  readonly weaponSet = signal<1 | 2>(1);
   readonly gearSnapshot = computed<GearSnapshot>(() => buildGearSnapshot(this.state().gearSlots));
 
   readonly sessions = computed(() => {
@@ -268,7 +270,8 @@ export class SessionTrackerService {
   async captureGearFromText(raw: string, preferredSlot?: string): Promise<GearItemData | null> {
     const item = await this.parseRawItem(raw, preferredSlot);
     if (!item) return null;
-    const slot = preferredSlot || (item.slot === 'other' ? 'mainHand' : item.slot);
+    let slot = preferredSlot || (item.slot === 'other' ? 'mainHand' : item.slot);
+    if (!preferredSlot && this.weaponSet() === 2 && (slot === 'mainHand' || slot === 'offHand')) slot += '2';
     const saved: GearItemData = { ...item, slot };
     this.state.update((s) => ({ ...s, gearSlots: { ...s.gearSlots, [slot]: saved } }));
     this.bump();

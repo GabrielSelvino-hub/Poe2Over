@@ -474,13 +474,16 @@
           <div>
             <div class="ab-name">Guia do Exilado</div>
             <div class="ab-by">{{ 'about.by' | t }} Zahduk</div>
+            <div class="ab-by">{{ 'about.improvedBy' | t }} Gabriel Selvino</div>
           </div>
           <div class="ab-badges">
             <button class="link-btn" (click)="openUrl('https://github.com/zahduk/guia-do-exilado')"><app-icon name="branch" [size]="16" /> Open source · MIT</button>
+            <button class="link-btn" (click)="openUrl('https://github.com/GabrielSelvino-hub/Poe2Over')"><app-icon name="branch" [size]="16" /> {{ 'about.thisVersion' | t }}</button>
             <span class="free"><app-icon name="heart" [size]="16" /> {{ 'about.free' | t }}</span>
           </div>
         </div>
         <p class="set-note">{{ 'about.inspired' | t }}</p>
+        <p class="set-note">{{ 'about.improvements' | t }}</p>
 
         <h3 class="set-group gap">{{ 'about.safetyTitle' | t }}</h3>
         <p class="para">{{ 'about.safety1' | t }}</p>

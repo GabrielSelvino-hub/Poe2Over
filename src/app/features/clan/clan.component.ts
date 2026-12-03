@@ -39,10 +39,8 @@ export class ClanComponent {
   protected readonly tab = signal<ClanTab>('members');
   protected readonly compareTargetId = signal<string | null>(null);
   protected readonly inspectInitialCode = signal<string | null>(null);
-  protected readonly showApiEditor = signal(false);
   protected readonly copiedRecovery = signal(false);
 
-  protected apiUrlInput = '';
   protected regName = '';
   protected regAccount = '';
   protected recoverInput = '';
@@ -57,7 +55,6 @@ export class ClanComponent {
   ];
 
   constructor() {
-    this.apiUrlInput = this.api.apiUrl();
     void this.api.init();
 
     inject(ActivatedRoute)
@@ -71,12 +68,6 @@ export class ClanComponent {
           this.tab.set('inspect');
         }
       });
-  }
-
-  protected async saveApiUrl(): Promise<void> {
-    if (!this.apiUrlInput.trim()) return;
-    await this.api.setApiUrl(this.apiUrlInput);
-    this.showApiEditor.set(false);
   }
 
   protected async register(): Promise<void> {

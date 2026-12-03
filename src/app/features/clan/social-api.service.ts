@@ -22,6 +22,8 @@ import type {
   StashRule,
 } from './social-models';
 
+export const SOCIAL_API_URL = 'https://poe2over-backend.vercel.app';
+
 @Injectable({ providedIn: 'root' })
 export class SocialApiService {
   private cfg = inject(ConfigService);
@@ -59,7 +61,8 @@ export class SocialApiService {
   readonly lastCapturedStashItem = signal<GearItemData | null>(null);
   readonly lastCapturedLoanItem = signal<GearItemData | null>(null);
 
-  readonly apiUrl = computed(() => (this.cfg.config().social?.apiUrl || 'http://127.0.0.1:3001').trim().replace(/\/+$/, ''));
+  /** This version always uses the project API on Vercel (Neon database). */
+  readonly apiUrl = signal(SOCIAL_API_URL).asReadonly();
   readonly activeClan = computed(() => this.clans().find((c) => c.id === this.activeClanId()) ?? this.clans()[0] ?? null);
 
   private syncTimer: ReturnType<typeof setTimeout> | null = null;
@@ -115,12 +118,6 @@ export class SocialApiService {
     this.apiHealthy.set(r.ok && !!r.data?.ok);
     this.apiStorageKind.set(r.ok ? r.data.kind : null);
     return r.ok;
-  }
-
-  async setApiUrl(url: string): Promise<boolean> {
-    const clean = url.trim().replace(/\/+$/, '');
-    this.cfg.patch('social', { apiUrl: clean });
-    return this.checkHealth();
   }
 
   async register(displayName: string, poeAccount = ''): Promise<boolean> {

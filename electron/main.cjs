@@ -2325,9 +2325,7 @@ app.whenReady().then(() => {
   };
   setTimeout(autoCheck, 8000);
   updateTimer = setInterval(autoCheck, 6 * 60 * 60 * 1000);
-  // Live badge in the footer (always visible): only reads a public JSON from GitHub.
-  channel = new ChannelWatcher((st) => send(mainWin, 'channel:status', st), dlog, () => true);
-  channel.start();
+  // The live badge (Twitch/YouTube/Discord/support) was removed from the footer in this version: the channel is no longer checked.
   // OBS Browser Source: local server on 127.0.0.1 only, off by default.
   obs = new ObsServer(() => config, dlog);
   obs.rendererDir = RENDERER_DIR;

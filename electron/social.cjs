@@ -13,6 +13,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const TIMEOUT_MS = 12_000;
+/** This version always uses the project API on Vercel (Neon database): the address cannot be changed. */
+const API_URL = 'https://poe2over-backend.vercel.app';
 
 function isAllowedApiUrl(raw) {
   try {
@@ -78,8 +80,8 @@ class SocialClient {
     return { authenticated: true, user: this.session.user };
   }
 
-  async request({ baseUrl, method = 'GET', pathname = '/api/health', body, skipAuth = false }) {
-    const cleanBase = String(baseUrl || '').trim().replace(/\/+$/, '');
+  async request({ method = 'GET', pathname = '/api/health', body, skipAuth = false }) {
+    const cleanBase = API_URL.replace(/\/+$/, '');
     if (!isAllowedApiUrl(cleanBase)) {
       return { ok: false, status: 0, error: 'URL da API inválida. Use https:// (ou http://127.0.0.1 em dev).' };
     }

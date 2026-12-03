@@ -38,7 +38,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
   regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true } },
-  social: { apiUrl: 'http://127.0.0.1:3001', autoSync: true, activeClanId: '', displayName: '' },
+  social: { apiUrl: 'https://poe2over-backend.vercel.app', autoSync: true, activeClanId: '', displayName: '' },
 };
 
 function merge<T>(base: T, over: unknown): T {

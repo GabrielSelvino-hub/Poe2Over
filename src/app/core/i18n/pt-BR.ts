@@ -737,6 +737,9 @@ export const PT_BR: Record<string, string> = {
   'about.title': 'Sobre o projeto',
   'about.by': 'Desenvolvido por',
   'about.free': '100% gratuito',
+  'about.improvedBy': 'Melhorias nesta versão por',
+  'about.thisVersion': 'Código desta versão',
+  'about.improvements': 'Nesta versão, Gabriel Selvino faz parte do desenvolvimento: Clã e nuvem (Vercel + Neon), overlay mais leve durante o jogo e correções.',
   'about.inspired': 'Inspirado no Exile-UI de Lailloken. Desenvolvido para auxiliar a comunidade de Path of Exile, sem assinaturas ou funcionalidades pagas.',
   'about.sources': 'Fontes e referências',
   'about.src.exileui': 'Inspiração do projeto',
@@ -1559,6 +1562,8 @@ export const PT_BR: Record<string, string> = {
 
   'clan.slot.mainHand': 'Arma Principal',
   'clan.slot.offHand': 'Mão Secundária',
+  'clan.slot.mainHand2': 'Arma Principal (II)',
+  'clan.slot.offHand2': 'Mão Secundária (II)',
   'clan.slot.helm': 'Elmo',
   'clan.slot.body': 'Armadura',
   'clan.slot.gloves': 'Luvas',

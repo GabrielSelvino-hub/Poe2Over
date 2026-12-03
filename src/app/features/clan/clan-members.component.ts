@@ -73,7 +73,7 @@ import type { MemberStatsView } from './social-models';
                 </span>
               }
             </div>
-            <p class="muted">{{ api.members().length }} membros · Seus dados sincronizam automaticamente pelo Client.txt (zero leitura de memória).</p>
+            <p class="muted">{{ api.members().length }} membros</p>
           </div>
           <div class="hero-actions">
             <button class="btn" (click)="showJoinOrCreate.set(!showJoinOrCreate())">

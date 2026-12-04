@@ -56,6 +56,14 @@ Thumbs.db
 /.claude/
 dataParser/.cache-poe2db/
 
+# Local Trade session / auth secrets and diagnostic scripts
+*trade-session*.json
+*trade-auth*.json
+*.enc
+.env*
+debug.log
+test_*.cjs
+
 # Internal documentation: only the public GGG rules, security and privacy pages stay on GitHub
 docs/*
 !docs/POLITICAS_GGG.md

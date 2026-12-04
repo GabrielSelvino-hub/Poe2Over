@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import type { OverlaySizeKind } from '../background/models';
 import { ConfigService, OVERLAY_SCALE_MAX, OVERLAY_SCALE_MIN, clampOverlayScale } from '../background/config.service';
 import { IconComponent } from '../ui/icon.component';
@@ -22,12 +23,17 @@ export class SettingsOverlaysComponent {
   private cfg = inject(ConfigService);
   /** Alarm overlay switch (Tools › Alarms keeps it in its own storage; sound and volume stay in the Alarms tab). */
   protected readonly tools = inject(ToolsService);
+  private router = inject(Router);
 
   protected readonly scaleMin = OVERLAY_SCALE_MIN;
   protected readonly scaleMax = OVERLAY_SCALE_MAX;
   protected readonly sizeKinds: readonly OverlaySizeKind[] = ['hud', 'alarm', 'note', 'price'];
   protected readonly sizeMin = SIZE_MIN;
   protected readonly sizeMax = SIZE_MAX;
+
+  protected openPobTab(): void {
+    void this.router.navigate(['/ferramentas'], { queryParams: { tab: 'pob' } });
+  }
 
   protected setAlarmOverlay(ev: Event): void {
     this.tools.overlay.set((ev.target as HTMLInputElement).checked);

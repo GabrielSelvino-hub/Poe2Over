@@ -77,6 +77,15 @@ function priceWidth() {
   return Math.round((441 / PRICE_FONT_BOOST) * priceZoom());
 }
 
+/** PoB2 comparison card: slightly smaller than the other overlays. */
+function compareZoom() {
+  return overlayZoom() * 0.9;
+}
+
+function compareWidth() {
+  return Math.round(440 * compareZoom());
+}
+
 /** Text size of the main window (Settings → Language and text). */
 function appZoom() {
   return Math.max(0.8, Math.min(1.6, Number(shared.config?.ui?.appScale) || 1));
@@ -84,6 +93,7 @@ function appZoom() {
 
 function zoomOf(win) {
   if (win === shared.itemWin) return itemZoom();
+  if (win === shared.compareWin) return compareZoom();
   if (win === shared.priceWin || win === shared.priceTipWin) return priceZoom();
   if (win === shared.regexWin || win === shared.macroWin) return regexZoom();
   if (win === shared.hudWin) return kindZoom('hud');
@@ -96,4 +106,4 @@ function applyZoom(win) {
   if (win && !win.isDestroyed()) win.webContents.setZoomFactor(zoomOf(win));
 }
 
-Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, kindZoom, itemWidth, priceWidth, priceZoom, macroWidth, regexWidth, itemZoom });
+Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, kindZoom, itemWidth, priceWidth, priceZoom, compareZoom, compareWidth, macroWidth, regexWidth, itemZoom });

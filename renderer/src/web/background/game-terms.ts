@@ -74,6 +74,10 @@ export const GAME_TERMS: Record<string, GameTerm> = {
   'elem.cold': { en: 'Cold', pt: 'Gelo' },
   'elem.lightning': { en: 'Lightning', pt: 'Raio' },
   'elem.chaos': { en: 'Chaos', pt: 'Caos' },
+  'res.fire': { en: 'Fire Resistance', pt: 'Resistência a Fogo', g: 'f' },
+  'res.cold': { en: 'Cold Resistance', pt: 'Resistência a Gelo', g: 'f' },
+  'res.lightning': { en: 'Lightning Resistance', pt: 'Resistência a Raio', g: 'f' },
+  'res.chaos': { en: 'Chaos Resistance', pt: 'Resistência a Caos', g: 'f' },
   // Craft: tabs and badges.
   'craft.currencies': { en: 'Currencies', pt: 'Moedas' },
   'craft.essences': { en: 'Essences', pt: 'Essências' },

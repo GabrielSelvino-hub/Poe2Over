@@ -1,6 +1,7 @@
 // Turns each modifier line of the item into a search filter.
 import type { StatFilter } from './interfaces';
 import { bounds, lineText, typesFor, value, withRange } from './util';
+import { CLASS_TO_CATEGORY, canonicalClass } from './item-classes';
 import type { ParsedItem } from '../../../parser/item-parser';
 import { type PriceDataService, normalizeStat } from '../trade/price-data.service';
 
@@ -10,6 +11,9 @@ export function createStatFilters(item: ParsedItem, data: PriceDataService, rang
   // (resistances and life) and important properties (pure defense, high elemental damage, waystone rarity).
   const stats: StatFilter[] = [];
   const unmatched: string[] = [];
+  // Weapons and armour pieces carry the "(Local)" version of attack speed, accuracy and defences (quivers do not).
+  const category = CLASS_TO_CATEGORY[canonicalClass(item.itemClass)] ?? '';
+  const preferLocal = (category.startsWith('weapon.') || category.startsWith('armour.')) && category !== 'armour.quiver';
   for (const mod of item.unidentified ? [] : item.mods) {
     for (const parts of mod.lines) {
       const text = lineText(parts);
@@ -60,6 +64,9 @@ export function createStatFilters(item: ParsedItem, data: PriceDataService, rang
         hidden: isWaystone || undefined,
         origin,
         alt: alt && alt !== hit.id ? alt : undefined,
+        localId: data.localOf(hit.id),
+        altLocal: alt && alt !== hit.id ? data.localOf(alt) : undefined,
+        preferLocal: preferLocal || undefined,
         // Default: any (the special modifier OR the normal one); "this type only" is the player's choice.
         anyOrigin: !!(alt && alt !== hit.id),
         ranged: !!b && b.hi > b.lo,

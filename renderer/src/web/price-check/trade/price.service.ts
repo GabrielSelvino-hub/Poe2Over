@@ -4,7 +4,7 @@ import { ConfigService } from '../../background/config.service';
 import { I18n } from '../../i18n/i18n';
 import { PriceDataService } from './price-data.service';
 import { buildExchangeQuery } from './pathofexile-bulk';
-import { buildSearchQuery } from './pathofexile-trade';
+import { buildSearchQuery, statIds } from './pathofexile-trade';
 import { type Listing, type PricePlan } from '../filters/interfaces';
 import type { BulkRow, ExchangeResult, FetchedItem, ListingRow, NinjaRef } from './price.models';
 import { groupListings, sellerStatus, timeAgo, toListingRows } from './listing-rows';
@@ -278,7 +278,7 @@ export class PriceService {
     const league = this.league();
     let s = await bridge.price.search(league, buildSearchQuery(plan, listing));
     // The site refuses searches with many filters (each "special OR normal" group counts as 2): tries again without those groups.
-    if (!s.ok && /too complex/i.test(s.error) && plan.stats.some((x) => (x.enabled && x.anyOrigin && x.alt) || (!x.enabled && x.kind === 'stat'))) {
+    if (!s.ok && /too complex/i.test(s.error) && plan.stats.some((x) => (x.enabled && x.kind === 'stat' && statIds(x).length > 1) || (!x.enabled && x.kind === 'stat'))) {
       s = await bridge.price.search(league, buildSearchQuery(plan, listing, undefined, true));
       if (s.ok && my === this.token) this.simplified.set(true);
     }

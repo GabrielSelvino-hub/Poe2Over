@@ -1,7 +1,8 @@
-// Any other item: wiki, PoE2DB, modifiers and Craft of Exile.
+// Any other item: wiki, PoE2DB, modifiers, Craft of Exile and (with a PoB2 build) the upgrade search on the trade site.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { modifiersPage } from '../../parser/item-parser';
 import { bridge } from '../background/bridge';
+import { ConfigService } from '../background/config.service';
 import { I18n } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { ItemInfoState } from './item-info.state';
@@ -18,20 +19,24 @@ import { ItemLangService } from './item-lang.service';
 export class ItemTilesComponent {
   private i18n = inject(I18n);
   private lang = inject(ItemLangService);
+  private cfg = inject(ConfigService);
   protected readonly state = inject(ItemInfoState);
 
-  /** The 4 buttons (open in the default browser). Wiki and PoE2DB use the base (or the name, if unique). */
+  /** The buttons (links open in the default browser). Wiki and PoE2DB use the base (or the name, if unique). */
   protected readonly tiles = computed(() => {
     const it = this.state.item();
     if (!it) return [];
     const main = it.rarity === 'Unique' || !it.base ? it.name : it.base;
     const modsPage = modifiersPage(it);
-    return [
+    const list = [
       { id: 'wiki', icon: 'book', label: this.i18n.t('item.tile.wiki'), enabled: !!main },
       { id: 'db', icon: 'database', label: 'PoE2DB', enabled: !!main },
       { id: 'mods', icon: 'scroll', label: this.i18n.t('item.tile.mods'), enabled: !!modsPage },
       { id: 'craft', icon: 'hammer', label: 'Craft of Exile', enabled: true },
     ];
+    // Only with the PoB2 Comparator on (it turns on with the first build).
+    if (this.cfg.config().pob?.enabled) list.push({ id: 'upgrade', icon: 'search', label: this.i18n.t('item.tile.upgrade'), enabled: true });
+    return list;
   });
 
   protected openTile(id: string): void {
@@ -44,6 +49,7 @@ export class ItemTilesComponent {
     else if (id === 'db' && main) void bridge.files.openExternal(db(main));
     else if (id === 'mods') void bridge.files.openExternal(db(modifiersPage(it)) + '#ModifiersCalc');
     else if (id === 'craft') void bridge.item.craftOfExile(this.lang.translate(this.state.raw())); // Craft of Exile imports the English text
+    else if (id === 'upgrade') bridge.pobTrader.openFromItem(this.lang.translate(this.state.raw())); // PoB2 reads the English text
     bridge.item.hide();
   }
 }

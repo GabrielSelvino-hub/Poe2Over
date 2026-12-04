@@ -38,7 +38,7 @@ function registerAppIpc() {
     shared.configStore.write(shared.config);
     if (prev?.ui?.lang !== shared.config?.ui?.lang) trayMenu.applyLang();
     if (prev?.log?.file !== shared.config?.log?.file || prev?.log?.character !== shared.config?.log?.character) logSession.startWatcher();
-    if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(shared.config?.hotkeys) || prev?.itemInfo?.omnikey !== shared.config?.itemInfo?.omnikey || prev?.price?.enabled !== shared.config?.price?.enabled) hotkeys.registerHotkeys();
+    if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(shared.config?.hotkeys) || prev?.itemInfo?.omnikey !== shared.config?.itemInfo?.omnikey || prev?.price?.enabled !== shared.config?.price?.enabled || prev?.pob?.enabled !== shared.config?.pob?.enabled) hotkeys.registerHotkeys();
     clipboardWatch.startClipboardWatch();
     if (prev?.hud?.scale !== shared.config?.hud?.scale || JSON.stringify(prev?.hud?.sizes) !== JSON.stringify(shared.config?.hud?.sizes)) {
       for (const w of overlays.overlayWindows()) applyZoom(w);

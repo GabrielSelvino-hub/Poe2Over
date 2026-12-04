@@ -11,7 +11,7 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-export const CONFIG_VERSION = 10;
+export const CONFIG_VERSION = 11;
 
 /** Default "App text size" (Settings › Appearance). */
 export const APP_SCALE_DEFAULT = 1;
@@ -22,8 +22,10 @@ export const DEFAULT_CONFIG: AppConfig = {
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
   hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1 } },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C' },
   price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: false },
+  // Optional: off until the player adds a Path of Building build.
+  pob: { enabled: false, pobPath: '', activeProfileId: '', profiles: [], overlayPosition: 'cursor' },
   macros: {
     items: [
       { id: 'm-hideout', label: 'Hideout', command: '/hideout' },
@@ -148,6 +150,19 @@ export class ConfigService {
       // v10: the app is more compact and the default text size is 100% (was 110%). Untouched sizes take the new default.
       const appScale = cfg.ui.appScale === undefined || cfg.ui.appScale === 1.1 ? APP_SCALE_DEFAULT : cfg.ui.appScale;
       cfg = { ...cfg, version: 10, ui: { ...cfg.ui, appScale } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 11) {
+      // v11: PoB2 comparison hotkey, without taking a key the player already uses for something else.
+      // Never Shift+letter alone: it would swallow that capital letter while typing in the game chat.
+      const used = new Set(
+        Object.entries(cfg.hotkeys)
+          .filter(([k]) => k !== 'pobCompare')
+          .map(([, v]) => String(v || '').trim().toLowerCase())
+          .filter(Boolean),
+      );
+      const pobCompare = ['Ctrl+Shift+C', 'Ctrl+Alt+C'].find((k) => !used.has(k.toLowerCase())) ?? '';
+      cfg = { ...cfg, version: 11, hotkeys: { ...cfg.hotkeys, pobCompare } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

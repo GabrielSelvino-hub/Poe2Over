@@ -1,11 +1,11 @@
-/* Item shortcuts: 4 large buttons */
+/* Item shortcuts: 4 large buttons (5 with the PoB2 upgrade search) */
 .tiles-card {
   padding: 8px;
 }
 
 .tiles {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   gap: 6px;
 }
 

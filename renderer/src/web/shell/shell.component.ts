@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { bridge } from '../background/bridge';
 import { HelpService } from '../background/help.service';
+import { PobService } from '../background/pob.service';
 import { HudSyncService } from '../leveling/hud-sync.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { LevelService } from '../leveling/level.service';
@@ -63,6 +64,14 @@ export class ShellComponent {
 
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
+    // "Find upgrade" on the item card: opens the PoB2 Comparator on the upgrade search with the copied item.
+    const pob = inject(PobService);
+    const unsub = bridge.pobTrader.onOpenFromItem((payload) => {
+      if (!payload?.raw) return;
+      pob.requestTradeUpgradeFromItem(payload.raw, payload.at);
+      void this.router.navigateByUrl('/ferramentas?tab=pob&sub=upgrade');
+    });
+    inject(DestroyRef).onDestroy(unsub);
   }
 
   protected openRelease(url?: string): void {

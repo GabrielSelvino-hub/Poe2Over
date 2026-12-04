@@ -1,0 +1,49 @@
+@if (pres(); as p) {
+  <header class="ihead">
+    <div class="iname" [class]="rarityClass()">{{ title().name }}</div>
+    @if (title().base) {
+      <div class="ibase">{{ title().base }}</div>
+    }
+  </header>
+
+  @if (slots().length > 1) {
+    <div class="slots">
+      @for (s of slots(); track s.pob_slot) {
+        <button class="slot" [class.on]="activeSlot()?.pob_slot === s.pob_slot" (click)="selected.set(s.pob_slot)">
+          @if (s.is_recommended) {
+            <span class="star" [title]="'compare.bestSlot' | t">★</span>
+          }
+          {{ slotName(s.label) }}
+        </button>
+      }
+    </div>
+  }
+
+  <section class="verdict" [class]="'tone-' + verdictTone()">
+    <div class="v-title">{{ verdictTitle() }}</div>
+    <div class="v-sub">
+      {{ 'compare.instead' | t }}
+      <b>{{ replacingText() }}</b>
+    </div>
+  </section>
+
+  @if (p.rows.length) {
+    <div class="rows">
+      @for (row of p.rows; track row.key) {
+        <div class="row" [class]="'t-' + rowTone(row)">
+          <span class="r-label">{{ label(row) }}</span>
+          <span class="r-range">{{ range(row) }}</span>
+          <span class="r-delta">{{ delta(row) }}</span>
+        </div>
+      }
+    </div>
+  }
+
+  @if (p.warnings?.length) {
+    <div class="warns">
+      @for (w of p.warnings ?? []; track $index) {
+        <p class="warn" [class.crit]="w.severity === 'critical'">{{ warn(w) }}</p>
+      }
+    </div>
+  }
+}

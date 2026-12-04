@@ -47,6 +47,14 @@ export interface StatFilter {
    */
   alt?: string;
   anyOrigin?: boolean;
+  /**
+   * "(Local)" versions on the site of `tradeId` and `alt` (attack speed, accuracy, defences, block). The item text is the same for the
+   * local and the global modifier, so, like Exiled Exchange 2, the search accepts either ("count" group with minimum 1).
+   */
+  localId?: string;
+  altLocal?: string;
+  /** Weapon or armour piece: in the simplified search the local version is the one kept. */
+  preferLocal?: boolean;
   /** The item line has a roll range (variable value). */
   ranged?: boolean;
   /** Min–max range of the tier (to redo the minimum when switching between exact and broad search). */

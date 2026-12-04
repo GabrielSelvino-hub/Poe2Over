@@ -12,8 +12,12 @@ module.exports = {
   priceWin: null,
   /** Preview of a listing's item (shows next to the price window and ignores the mouse). */
   priceTipWin: null,
+  /** PoB2 item comparison overlay window. */
+  compareWin: null,
   /** Alarm and note windows over the game, by kind (null when closed). */
   widgetWins: {},
+  /** PoB2 engine process manager (started only when the comparison is used). */
+  pobWorker: null,
   trade: null,
   updater: null,
   // Main window over the game (holding ESC or "See route"); minimizes again on a click in the game.

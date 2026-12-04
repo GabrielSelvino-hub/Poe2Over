@@ -13,6 +13,34 @@
 
 <div class="set-row">
   <div class="set-label">
+    <span class="t">{{ 'set.price.login' | t }}</span>
+    <span class="d">
+      @if (authError()) {
+        {{ authError() }}
+      } @else if (authBusy() && !auth()?.loggedIn) {
+        {{ 'set.price.login.waiting' | t }}
+      } @else if (auth()?.loggedIn) {
+        @if (auth()?.account) {
+          {{ 'set.price.login.onAs' | t: { name: auth()!.account } }}
+        } @else {
+          {{ 'set.price.login.on' | t }}
+        }
+      } @else {
+        {{ 'set.price.login.d' | t }}
+      }
+    </span>
+  </div>
+  <div class="set-ctrl">
+    @if (auth()?.loggedIn) {
+      <button class="btn small" [disabled]="authBusy()" (click)="logout()">{{ 'set.price.login.logout' | t }}</button>
+    } @else {
+      <button class="btn small primary" [disabled]="authBusy()" (click)="login()">{{ 'set.price.login.login' | t }}</button>
+    }
+  </div>
+</div>
+
+<div class="set-row">
+  <div class="set-label">
     <span class="t">{{ 'set.price.league' | t }}</span>
     <span class="d">{{ leaguesError() || ('set.price.league.d' | t) }}</span>
   </div>

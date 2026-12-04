@@ -6,6 +6,7 @@ const { ipcMain } = require('electron');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const chat = require('../shortcuts/chat.cjs');
+const tradeAuth = require('./trade-auth.cjs');
 
 function registerTradeIpc() {
   const priceCall = (fn) => async (_e, ...args) => {
@@ -37,6 +38,10 @@ function registerTradeIpc() {
   ipcMain.handle('price:search', priceCall((league, query) => shared.trade.search(String(league), query)));
   ipcMain.handle('price:fetch', priceCall((ids, queryId) => shared.trade.fetchListings(ids, String(queryId))));
   ipcMain.handle('price:exchange', priceCall((league, query) => shared.trade.exchange(String(league), query)));
+  // Trade site login (official page in a window of the app; the app never sees the password or the token).
+  ipcMain.handle('trade:auth-status', priceCall((force) => tradeAuth.status(force === true)));
+  ipcMain.handle('trade:auth-login', priceCall(() => tradeAuth.login()));
+  ipcMain.handle('trade:auth-logout', priceCall(() => tradeAuth.logout()));
   ipcMain.handle('price:ninja', priceCall((league, type, force) => shared.trade.ninja(String(league), String(type), force === true)));
 }
 

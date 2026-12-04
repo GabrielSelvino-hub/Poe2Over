@@ -11,6 +11,7 @@
     "test:regex": "node --no-warnings scripts/test-mod-regex.mjs",
     "test:lang": "node --no-warnings scripts/test-item-lang.mjs",
     "test:trade": "node --no-warnings scripts/test-waystone-trade.mjs",
+    "test:upgrade": "node --no-warnings scripts/test-upgrade-search.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
     "craft:data": "node dataParser/import-poe2db-craft.mjs",
     "icons": "node dataParser/import-icons.mjs",
@@ -44,6 +45,7 @@
     "concurrently": "^10.0.7",
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
+    "knip": "^6.51.1",
     "prettier": "^3.8.1",
     "rrweb": "^2.2.2",
     "rxjs": "~7.8.0",
@@ -80,12 +82,14 @@
     ],
     "asarUnpack": [
       "node_modules/koffi/**",
-      "node_modules/@koromix/**"
+      "node_modules/@koromix/**",
+      "main/src/pob/lua/**"
     ],
     "electronFuses": {
       "runAsNode": false,
       "enableNodeOptionsEnvironmentVariable": false,
-      "enableNodeCliInspectArguments": false
+      "enableNodeCliInspectArguments": false,
+      "enableCookieEncryption": true
     },
     "win": {
       "target": [

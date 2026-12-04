@@ -77,6 +77,8 @@ export class PriceDataService {
   readonly loaded = signal(false);
   private statByKey = new Map<string, Map<string, { id: string; text: string }>>();
   private staticByText = new Map<string, StaticEntry>();
+  /** Global id → id of the same modifier marked "(Local)" on the site (weapon and armour versions), same type. */
+  private localById = new Map<string, string>();
   private staticById = new Map<string, StaticEntry>();
   private optionStats: OptionStat[] = [];
   private uniqueByBase = new Map<string, string[]>();
@@ -95,17 +97,25 @@ export class PriceDataService {
   private async doLoad(): Promise<string | null> {
     const r = await bridge.price.data();
     if (!r.ok) return r.error;
+    const locals: { type: string; base: string; id: string }[] = [];
     for (const g of r.data.stats as RawStatGroup[]) {
       for (const e of g.entries) {
         const key = normalizeTrade(e.text);
         let m = this.statByKey.get(key);
         if (!m) this.statByKey.set(key, (m = new Map()));
         if (!m.has(g.id)) m.set(g.id, { id: e.id, text: e.text });
+        // "#% increased Attack Speed (Local)": the version found on weapons (and armour for defences); the global one is on other items.
+        const local = / \(local\)$/i.exec(e.text);
+        if (local) locals.push({ type: g.id, base: normalizeTrade(e.text.slice(0, local.index)), id: e.id });
         if (e.option?.options?.length && e.text.includes('#')) {
           const [pre, post] = e.text.split('#');
           this.optionStats.push({ id: e.id, type: g.id, pre: pre.toLowerCase(), post: (post ?? '').toLowerCase(), options: new Map(e.option.options.map((o) => [o.text.toLowerCase().trim(), o.id])) });
         }
       }
+    }
+    for (const l of locals) {
+      const global = this.statByKey.get(l.base)?.get(l.type);
+      if (global) this.localById.set(global.id, l.id);
     }
     for (const g of r.data.items as RawItemGroup[]) {
       for (const e of g.entries ?? []) {
@@ -145,6 +155,11 @@ export class PriceDataService {
       }
     }
     return null;
+  }
+
+  /** Id of the "(Local)" version of a modifier (the item text never says "Local"), or undefined. */
+  localOf(id: string): string | undefined {
+    return this.localById.get(id);
   }
 
   /** Modifier with an option (anoint "Allocates X"): returns the site id and the chosen option. */

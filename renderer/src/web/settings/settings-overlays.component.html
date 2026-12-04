@@ -65,6 +65,17 @@
   </div>
 </label>
 
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.ov.compare' | t }}</span>
+    <span class="d">{{ 'set.ov.compare.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <button class="link-btn" (click)="$event.preventDefault(); openPobTab()">{{ 'set.more' | t }}</button>
+    <input type="checkbox" class="toggle" [checked]="state.c().pob.enabled" (change)="state.patchBool('pob', 'enabled', $event)" />
+  </div>
+</label>
+
 <h3 class="set-group gap" id="alarms">{{ 'set.ovAlarm' | t }}</h3>
 
 <label class="set-row">

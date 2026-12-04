@@ -5,10 +5,12 @@
  * Follows the Exiled Exchange 2 model (MIT): public trade site query, one request per player action,
  * rate limits read from the `X-Rate-Limit-*` headers (if the wait exceeds 1.5 s it does not queue: it warns),
  * 5 minute cache for searches and a closed list of hosts. Nothing from the game is sent, only the item search query.
+ * If the player signed in on the site (trade-auth.cjs), requests to the trade site carry that session, like EE2.
  */
 const { app, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
+const tradeAuth = require('./trade-auth.cjs');
 
 const GGG = 'https://www.pathofexile.com';
 const NINJA = 'https://poe.ninja';
@@ -17,6 +19,14 @@ const ALLOWED_HOSTS = new Set(['www.pathofexile.com', 'br.pathofexile.com', 'poe
 /** Portuguese trade site: only the modifier list, to translate items copied from a Portuguese client. */
 const GGG_PT = 'https://br.pathofexile.com';
 const MAX_WAIT_MS = 1500;
+/** The PoB2 upgrade search makes several requests in a row: each one may wait this long for the site's limit. */
+const UPGRADE_WAIT_MS = 15_000;
+/** Listing pages (10 each) the upgrade search may read in one click. */
+const UPGRADE_MAX_PAGES = 10;
+/** Minimum-weight adjustments of one upgrade search (PoB2 uses the same 5). */
+const UPGRADE_WEIGHT_STEPS = 5;
+/** Past this many listings the minimum weight is raised. */
+const UPGRADE_TOO_MANY = 10000;
 /** Longest wait for one answer of the trade site or poe.ninja. */
 const REQUEST_TIMEOUT_MS = 15000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -119,6 +129,16 @@ class TradeClient {
     return `${base} GuiaDoExilado/${app.getVersion()}`.trim();
   }
 
+  /** Is there a login session with the site's cookie? Local check, no request. */
+  async hasLogin() {
+    try {
+      const list = await tradeAuth.authSession().cookies.get({ url: GGG, name: 'POESESSID' });
+      return list.length > 0;
+    } catch {
+      return false;
+    }
+  }
+
   cached(key, ttl) {
     const hit = this.cache.get(key);
     return hit && Date.now() - hit.at < ttl ? hit.value : undefined;
@@ -130,7 +150,7 @@ class TradeClient {
     return value;
   }
 
-  async http(url, { method = 'GET', body, gate, fresh } = {}) {
+  async http(url, { method = 'GET', body, gate, fresh, maxWaitMs = MAX_WAIT_MS, forceAnonymous = false } = {}) {
     const host = new URL(url).host;
     if (!ALLOWED_HOSTS.has(host)) throw new TradeError(tr('Host não permitido', 'Host not allowed'));
     const g = gate ? this.gates[gate] : null;
@@ -139,7 +159,7 @@ class TradeClient {
       let waited = 0;
       for (let wait = g.waitMs(); wait > 0; wait = g.waitMs()) {
         // Like Exiled Exchange 2: does not queue when the wait is long; warns the player.
-        if (waited + wait > MAX_WAIT_MS) throw new TradeError(tr(`Aguarde ${Math.ceil(wait / 1000)} s para pesquisar de novo.`, `Wait ${Math.ceil(wait / 1000)} s before searching again.`), { retry: Math.ceil(wait / 1000) });
+        if (waited + wait > maxWaitMs) throw new TradeError(tr(`Aguarde ${Math.ceil(wait / 1000)} s para pesquisar de novo.`, `Wait ${Math.ceil(wait / 1000)} s before searching again.`), { retry: Math.ceil(wait / 1000) });
         await new Promise((r) => setTimeout(r, wait));
         waited += wait;
       }
@@ -147,10 +167,15 @@ class TradeClient {
     }
     let res;
     const t0 = Date.now();
+    // Signed in on the site: the request goes through the login session with its cookies; otherwise, anonymous.
+    const signed = !forceAnonymous && host === 'www.pathofexile.com' && (await this.hasLogin());
+    const doFetch = signed ? (u, init) => tradeAuth.authSession().fetch(u, { ...init, credentials: 'include' }) : (u, init) => net.fetch(u, init);
+    // Signed in: the same user agent as the login window (Cloudflare ties its pass to it); it also names the app.
+    const userAgent = signed ? tradeAuth.authSession().getUserAgent() : this.userAgent();
     try {
-      res = await net.fetch(url, {
+      res = await doFetch(url, {
         method,
-        headers: { Accept: 'application/json', 'User-Agent': this.userAgent(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        headers: { Accept: 'application/json', 'User-Agent': userAgent, ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
         // `fresh`: do not accept a copy still kept by the browser engine.
         ...(fresh ? { cache: 'no-cache' } : {}),
@@ -160,8 +185,9 @@ class TradeClient {
     } catch (err) {
       throw new TradeError(tr('Sem conexão com o site de trade.', 'No connection to the trade site.'), { network: true, detail: String(err && err.message) });
     }
-    this.log('preço: pedido', { path: new URL(url).pathname.slice(0, 40), ms: Date.now() - t0, status: res.status });
+    this.log('preço: pedido', { path: new URL(url).pathname.slice(0, 40), ms: Date.now() - t0, status: res.status, signed });
     if (g) g.sync(res.headers);
+    if (signed && (res.status === 401 || res.status === 403)) tradeAuth.markMaybeExpired();
     if (res.status === 429) {
       const retry = Number(res.headers.get('retry-after')) || 10;
       if (g) g.blockedUntil = Date.now() + retry * 1000;
@@ -273,21 +299,35 @@ class TradeClient {
     return this.remember('data-pt', data);
   }
 
-  async search(league, query) {
-    const key = 'search:' + league + JSON.stringify(query);
+  /**
+   * `opts.forceAnonymous` sends the request without the login session; `opts.maxWaitMs` is how long it may wait for the
+   * site's request limit (the upgrade search waits up to 15 s per request instead of giving up).
+   */
+  async search(league, query, opts = {}) {
+    const key = 'search:' + (opts.forceAnonymous ? 'anon:' : '') + league + JSON.stringify(query);
     const hit = this.cached(key, CACHE_TTL_MS);
     if (hit) return hit;
-    const j = await this.http(`${GGG}/api/trade2/search/poe2/${encodeURIComponent(league)}`, { method: 'POST', body: query, gate: 'search' });
+    const j = await this.http(`${GGG}/api/trade2/search/poe2/${encodeURIComponent(league)}`, {
+      method: 'POST',
+      body: query,
+      gate: 'search',
+      maxWaitMs: opts.maxWaitMs ?? MAX_WAIT_MS,
+      forceAnonymous: !!opts.forceAnonymous,
+    });
     return this.remember(key, { id: j.id, result: j.result || [], total: j.total || 0, inexact: !!j.inexact });
   }
 
-  async fetchListings(ids, queryId) {
+  async fetchListings(ids, queryId, opts = {}) {
     if (!ids.length || ids.length > 10) throw new TradeError(tr('Lote inválido', 'Invalid batch'));
     if (!/^[A-Za-z0-9_-]+$/.test(queryId) || ids.some((i) => !/^[a-f0-9]+$/i.test(i))) throw new TradeError(tr('Consulta inválida', 'Invalid query'));
     const key = 'fetch:' + ids.join(',');
     const hit = this.cached(key, CACHE_TTL_MS);
     if (hit) return hit;
-    const j = await this.http(`${GGG}/api/trade2/fetch/${ids.join(',')}?query=${queryId}&realm=poe2`, { gate: 'fetch' });
+    const j = await this.http(`${GGG}/api/trade2/fetch/${ids.join(',')}?query=${queryId}&realm=poe2`, {
+      gate: 'fetch',
+      maxWaitMs: opts.maxWaitMs ?? MAX_WAIT_MS,
+      forceAnonymous: !!opts.forceAnonymous,
+    });
     // Diagnostics (no personal data): how many listings came with a ready whisper, online or with instant buyout.
     const rs = (j.result || []).filter(Boolean);
     this.log('preço: anúncios', { n: rs.length, sussurro: rs.filter((r) => r.listing && r.listing.whisper).length, token: rs.filter((r) => r.listing && r.listing.whisper_token).length, online: rs.filter((r) => r.listing && r.listing.account && r.listing.account.online).length, imediata: rs.filter((r) => r.listing && r.listing.fee != null).length });
@@ -367,6 +407,245 @@ class TradeClient {
     const pit = names.get(primary);
     if (pit && !lines[primary]) lines[primary] = { name: pit.name, value: 1, change: null, volume: null, detailsId: pit.detailsId || '', image: pit.image || '', spark: [] };
     return { rates: j.core?.rates || {}, primary, lines, at: Date.now() };
+  }
+
+  // ---- PoB2 upgrade search (port of PoB2's TradeQueryRequests) ----
+
+  /** Weighted-sum value the site shows on a listing ("Sum: 123.4"). */
+  _entryWeight(entry) {
+    const pm = entry?.item?.pseudoMods?.[0];
+    const line = typeof pm === 'string' ? pm : pm?.description || '';
+    const m = /Sum:\s*([+-]?\d+(?:\.\d+)?)/.exec(String(line));
+    return m ? Number(m[1]) : 0;
+  }
+
+  _isComplexityError(err) {
+    return !!err && err.status === 400 && /too complex|complexity|exceeds|too many/i.test(String(err.message || ''));
+  }
+
+  _isUnknownSortKeyError(err) {
+    return !!err && err.status === 400 && /unknown sort key/i.test(String(err.message || ''));
+  }
+
+  _isLoginError(err) {
+    return !!err && (err.status === 401 || err.status === 403 || /logging in|log in|logged in/i.test(String(err.message || '')));
+  }
+
+  _pickCountSort(filters) {
+    const list = Array.isArray(filters) ? filters : [];
+    const exp = list.find((f) => typeof f?.id === 'string' && f.id.startsWith('explicit.'));
+    const topId = exp?.id || (typeof list[0]?.id === 'string' ? list[0].id : '');
+    return topId ? { [`stat.${topId}`]: 'desc' } : { price: 'asc' };
+  }
+
+  /** "Too complex": keeps the first half of the mods (never fewer than `minFilters`). */
+  _reduceStatFilters(body, minFilters = 6) {
+    const next = structuredClone(body);
+    const stats = next?.query?.stats;
+    const g0 = Array.isArray(stats) ? stats[0] : null;
+    if (!g0 || (g0.type !== 'weight' && g0.type !== 'count') || !Array.isArray(g0.filters)) return null;
+    const prevCount = g0.filters.length;
+    if (prevCount <= minFilters) return null;
+    const nextCount = Math.max(minFilters, Math.floor(prevCount / 2));
+    g0.filters = g0.filters.slice(0, nextCount);
+    if (g0.type === 'weight' && Number(g0.value?.min) > 0) g0.value = { ...g0.value, min: Number(g0.value.min) * (nextCount / prevCount) };
+    else if (g0.type === 'count' && Number(g0.value?.min) > nextCount) g0.value = { ...g0.value, min: nextCount };
+    next.query.stats = [g0, ...stats.slice(1).filter((grp) => grp && Array.isArray(grp.filters) && grp.filters.length > 0)];
+    if (next.sort && typeof next.sort === 'object') {
+      const kept = new Set(g0.filters.map((f) => String(f?.id || '')));
+      if (Object.keys(next.sort).some((k) => k.startsWith('stat.') && !kept.has(k.slice(5)))) next.sort = this._pickCountSort(g0.filters);
+    }
+    return next;
+  }
+
+  /** Without login a weighted sum is often too complex: "at least N of the 12 heaviest mods" instead. */
+  _weightToCount(body, maxFilters = 12) {
+    const next = structuredClone(body);
+    const stats = next?.query?.stats;
+    if (!Array.isArray(stats) || stats[0]?.type !== 'weight' || !Array.isArray(stats[0].filters)) return null;
+    const ranked = stats[0].filters
+      .filter((f) => f?.id && Math.abs(Number(f?.value?.weight) || 0) > 1e-4)
+      .sort((a, b) => Math.abs(Number(b?.value?.weight) || 0) - Math.abs(Number(a?.value?.weight) || 0));
+    const top = [];
+    const seen = new Set();
+    for (const f of ranked) {
+      if (top.length >= maxFilters) break;
+      if (seen.has(f.id)) continue;
+      seen.add(f.id);
+      top.push({ id: f.id });
+    }
+    if (!top.length) return null;
+    next.query.stats = [
+      { type: 'count', value: { min: Math.max(1, Math.min(3, top.length)) }, filters: top },
+      ...stats.slice(1).filter((grp) => grp && Array.isArray(grp.filters) && grp.filters.length > 0),
+    ];
+    next.sort = this._pickCountSort(top);
+    return next;
+  }
+
+  async _fetchBatches(ids, queryId, maxFetch, anon, onProgress) {
+    const slice = ids.slice(0, maxFetch);
+    const pages = Math.max(1, Math.ceil(slice.length / 10));
+    const items = [];
+    for (let i = 0; i < slice.length; i += 10) {
+      onProgress?.({ stage: 'fetching', page: Math.floor(i / 10) + 1, pages, fetched: items.length, total: slice.length });
+      items.push(...(await this.fetchListings(slice.slice(i, i + 10), queryId, { maxWaitMs: UPGRADE_WAIT_MS, forceAnonymous: anon })));
+    }
+    return items;
+  }
+
+  /** One search with the site's fallbacks: other sort keys and fewer mods when the query is too complex. */
+  async _upgradeSearch(league, body, anon, isWeapon) {
+    let cur = structuredClone(body);
+    let converted = false;
+    for (let attempt = 0; attempt < 8; attempt++) {
+      try {
+        const res = await this.search(league, cur, { maxWaitMs: UPGRADE_WAIT_MS, forceAnonymous: anon });
+        return { res, body: cur };
+      } catch (err) {
+        if (anon && isWeapon && cur?.sort?.['total.dps']) {
+          cur = { ...structuredClone(cur), sort: { dps: 'desc' } };
+          continue;
+        }
+        if (this._isUnknownSortKeyError(err) && cur?.sort && Object.keys(cur.sort).some((k) => k.startsWith('stat.'))) {
+          cur = { ...structuredClone(cur), sort: { price: 'asc' } };
+          continue;
+        }
+        if (this._isComplexityError(err)) {
+          if (anon && !converted && cur?.query?.stats?.[0]?.type === 'weight') {
+            const next = this._weightToCount(cur, 12);
+            if (next) {
+              converted = true;
+              this.log('upgrade: soma ponderada virou contagem', { mods: next.query.stats[0].filters.length });
+              cur = next;
+              continue;
+            }
+          }
+          const reduced = this._reduceStatFilters(cur, 6);
+          if (reduced) {
+            this.log('upgrade: busca complexa, menos mods', { antes: cur?.query?.stats?.[0]?.filters?.length || 0, depois: reduced.query.stats[0].filters.length });
+            cur = reduced;
+            continue;
+          }
+        }
+        throw err;
+      }
+    }
+    throw new TradeError(tr('A busca ficou complexa demais para o site de trade.', 'The search is too complex for the trade site.'), { status: 400 });
+  }
+
+  /** Copy of a query body with a new minimum on the first stat group. */
+  _withMin(body, min) {
+    const next = structuredClone(body);
+    next.query.stats[0].value = { ...next.query.stats[0].value, min };
+    return next;
+  }
+
+  /** First search: signed in when possible, anonymous when the site refuses the session or the weighted query. */
+  async _firstUpgradeSearch(league, postBody, anonymousPostBody, isWeapon) {
+    const signedIn = (await tradeAuth.status().catch(() => ({ loggedIn: false }))).loggedIn;
+    const useAuth = signedIn && !!postBody;
+    const startBody = structuredClone(useAuth ? postBody : anonymousPostBody || postBody);
+    try {
+      const { res, body } = await this._upgradeSearch(league, startBody, !useAuth, isWeapon);
+      const usedAnonymousFallback = !useAuth && !!anonymousPostBody && !!postBody && postBody !== anonymousPostBody;
+      return { res, body, useAuth, usedAnonymousFallback, sessionExpired: false };
+    } catch (err) {
+      if (!useAuth || !anonymousPostBody || !(this._isLoginError(err) || this._isComplexityError(err))) throw err;
+      const sessionExpired = this._isLoginError(err);
+      if (sessionExpired) tradeAuth.markMaybeExpired();
+      const { res, body } = await this._upgradeSearch(league, structuredClone(anonymousPostBody), true, isWeapon);
+      return { res, body, useAuth: false, usedAnonymousFallback: true, sessionExpired };
+    }
+  }
+
+  /**
+   * Weighted query: halves the minimum weight while there are too few listings, or raises it halfway to the best listing
+   * while there are 10000+ (port of SearchWithQueryWeightAdjusted). `broad` keeps the last broad search for the backfill.
+   */
+  async _adjustUpgradeWeight(league, start, maxFetch, anon, isWeapon) {
+    let { res, body } = start;
+    let broad = null;
+    for (let step = 1; step < UPGRADE_WEIGHT_STEPS; step++) {
+      const total = Number(res.total) || 0;
+      const curMin = Number(body.query.stats[0].value?.min) || 0;
+      if (total > maxFetch && total < UPGRADE_TOO_MANY) break;
+      if (total < maxFetch) {
+        if (curMin <= 0.5) break;
+        ({ res, body } = await this._upgradeSearch(league, this._withMin(body, curMin / 2), anon, isWeapon));
+        if ((res.total || 0) >= maxFetch) break;
+        continue;
+      }
+      if (!Array.isArray(res.result) || !res.result.length) break;
+      const items = await this.fetchListings(res.result.slice(0, 10), res.id, { maxWaitMs: UPGRADE_WAIT_MS, forceAnonymous: anon });
+      broad = { id: res.id, ids: res.result, items };
+      const highest = this._entryWeight(items[0]);
+      if (!(highest > curMin)) break;
+      ({ res, body } = await this._upgradeSearch(league, this._withMin(body, (highest + curMin) / 2), anon, isWeapon));
+    }
+    return { res, body, broad };
+  }
+
+  /** "Count" query (no login): asks for one mod less while there are too few listings. */
+  async _adjustUpgradeCount(league, start, maxFetch, anon, isWeapon) {
+    let { res, body } = start;
+    const target = Math.min(20, maxFetch);
+    for (let step = 0; step < 3; step++) {
+      const curMin = Number(body.query.stats[0].value?.min) || 1;
+      if ((Number(res.total) || 0) >= target || curMin <= 1) break;
+      ({ res, body } = await this._upgradeSearch(league, this._withMin(body, curMin - 1), anon, isWeapon));
+    }
+    return { res, body, broad: null };
+  }
+
+  /** The last minimum overshot: fills up with the broader search seen before. */
+  async _backfillUpgrades(items, broad, maxFetch, anon, onProgress) {
+    const out = [...items];
+    const seen = new Set(out.map((x) => x.id));
+    for (const it of broad.items) {
+      if (out.length >= maxFetch) break;
+      if (it?.id && !seen.has(it.id)) {
+        seen.add(it.id);
+        out.push(it);
+      }
+    }
+    const need = maxFetch - out.length;
+    const rest = need > 0 ? broad.ids.filter((id) => !seen.has(id)).slice(0, need) : [];
+    if (rest.length) out.push(...(await this._fetchBatches(rest, broad.id, need, anon, onProgress)));
+    return out;
+  }
+
+  /**
+   * PoB2's upgrade search: weighted query when signed in (anonymous "count" query otherwise), the minimum adjusted until
+   * the result fits the pages asked for, then up to `fetchPages` x 10 listings.
+   * Every request waits for the site's limit (up to 15 s each) instead of failing.
+   */
+  async searchUpgradesPaginated({ league, postBody, anonymousPostBody, isWeapon = false, fetchPages = UPGRADE_MAX_PAGES, adjustWeight = true, onProgress } = {}) {
+    if (!postBody && !anonymousPostBody) throw new TradeError(tr('A busca veio vazia.', 'The search came out empty.'), { status: 400 });
+    const maxFetch = Math.max(1, Math.min(UPGRADE_MAX_PAGES, Number(fetchPages) || UPGRADE_MAX_PAGES)) * 10;
+    const first = await this._firstUpgradeSearch(league, postBody, anonymousPostBody, isWeapon);
+    const anon = !first.useAuth;
+    const type0 = first.body?.query?.stats?.[0]?.type;
+    let adjusted = { res: first.res, body: first.body, broad: null };
+    if (adjustWeight && type0 === 'weight') adjusted = await this._adjustUpgradeWeight(league, first, maxFetch, anon, isWeapon);
+    else if (adjustWeight && type0 === 'count') adjusted = await this._adjustUpgradeCount(league, first, maxFetch, anon, isWeapon);
+    const { res, body, broad } = adjusted;
+
+    const ids = Array.isArray(res.result) ? res.result : [];
+    let items = ids.length ? await this._fetchBatches(ids, res.id, maxFetch, anon, onProgress) : [];
+    if (broad && items.length < maxFetch) items = await this._backfillUpgrades(items, broad, maxFetch, anon, onProgress);
+
+    return {
+      queryId: res.id,
+      total: Number(res.total) || items.length,
+      fetchedCount: items.length,
+      items,
+      finalQuery: body,
+      usedAnonymousFallback: first.usedAnonymousFallback,
+      sessionExpired: first.sessionExpired,
+      authenticated: first.useAuth,
+      league,
+    };
   }
 }
 

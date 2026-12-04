@@ -11,6 +11,7 @@ const escapeKey = require('./escape-key.cjs');
 const gameFocus = require('./game-focus.cjs');
 const macroMenu = require('../windowing/macro-menu.cjs');
 const overlays = require('../windowing/overlays.cjs');
+const compareWindow = require('../windowing/compare-window.cjs');
 const priceWindow = require('../windowing/price-window.cjs');
 const regexMenu = require('../windowing/regex-menu.cjs');
 
@@ -46,6 +47,8 @@ function registerHotkeys() {
     bindFn(hk.priceLocked, () => priceWindow.startPriceCheck(true));
     bindFn(hk.priceCheck, () => priceWindow.startPriceCheck(false));
   }
+  // PoB2 comparison: optional, only when the player turned it on (it needs their own Path of Building install).
+  if (shared.config?.pob?.enabled === true) bindFn(hk.pobCompare, () => compareWindow.startCompareCheck());
   const bind = (accel, cmd) => {
     if (accel) tryRegister(accel, () => overlays.send(shared.mainWin, 'hud:command', cmd));
   };

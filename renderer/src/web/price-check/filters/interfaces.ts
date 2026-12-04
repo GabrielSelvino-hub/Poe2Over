@@ -23,7 +23,6 @@ export interface StatFilter {
     | 'sanctum'
     | 'skill'
     | 'property';
-  /** Displayed text (with the item numbers). */
   text: string;
   value: number | null;
   tier?: number;
@@ -97,11 +96,8 @@ export interface ItemFilterState {
   /** Required level (only the maximum counts). */
   reqLevel: NumFilter;
   corrupted: 'any' | 'yes' | 'no';
-  /** Twice corrupted ("Twice Corrupted"). */
   twiceCorrupted: 'any' | 'yes';
-  /** Mirrored: any, mirrored only or none. */
   mirrored: 'any' | 'yes' | 'no';
-  /** Sanctified: any, sanctified only or none. */
   sanctified: 'any' | 'yes' | 'no';
   /** Foil (unique with alternate art): any or foil only. */
   foil: 'any' | 'yes';
@@ -133,11 +129,9 @@ export interface PricePlan {
   canToggleBase: boolean;
   /** Fixed band text when it does not alternate (unique, gem, waystone). */
   fixedLabel: string;
-  /** Unique: name + base. */
   unique: { name: string; type: string } | null;
   /** The item is a Foil unique (shows the "Foil" chip). */
   foilItem?: boolean;
-  /** Gem: gem name as base. */
   gem: string | null;
   baseType: string | null;
   /** Currency/fragment etc. (exchange market). */

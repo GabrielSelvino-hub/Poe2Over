@@ -1,4 +1,3 @@
-// Settings › Hotkeys
 import { ChangeDetectionStrategy, Component, inject, computed } from '@angular/core';
 import { LogWatcherService } from '../background/log-watcher.service';
 import { IconComponent } from '../ui/icon.component';

@@ -1,10 +1,9 @@
 <div class="guides-body">
   @if (!state.guide()) {
     <!-- ===================== Library ===================== -->
-    <div class="search">
-      <app-icon name="search" [size]="20" />
-      <input type="search" [value]="state.query()" (input)="state.query.set($any($event.target).value)" [placeholder]="'guides.search' | t" />
-    </div>
+    <app-page-head [tabs]="tabs()" [active]="activeTab()" (select)="selectTab($event)">
+      <input class="head-search" type="search" [value]="state.query()" (input)="state.query.set($any($event.target).value)" [placeholder]="'guides.search' | t" />
+    </app-page-head>
 
     <app-guide-filters />
 

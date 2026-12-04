@@ -9,7 +9,6 @@ const shared = require('../app/shared.cjs');
 const { RENDERER_DIR } = require('../app/constants.cjs');
 const mainWindow = require('./main-window.cjs');
 
-/* Tray icon (next to the clock): open, hide and quit. */
 let tray = null;
 
 /** Interface language in the main process (tray and messages): config.ui.lang, or the Windows language on first launch. */

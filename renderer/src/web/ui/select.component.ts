@@ -263,7 +263,6 @@ export class SelectComponent {
     this.active.set(Math.max(0, idx));
     this.open.set(true);
     if (this.searchable()) setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector<HTMLInputElement>('.srch input')?.focus());
-    // Scrolls the selected option into view.
     setTimeout(() => (this.host.nativeElement as HTMLElement).querySelector('li.hl')?.scrollIntoView({ block: 'nearest' }));
   }
 

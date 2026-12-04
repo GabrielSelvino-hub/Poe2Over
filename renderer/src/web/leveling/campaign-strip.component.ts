@@ -1,7 +1,6 @@
 // Progress strip per act and the timer.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { I18n, TPipe } from '../i18n/i18n';
-import { IconComponent } from '../ui/icon.component';
 import { ACT_ROMAN } from './campaign-acts';
 import { CampaignState } from './campaign.state';
 import { GuideEngine } from './guide-engine.service';
@@ -10,7 +9,7 @@ import { TimerService } from './timer.service';
 @Component({
   selector: 'app-campaign-strip',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent],
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign-strip.component.html',
   styleUrl: './campaign-strip.component.scss',
@@ -21,7 +20,7 @@ export class CampaignStripComponent {
   protected timer = inject(TimerService);
   protected readonly state = inject(CampaignState);
 
-  /** Progress strip per act (I, II, III, IV, Int. I...): how much of each act is done. */
+  /** Progress strip per act (I to VI): how much of each act is done. */
   protected readonly strip = computed(() => {
     const all = this.guide.steps();
     const behind = this.state.stepsDone();

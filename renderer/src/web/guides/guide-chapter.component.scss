@@ -38,7 +38,6 @@
   font-weight: 600;
 }
 
-/* Rarities */
 .rarities {
   display: flex;
   flex-direction: column;
@@ -89,7 +88,6 @@
   color: #d08a50;
 }
 
-/* Currencies */
 .curs {
   display: flex;
   flex-direction: column;
@@ -141,7 +139,6 @@
   border-top: 1px solid var(--line);
 }
 
-/* Warnings */
 .callout {
   padding: 13px 18px;
   border-radius: 10px;
@@ -177,7 +174,6 @@
   border: 1px solid #4a3a1c;
 }
 
-/* Tables */
 .gtable {
   border: 1px solid var(--line);
   border-radius: 12px;

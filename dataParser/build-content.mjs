@@ -44,7 +44,6 @@ export function buildContent({ write = true } = {}) {
     return local ? `${folder}/${value}` : value;
   };
 
-  /* creators */
   const creators = [];
   const creatorFiles = fs.existsSync(at('content/creators')) ? fs.readdirSync(at('content/creators')).filter((f) => f.endsWith('.json')).sort() : [];
   for (const f of creatorFiles) {
@@ -58,7 +57,6 @@ export function buildContent({ write = true } = {}) {
     creators.push(c);
   }
 
-  /* builds */
   const builds = [];
   for (const id of dirs('content/builds')) {
     const folder = `content/builds/${id}`;
@@ -82,7 +80,6 @@ export function buildContent({ write = true } = {}) {
   }
   builds.sort(byOrder);
 
-  /* guides */
   const pt = [];
   const en = [];
   const guide = (folder, file, g) => {

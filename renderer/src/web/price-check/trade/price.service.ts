@@ -120,7 +120,6 @@ export class PriceService {
     this.leagueFromSetting = !!wanted;
   }
 
-  /** Clears results and errors of the previous check. */
   reset(): void {
     this.token++;
     this.busy.set(false);
@@ -206,7 +205,6 @@ export class PriceService {
     return { n: div == null ? '—' : this.num(v), id, text: this.data.currency(id)?.text ?? id };
   }
 
-  /** Image of a currency by the site id. */
   image(id: string): string {
     return this.data.currency(id)?.image ?? '';
   }

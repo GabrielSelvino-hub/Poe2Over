@@ -1,10 +1,9 @@
 // Shared state of the Settings screen: the open section and what every section uses.
 import { Injectable, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
 
-export type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'item' | 'price' | 'obs' | 'behavior' | 'version' | 'about';
+export type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'campaign' | 'regex' | 'item' | 'price' | 'obs' | 'behavior' | 'version' | 'about' | 'support';
 const SECTION_KEY = 'gde.settings.section';
 
 export const SECTIONS: { id: Section; icon: string }[] = [
@@ -12,6 +11,8 @@ export const SECTIONS: { id: Section; icon: string }[] = [
   { id: 'game', icon: 'gamepad' },
   { id: 'hotkeys', icon: 'keyboard' },
   { id: 'overlays', icon: 'layers' },
+  { id: 'campaign', icon: 'route' },
+  { id: 'regex', icon: 'code' },
   { id: 'item', icon: 'copy' },
   { id: 'price', icon: 'diamond' },
   { id: 'obs', icon: 'broadcast' },
@@ -20,10 +21,12 @@ export const SECTIONS: { id: Section; icon: string }[] = [
   { id: 'about', icon: 'info' },
 ];
 
+/** "Support the project" sits apart from the other sections, at the bottom of the menu. */
+export const SUPPORT_SECTION: { id: Section; icon: string } = { id: 'support', icon: 'coffee' };
+
 @Injectable()
 export class SettingsState {
   private cfg = inject(ConfigService);
-  private router = inject(Router);
 
   readonly section = signal<Section>(this.savedSection());
 
@@ -44,11 +47,6 @@ export class SettingsState {
     }
   }
 
-  /** Opens another tab (e.g. Campaign › Settings). */
-  open(path: string, tab?: string): void {
-    void this.router.navigateByUrl(tab ? `${path}?tab=${tab}` : path);
-  }
-
   openUrl(url: string): void {
     void bridge.files.openExternal(url);
   }
@@ -56,7 +54,7 @@ export class SettingsState {
   private savedSection(): Section {
     try {
       const v = (/[?&]s=([a-z]+)/.exec(location.hash)?.[1] ?? localStorage.getItem(SECTION_KEY)) as Section | null;
-      if (v && SECTIONS.some((s) => s.id === v)) return v;
+      if (v && (v === SUPPORT_SECTION.id || SECTIONS.some((s) => s.id === v))) return v;
     } catch {
       /* ignore */
     }

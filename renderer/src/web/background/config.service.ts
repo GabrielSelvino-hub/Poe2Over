@@ -11,14 +11,17 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-export const CONFIG_VERSION = 8;
+export const CONFIG_VERSION = 10;
+
+/** Default "App text size" (Settings › Appearance). */
+export const APP_SCALE_DEFAULT = 1;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
   log: { file: null, character: '' },
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
-  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1 },
+  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1 } },
   hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D' },
   price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: false },
   macros: {
@@ -33,7 +36,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   },
   itemInfo: { enabled: true, omnikey: true },
   updates: { autoCheck: true },
-  ui: { lang: 'pt-BR', gameNames: 'en', appScale: 1.1 },
+  ui: { lang: 'pt-BR', gameNames: 'en', appScale: APP_SCALE_DEFAULT },
   window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
   mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
@@ -48,6 +51,14 @@ function merge<T>(base: T, over: unknown): T {
     out[k] = b && typeof b === 'object' && !Array.isArray(b) ? merge(b, v) : v;
   }
   return out as T;
+}
+
+/** General overlay size allowed in Settings (1 = default for the screen resolution). */
+export const OVERLAY_SCALE_MIN = 0.6;
+export const OVERLAY_SCALE_MAX = 2;
+
+export function clampOverlayScale(v: number): number {
+  return Math.max(OVERLAY_SCALE_MIN, Math.min(OVERLAY_SCALE_MAX, Number.isFinite(v) && v > 0 ? v : 1));
 }
 
 /**
@@ -123,6 +134,20 @@ export class ConfigService {
       const old = cfg.hud?.scale ?? 1;
       const scale = Math.max(0.6, Math.min(1.6, Math.round((old / 0.8) * 20) / 20));
       cfg = { ...cfg, version: 8, hud: { ...cfg.hud, scale } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 9) {
+      // v9: 100% is again what used to be 80%. Untouched sizes (100%) take the new, smaller default;
+      // sizes the player adjusted keep the same look (old scale ÷ 0.8).
+      const old = cfg.hud?.scale ?? 1;
+      const scale = old === 1 ? 1 : clampOverlayScale(Math.round((old / 0.8) * 20) / 20);
+      cfg = { ...cfg, version: 9, hud: { ...cfg.hud, scale } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 10) {
+      // v10: the app is more compact and the default text size is 100% (was 110%). Untouched sizes take the new default.
+      const appScale = cfg.ui.appScale === undefined || cfg.ui.appScale === 1.1 ? APP_SCALE_DEFAULT : cfg.ui.appScale;
+      cfg = { ...cfg, version: 10, ui: { ...cfg.ui, appScale } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

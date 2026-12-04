@@ -1,4 +1,3 @@
-// Currency converter.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DataService } from '../background/data.service';

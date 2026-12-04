@@ -153,41 +153,69 @@
     color: #b4a899;
   }
   &.done {
-    gap: 6px;
-    padding: 14px 14px 12px;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
     background: rgba(28, 22, 15, 0.9);
-    .bell {
+    .r-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .r-ic {
+      flex: none;
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border: 1px solid #5a4733;
+      border-radius: 10px;
+      background: rgba(194, 122, 67, 0.16);
       color: #f0b45c;
     }
-    .finished {
-      font-size: 1.55rem;
-      font-weight: 600;
-      color: #e8c99b;
-    }
-    .who {
-      color: #cdbfa8;
-    }
-    .links {
-      align-self: stretch;
+    .r-text {
       display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 8px;
-      padding-top: 10px;
-      border-top: 1px solid #4a3a2a;
-      i {
-        color: #6b5a47;
-        font-style: normal;
+      flex-direction: column;
+      min-width: 0;
+      b {
+        font-size: 1.55rem;
+        font-weight: 600;
+        line-height: 1.15;
+        color: #f1e6d4;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
+      span {
+        color: #b4a899;
+        font-size: 0.95rem;
+      }
+    }
+    .r-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
       button {
-        border: none;
-        background: transparent;
-        color: #cdbfa8;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 9px 6px;
+        border: 1px solid #4a3a2a;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        color: #ead9bf;
         font: inherit;
+        font-size: 1rem;
         cursor: pointer;
         &:hover {
+          border-color: #a9784a;
           color: #fff;
-          text-decoration: underline;
+        }
+        &.pri {
+          border-color: #a9784a;
+          background: linear-gradient(180deg, #4a2f1c, #2c1b10);
+          color: #f6e2cc;
         }
       }
     }
@@ -213,7 +241,6 @@
   }
 }
 
-/* Notes */
 .note {
   padding: 10px 14px 12px;
   border-bottom: 1px solid #2a231c;

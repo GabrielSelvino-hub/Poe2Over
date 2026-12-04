@@ -11,7 +11,7 @@ import { RegexState } from './regex.state';
   imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex-quick-list.component.html',
-  styleUrls: ['./regex-common.scss', './regex-quick-list.component.scss'],
+  styleUrls: ['./regex-common.scss', './regex-saved-list.scss'],
 })
 export class RegexQuickListComponent {
   protected cfg = inject(ConfigService);
@@ -20,9 +20,8 @@ export class RegexQuickListComponent {
   /** Quick access: favorites in F6 menu order (the first 9 get a number). */
   protected readonly quickList = computed(() => {
     const q = this.state.savedFilter().trim().toLowerCase();
-    const cat = this.state.catFilter();
     const all = this.cfg.config().regex.saved.filter((s) => s.fav && s.variants.length);
-    return all.filter((s) => (!q || s.name.toLowerCase().includes(q)) && (!cat || s.category === cat)).map((s) => ({ ...s, no: all.indexOf(s) + 1 }));
+    return all.filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q))).map((s) => ({ ...s, no: all.indexOf(s) + 1 }));
   });
 
   /** Moves a favorite up or down in the quick menu order. */
@@ -36,18 +35,6 @@ export class RegexQuickListComponent {
       [list[favIdx[pos]], list[favIdx[swap]]] = [list[favIdx[swap]], list[favIdx[pos]]];
       return { ...c, regex: { ...c.regex, saved: list } };
     });
-  }
-
-  /** Icon by search name (same as in the in-game quick menu). */
-  protected iconFor(name: string): string {
-    const n = name.toLowerCase();
-    if (/bota|boot|moviment|movement|speed/.test(n)) return 'route';
-    if (/resist|armou?r|armadura|escudo|shield|defes/.test(n)) return 'shield';
-    if (/vida|life|heart/.test(n)) return 'heart';
-    if (/mana|spirit|esp[ií]rito/.test(n)) return 'drop';
-    if (/gema|gem|n[ií]vel|level|skill|habilidade/.test(n)) return 'gem';
-    if (/arma|weapon|bow|arco|sword|espada|dano|damage/.test(n)) return 'sword';
-    return 'bookmark';
   }
 
   /** Drags a card before another: the order sets the quick menu numbers. */

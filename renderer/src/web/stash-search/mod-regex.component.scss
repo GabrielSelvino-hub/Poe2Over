@@ -3,19 +3,26 @@
   height: 100%;
 }
 
-.cls {
-  display: block;
-  margin-bottom: 12px;
-}
-.attrs {
-  margin-bottom: 12px;
-}
-.bases {
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+.clear-sel {
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
 }
+
+/* The summary bar sits at the very bottom */
+.page:has(app-regex-sum-bar) {
+  padding-bottom: 0;
+}
+
+.cls {
+  display: block;
+  margin-bottom: var(--space-sm);
+}
+.attrs {
+  margin-bottom: var(--space-sm);
+}
 .rar {
-  margin-top: 16px;
+  margin-top: var(--space-lg);
 }
 .stat {
   display: flex;
@@ -37,7 +44,4 @@
     width: 68px;
     text-align: right;
   }
-}
-.seg.small button {
-  font-size: var(--fs-sm);
 }

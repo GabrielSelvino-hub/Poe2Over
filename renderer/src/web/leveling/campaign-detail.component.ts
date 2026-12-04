@@ -11,6 +11,7 @@ import { ENDGAME_ACT } from './campaign-acts';
 import { CampaignState } from './campaign.state';
 import { GuideEngine } from './guide-engine.service';
 import { RewardsService } from './rewards.service';
+import { TimerService } from './timer.service';
 
 @Component({
   selector: 'app-campaign-detail',
@@ -27,11 +28,11 @@ export class CampaignDetailComponent {
   protected i18n = inject(I18n);
   protected rewards = inject(RewardsService);
   private router = inject(Router);
+  private timer = inject(TimerService);
   protected readonly state = inject(CampaignState);
 
   protected readonly step = this.guide.current;
 
-  /** Act illustration: art/act-<n>.webp. */
   protected artUrl(act?: number): string | null {
     if (!act) return null;
     // One picture per story act (art/act-<n>.webp); the endgame town (act 8 in the data) has its own.
@@ -47,6 +48,16 @@ export class CampaignDetailComponent {
 
   protected openRegex(): void {
     void this.router.navigateByUrl('/regex?tab=saved');
+  }
+
+  /** The timer has not started yet (or the campaign is over): the button starts it. */
+  private readonly timerStopped = computed(() => this.timer.status() === 'idle' || this.timer.status() === 'finished');
+  protected readonly timerIcon = computed(() => (this.timerStopped() || this.timer.manualPause() ? 'play' : 'pause'));
+  protected readonly timerTitle = computed(() => 'timer.' + (this.timerStopped() ? 'start' : this.timer.manualPause() ? 'resume' : 'pause'));
+
+  protected toggleTimer(): void {
+    if (this.timerStopped()) this.timer.start();
+    else this.timer.togglePause();
   }
 
   protected resetGuide(): void {

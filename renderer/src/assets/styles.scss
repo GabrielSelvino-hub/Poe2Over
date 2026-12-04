@@ -22,8 +22,16 @@
   --warn: #f0a04b;
   --danger: #ec6a5a;
   --radius: 10px;
-  /* Single text scale of the app (base 17px, already multiplied by the app text size). */
-  --page-x: clamp(24px, 3vw, 56px);
+  /* Side margin of the pages. */
+  --page-x: clamp(16px, 2.2vw, 40px);
+  /* COMMON SPACING (rem: follows the text size). Gaps, paddings and row heights of every tab use these. */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 1.25rem;
+  --space-xl: 2rem;
+  /* Height of a list row / button-sized control. */
+  --row-h: 2.5rem;
   /* SINGLE text scale of the app (use only these tokens): caption, secondary, body, emphasis, subtitle, section title, page title, large numbers. */
   --fs-xs: 0.85rem;
   --fs-sm: 0.95rem;
@@ -43,9 +51,9 @@
   box-sizing: border-box;
 }
 
-/* Main window: text follows the window width (17px in the default window, up to 24px maximized). */
+/* Main window: text follows the window width (~15.5px in the default window, up to 20px maximized). */
 html:not(:has(body.hud-mode)) {
-  font-size: clamp(15px, calc(8px + 0.68vw), 24px);
+  font-size: clamp(13px, calc(7px + 0.65vw), 20px);
 }
 html:not(:has(body.hud-mode)) body {
   font-size: 1rem;
@@ -117,12 +125,11 @@ textarea {
   background: transparent;
 }
 
-/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 22px;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-lg);
   border-radius: 8px;
   border: 1px solid var(--line-2);
   background: linear-gradient(180deg, #1c1814, #141110);
@@ -153,7 +160,7 @@ textarea {
     }
   }
   &.small {
-    padding: 6px 14px;
+    padding: var(--space-xs) var(--space-md);
     font-size: var(--fs-sm);
     gap: 6px;
   }
@@ -343,8 +350,8 @@ input[type='range'] {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
-  padding: 14px 0;
+  gap: var(--space-lg);
+  padding: var(--space-md) 0;
   border-bottom: 1px solid var(--line);
   &:last-child {
     border-bottom: none;
@@ -477,45 +484,75 @@ code {
   color: #ead6bb;
 }
 
-/* Inner tabs of each page (Campaign, Regex, Maps): a single style. */
-.subtabs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  button {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 18px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--text-2);
-    font-size: var(--fs-md);
-    cursor: pointer;
-    transition: border-color 0.15s, color 0.15s, background 0.15s;
-    &:hover {
-      color: var(--text);
-      border-color: var(--line-2);
-    }
-    &.on {
-      background: #2d2116;
-      border-color: #7a5a35;
-      color: #f4d9b0;
-      app-icon {
-        color: var(--copper-2);
-      }
-    }
-    app-icon {
-      color: var(--muted);
-    }
-  }
-}
-
 /* Overlays drawn inside OBS: no close/drag buttons (nobody clicks there). */
 body.obs-live .x,
 body.obs-live .grip,
 body.obs-live .hclose {
   display: none !important;
+}
+
+/* Tab with a side menu (app-side-nav) + the open page: Regex, Tools, Economy. */
+.side-shell {
+  display: grid;
+  /* The menu sets its own width (it can be collapsed to icons) */
+  grid-template-columns: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.side-main {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow-y: auto;
+}
+
+/* Search field in a page header (app-page-head actions): Guides, Builds. */
+.head-search {
+  width: clamp(12rem, 24vw, 22rem);
+  padding: var(--space-sm) var(--space-lg);
+  border-radius: 999px;
+  font-size: var(--fs-md);
+}
+
+/* Underlined tabs (page header, Campaign). The line under the active tab sits on the container's bottom border. */
+.tabs-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-lg);
+  button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 0 9px;
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-body);
+    font-size: var(--fs-md);
+    cursor: pointer;
+    transition: color 0.15s;
+    app-icon {
+      color: var(--muted);
+    }
+    &:hover {
+      color: var(--text);
+    }
+    &.on {
+      color: var(--copper-2);
+      app-icon {
+        color: var(--copper-2);
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: -1px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--copper-2);
+      }
+    }
+  }
 }

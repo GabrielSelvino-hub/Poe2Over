@@ -117,7 +117,6 @@ export class PriceCheckState {
     if (league === this.svc.league()) this.augPrices.set(prices);
   }
 
-  /* ---------- Search margin ---------- */
   /** Search margin: 0 on exact match; otherwise the margin from settings (default 10%, "Broad"). */
   readonly broadPct = computed(() => 10);
   readonly isExact = computed(() => !!this.cfg.config().price.exact);
@@ -125,7 +124,6 @@ export class PriceCheckState {
     return this.isExact() ? 0 : this.broadPct();
   }
 
-  /* ---------- Check and search ---------- */
   /** Number of the check on screen: when a newer one starts, the older ones give up after each wait. */
   private checkNo = 0;
 
@@ -214,7 +212,6 @@ export class PriceCheckState {
     this.plan.set(this.withDefaults(buildPlan(this.withCatalyst(it), this.data, this.rangePct(), preset)));
   }
 
-  /** Runs the search with the current filters. */
   async search(): Promise<void> {
     const plan = this.plan();
     if (!plan) return;

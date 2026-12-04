@@ -77,10 +77,24 @@
       color: #f0c58a;
     }
   }
-  &.small button {
-    padding: 5px 10px;
-    font-size: var(--fs-sm);
+  &.status {
+    margin-left: auto;
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      font-size: var(--fs-sm);
+    }
   }
+}
+
+/* Acts on the left, status filter on the right (it drops below when the window is narrow) */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-md);
 }
 
 .act {

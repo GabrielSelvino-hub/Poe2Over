@@ -2,24 +2,30 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
-import type { SavedString } from '../background/models';
+import type { SavedString, SavedVendorSel } from '../background/models';
 import { I18n } from '../i18n/i18n';
 import { SEARCH_LIMIT } from './regex';
-import { REGEX_LIBRARY } from './regex-library';
+import { LibrarySel, REGEX_LIBRARY } from './regex-library';
+import { ModRegexStore } from './mod-regex.store';
+import { isModSel } from './saved-sel';
+import { recoverVendorSel } from './vendor-regex-recover';
 import { VendorGroup } from './vendor-regex';
 
-export type Tab = 'vendor' | 'library' | 'saved' | 'settings';
+export type Tab = 'vendor' | 'library' | 'saved';
+
+const TOAST_MS = 2200;
 
 @Injectable()
 export class RegexState {
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
+  private modStore = inject(ModRegexStore);
 
   readonly limit = SEARCH_LIMIT;
 
   /** Initial tab: Saved when it has something to show; accepts #/regex?tab=vendor|library|saved (links and tests). */
   readonly tab = signal<Tab>(
-    (/[?&]tab=(vendor|library|saved|settings)/.exec(location.hash)?.[1] as Tab) ?? (this.cfg.config().regex.saved.some((s) => !s.kind || s.fav) ? 'saved' : 'vendor'),
+    (/[?&]tab=(vendor|library|saved)/.exec(location.hash)?.[1] as Tab) ?? (this.cfg.config().regex.saved.some((s) => !s.kind || s.fav) ? 'saved' : 'vendor'),
   );
 
   readonly toast = signal('');
@@ -31,7 +37,6 @@ export class RegexState {
   readonly maxReqLevel = signal(0);
   readonly saveName = signal('');
 
-  /* ---- Everything visible: classes, properties and modifiers with icons ---- */
   /** Which button shows the temporary confirmation. */
   readonly done = signal<'' | 'copy' | 'save' | 'star'>('');
 
@@ -69,9 +74,51 @@ export class RegexState {
     return this.options().has(group + ':' + id);
   }
 
+  /** Something chosen in Create (shows "Clear selection"). */
+  readonly hasSelection = computed(
+    () => this.classes().size > 0 || this.options().size > 0 || this.moveSpeed() > 0 || this.minItemLevel() > 0 || this.maxReqLevel() > 0,
+  );
+
+  /** Saved search being customized: saving in Create updates it instead of adding a new one. */
+  readonly fromSaved = signal<string | null>(null);
+
+  /** The Create choices, stored with the saved search. */
+  vendorSel(): SavedVendorSel {
+    return {
+      classes: [...this.classes()],
+      options: [...this.options()],
+      modMode: this.modMode(),
+      moveSpeed: this.moveSpeed(),
+      minItemLevel: this.minItemLevel(),
+      maxReqLevel: this.maxReqLevel(),
+    };
+  }
+
+  private openVendor(sel: SavedVendorSel, from: SavedString | null): void {
+    this.classes.set(new Set(sel.classes));
+    this.options.set(new Set(sel.options));
+    this.modMode.set(sel.modMode);
+    this.moveSpeed.set(sel.moveSpeed);
+    this.minItemLevel.set(sel.minItemLevel);
+    this.maxReqLevel.set(sel.maxReqLevel);
+    this.saveName.set(from?.name ?? '');
+    this.fromSaved.set(from?.id ?? null);
+    this.tab.set('vendor');
+  }
+
+  resetVendor(): void {
+    this.fromSaved.set(null);
+    this.saveName.set('');
+    this.modMode.set('any');
+    this.classes.set(new Set());
+    this.options.set(new Set());
+    this.moveSpeed.set(0);
+    this.minItemLevel.set(0);
+    this.maxReqLevel.set(0);
+  }
+
   readonly libFilter = signal('');
   readonly libSection = signal<'all' | 'essentials' | 'class' | 'favs'>('all');
-  readonly libSel = signal<string | null>(null);
 
   /** Library searches that are favorites (F6 menu order, which is the My RegEx order). */
   readonly libAll = computed(() => {
@@ -93,14 +140,8 @@ export class RegexState {
     return list.filter((e) => !q || e.name.toLowerCase().includes(q) || e.desc.toLowerCase().includes(q) || e.text.toLowerCase().includes(q));
   });
 
-  /** Search open in the right panel (the first of the list, if none was chosen). */
-  readonly libCurrent = computed(() => {
-    const list = this.libItems();
-    return list.find((e) => e.id === this.libSel()) ?? list[0] ?? null;
-  });
-
   /** Library star: saves as favorite in "My Regex" or removes the favorite. */
-  libStar(e: { name: string; text: string; fav: boolean }): void {
+  libStar(e: { name: string; text: string; fav: boolean; sel: LibrarySel }): void {
     // A search that was saved before (and unstarred) gets its star back instead of a second copy.
     const saved = this.cfg.config().regex.saved.some((s) => s.variants.includes(e.text));
     if (!e.fav && !saved) return this.saveFromLibrary(e);
@@ -108,31 +149,64 @@ export class RegexState {
   }
 
   /** Copies a library search to "My Regex" (already as favorite). */
-  private saveFromLibrary(e: { name: string; text: string }): void {
-    this.cfg.update((c) => ({
-      ...c,
-      regex: { ...c.regex, saved: [{ id: crypto.randomUUID(), name: e.name, category: this.i18n.t('regex.tab.library'), variants: [e.text], fav: true }, ...c.regex.saved] },
-    }));
+  private saveFromLibrary(e: { name: string; text: string; sel: LibrarySel }): void {
+    const item: SavedString = { id: crypto.randomUUID(), name: e.name, category: this.i18n.t('regex.tab.library'), variants: [e.text], fav: true, sel: libToVendor(e.sel) };
+    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: [item, ...c.regex.saved] } }));
     this.flash(this.i18n.t('regex.lib.savedOk'));
   }
 
+  /** Library "Customize": opens Create already with the search criteria. */
+  customize(sel: LibrarySel): void {
+    this.openVendor(libToVendor(sel), null);
+  }
+
+  /** Saved "Customize": opens Create (vendor or the tablet/relic/base builder) with the choices that made the search. */
+  customizeSaved(s: SavedString): void {
+    const sel = this.selOf(s);
+    if (!sel) return;
+    if (s.kind && isModSel(sel)) {
+      this.modStore.openSaved(s.kind, sel, { id: s.id, name: s.name });
+    } else if (!s.kind && !isModSel(sel)) {
+      this.openVendor(sel, s);
+    }
+  }
+
+  /**
+   * The Create choices of a saved search. Searches saved without them (older versions, imports, typed by hand) still get
+   * them when the text is exactly a vendor search Create makes; searches with several lines are left to "Edit text".
+   */
+  selOf(s: SavedString): SavedString['sel'] {
+    if (s.sel) return s.sel;
+    return !s.kind && s.variants.length === 1 ? (recoverVendorSel(s.variants[0]) ?? undefined) : undefined;
+  }
+
+  /** Choices of the search open on the Saved page (computed once per change, not on every redraw). */
+  readonly savedCurrentSel = computed(() => {
+    const s = this.savedCurrent();
+    return s ? this.selOf(s) : undefined;
+  });
+
   readonly savedFilter = signal('');
 
-  /** Category filter ('' = all) and open filter menu. */
-  readonly catFilter = signal('');
+  /** Saved search open in the right panel (the first one, if none was chosen). */
+  readonly savedSel = signal<string | null>(null);
 
-  readonly filtersOpen = signal(false);
   readonly importing = signal<string | null>(null);
   readonly editing = signal<SavedString | null>(null);
   readonly editVariants = signal('');
-  readonly savedOpen = signal<Set<string>>(new Set());
+  /** Searches shown on the Saved page: the vendor/library ones, plus builder searches that are favorites (F6). */
+  readonly savedShown = computed(() => this.cfg.config().regex.saved.filter((s) => !s.kind || (s.fav && s.variants.length)));
 
-  toggleSavedRx(id: string): void {
-    this.savedOpen.update((s) => {
-      const n = new Set(s);
-      n.has(id) ? n.delete(id) : n.add(id);
-      return n;
-    });
+  readonly savedCurrent = computed(() => {
+    const list = this.savedShown();
+    const favs = list.filter((s) => s.fav && s.variants.length);
+    return list.find((s) => s.id === this.savedSel()) ?? favs[0] ?? list[0] ?? null;
+  });
+
+  select(id: string): void {
+    this.editing.set(null);
+    this.importing.set(null);
+    this.savedSel.set(id);
   }
 
   readonly dragId = signal<string | null>(null);
@@ -142,18 +216,43 @@ export class RegexState {
   }
 
   edit(s: SavedString): void {
+    this.importing.set(null);
     this.editing.set({ ...s });
     this.editVariants.set(s.variants.join('\n'));
   }
 
-  async copy(text: string): Promise<void> {
-    await bridge.clipboard.write(text);
-    this.toast.set(this.i18n.t('regex.copied'));
-    setTimeout(() => this.toast.set(''), 2200);
+  /** Empty editor in the right panel for a new saved search. */
+  newString(): void {
+    this.importing.set(null);
+    this.editing.set({ id: '', name: '', category: '', variants: [] });
+    this.editVariants.set('');
   }
 
+  deleteSaved(id: string): void {
+    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.filter((s) => s.id !== id) } }));
+    if (this.savedSel() === id) this.savedSel.set(null);
+  }
+
+  async copy(text: string): Promise<void> {
+    try {
+      await bridge.clipboard.write(text);
+      this.flash(this.i18n.t('regex.copied'));
+    } catch {
+      this.flash(this.i18n.t('regex.copyFail'));
+    }
+  }
+
+  private toastTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Short message at the bottom; a new one restarts the time (an older timer does not cut it short). */
   flash(msg: string): void {
     this.toast.set(msg);
-    setTimeout(() => this.toast.set(''), 2200);
+    if (this.toastTimer) clearTimeout(this.toastTimer);
+    this.toastTimer = setTimeout(() => this.toast.set(''), TOAST_MS);
   }
+}
+
+/** Library choices in the shape stored with a saved search. */
+function libToVendor(sel: LibrarySel): SavedVendorSel {
+  return { classes: sel.classes ?? [], options: sel.mods ?? [], modMode: 'any', moveSpeed: sel.moveSpeed ? 10 : 0, minItemLevel: 0, maxReqLevel: 0 };
 }

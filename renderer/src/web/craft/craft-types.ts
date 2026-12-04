@@ -2,7 +2,6 @@
 
 export interface CraftBase {
   name: string;
-  /** Name in Portuguese. */
   pt: string;
   img: string;
   props: string[];

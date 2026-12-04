@@ -30,7 +30,6 @@
   color: #f4ebde;
 }
 
-/* My criteria */
 .grp-head {
   display: flex;
   align-items: center;
@@ -44,7 +43,17 @@
   gap: 10px;
 }
 
-.grp-head .add {
+/* Criteria lists show about 4 modifiers; the rest scrolls */
+.crit-list {
+  max-height: calc(4 * 3.35rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Add button below each criteria list */
+.add {
+  align-self: flex-start;
+  margin: 12px 0 10px;
   padding: 7px 18px;
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -54,7 +63,7 @@
   cursor: pointer;
 }
 
-.grp-head .add:hover {
+.add:hover {
   border-color: var(--copper);
   color: var(--copper-2);
 }

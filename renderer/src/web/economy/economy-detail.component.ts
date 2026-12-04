@@ -51,7 +51,6 @@ export class EconomyDetailComponent {
     return { W, H, line, area, grid, last: pts[pts.length - 1], labels: labelIdx.map((i) => ({ x: x(i), text: days[i] })), up: (r.change ?? 0) >= 0 };
   });
 
-  /** Opens the item page on poe.ninja. */
   protected openNinja(r: Row): void {
     const slug = KINDS.find((k) => k.id === r.kind)?.slug ?? 'currency';
     let lg = this.state.league().toLowerCase();

@@ -18,17 +18,12 @@
 }
 .new {
   position: relative;
-  .big {
-    width: 100%;
-    justify-content: center;
-    padding: 11px 14px;
-  }
 }
 .menu {
   position: absolute;
   z-index: 5;
-  left: 0;
   right: 0;
+  width: 16rem;
   top: calc(100% + 6px);
   display: flex;
   flex-direction: column;
@@ -71,17 +66,29 @@
   }
 }
 .sec {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-top: 6px;
   font-size: var(--fs-xs);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
+  app-icon {
+    color: var(--copper-2);
+  }
+  b {
+    margin-left: auto;
+    font-weight: 600;
+    color: var(--text-2);
+    letter-spacing: 0;
+  }
 }
 .nrow {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #15110d;
@@ -89,14 +96,28 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+  .n-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
   app-icon {
     color: var(--copper-2);
     flex: none;
   }
-  span {
+  .n-title {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  .n-count {
+    flex: none;
+    color: var(--muted);
+    font-size: var(--fs-sm);
+    font-variant-numeric: tabular-nums;
   }
   &:hover {
     color: var(--text);
@@ -108,7 +129,6 @@
   }
 }
 
-/* Editor */
 .edit {
   padding: 18px 20px;
   border: 1px solid var(--line);
@@ -226,6 +246,7 @@
   }
 }
 .bar {
+  display: block;
   height: 5px;
   border-radius: 3px;
   background: #2a231c;
@@ -317,6 +338,10 @@
   app-icon {
     color: #7bd88f;
   }
+}
+
+.bar.mini {
+  height: 3px;
 }
 
 /* New layout: lean list and editor in a card; without a note, template choice */

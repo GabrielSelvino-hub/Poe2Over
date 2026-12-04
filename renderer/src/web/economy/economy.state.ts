@@ -8,20 +8,20 @@ import { I18n } from '../i18n/i18n';
 import { SelectOption } from '../ui/select.component';
 
 /** poe.ninja categories with exchange (the same as the price check). slug = part of the site address. */
-export const KINDS: { id: string; label: string; slug: string }[] = [
-  { id: 'Currency', label: 'eco.kind.Currency', slug: 'currency' },
-  { id: 'Fragments', label: 'eco.kind.Fragments', slug: 'fragments' },
-  { id: 'Runes', label: 'eco.kind.Runes', slug: 'runes' },
-  { id: 'SoulCores', label: 'eco.kind.SoulCores', slug: 'soul-cores' },
-  { id: 'Essences', label: 'eco.kind.Essences', slug: 'essences' },
-  { id: 'Idols', label: 'eco.kind.Idols', slug: 'idols' },
-  { id: 'UncutGems', label: 'eco.kind.UncutGems', slug: 'uncut-gems' },
-  { id: 'LineageSupportGems', label: 'eco.kind.LineageSupportGems', slug: 'lineage-support-gems' },
-  { id: 'Abyss', label: 'eco.kind.Abyss', slug: 'abyssal-bones' },
-  { id: 'Ritual', label: 'eco.kind.Ritual', slug: 'ritual' },
-  { id: 'Expedition', label: 'eco.kind.Expedition', slug: 'expedition' },
-  { id: 'Delirium', label: 'eco.kind.Delirium', slug: 'delirium' },
-  { id: 'Breach', label: 'eco.kind.Breach', slug: 'breach' },
+export const KINDS: { id: string; label: string; slug: string; icon: string }[] = [
+  { id: 'Currency', label: 'eco.kind.Currency', slug: 'currency', icon: 'coins' },
+  { id: 'Fragments', label: 'eco.kind.Fragments', slug: 'fragments', icon: 'layers' },
+  { id: 'Runes', label: 'eco.kind.Runes', slug: 'runes', icon: 'target' },
+  { id: 'SoulCores', label: 'eco.kind.SoulCores', slug: 'soul-cores', icon: 'gem' },
+  { id: 'Essences', label: 'eco.kind.Essences', slug: 'essences', icon: 'drop' },
+  { id: 'Idols', label: 'eco.kind.Idols', slug: 'idols', icon: 'hood' },
+  { id: 'UncutGems', label: 'eco.kind.UncutGems', slug: 'uncut-gems', icon: 'diamond' },
+  { id: 'LineageSupportGems', label: 'eco.kind.LineageSupportGems', slug: 'lineage-support-gems', icon: 'branch' },
+  { id: 'Abyss', label: 'eco.kind.Abyss', slug: 'abyssal-bones', icon: 'skull' },
+  { id: 'Ritual', label: 'eco.kind.Ritual', slug: 'ritual', icon: 'flame' },
+  { id: 'Expedition', label: 'eco.kind.Expedition', slug: 'expedition', icon: 'compass' },
+  { id: 'Delirium', label: 'eco.kind.Delirium', slug: 'delirium', icon: 'moon' },
+  { id: 'Breach', label: 'eco.kind.Breach', slug: 'breach', icon: 'spark' },
 ];
 
 export interface Row {
@@ -57,6 +57,8 @@ export class EconomyState {
 
   readonly league = signal('');
   readonly mode = signal<'currency' | 'converter'>('currency');
+  /** Text in the search: the table lists every loaded category. */
+  readonly searching = computed(() => this.filter().trim().length > 0);
   readonly leagues = signal<{ id: string; text: string }[]>([]);
 
   /** 'fav' or the id of a category. */
@@ -80,7 +82,6 @@ export class EconomyState {
 
   readonly currencyRows = computed(() => this.data()['Currency'] ?? []);
 
-  /** Quick quote cards. */
   readonly quotes = computed(() => {
     const cur = this.currencyRows();
     const find = (id: string) => cur.find((r) => r.id === id);

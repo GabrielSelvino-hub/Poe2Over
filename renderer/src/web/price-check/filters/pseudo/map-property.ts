@@ -1,4 +1,3 @@
-// Waystone property filters.
 import type { StatFilter } from '../interfaces';
 import { num, withRange } from '../util';
 import type { ParsedItem } from '../../../../parser/item-parser';

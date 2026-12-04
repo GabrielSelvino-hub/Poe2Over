@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ConfigService } from '../background/config.service';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { savedIcon } from './regex';
 import { RegexState } from './regex.state';
 
 @Component({
@@ -11,7 +12,7 @@ import { RegexState } from './regex.state';
   imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex-other-list.component.html',
-  styleUrls: ['./regex-common.scss', './regex-other-list.component.scss'],
+  styleUrls: ['./regex-common.scss', './regex-saved-list.scss'],
 })
 export class RegexOtherListComponent {
   protected cfg = inject(ConfigService);
@@ -22,11 +23,8 @@ export class RegexOtherListComponent {
     return this.cfg
       .config()
       .regex.saved.filter((s) => !(s.fav && s.variants.length) && !s.kind)
-      .filter((s) => !this.state.catFilter() || s.category === this.state.catFilter())
       .filter((s) => !q || s.name.toLowerCase().includes(q) || s.category.toLowerCase().includes(q) || s.variants.some((v) => v.toLowerCase().includes(q)));
   });
 
-  protected deleteSaved(id: string): void {
-    this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.filter((s) => s.id !== id) } }));
-  }
+  protected readonly icon = savedIcon;
 }

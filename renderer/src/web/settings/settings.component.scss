@@ -61,6 +61,19 @@
   }
 }
 
+.side-sep {
+  height: 1px;
+  margin: 14px 4px;
+  background: var(--line-2);
+}
+
+.side-item.support {
+  color: var(--copper-2);
+  app-icon {
+    color: var(--copper-2);
+  }
+}
+
 .body {
   padding: 26px 40px 40px;
   overflow-y: auto;

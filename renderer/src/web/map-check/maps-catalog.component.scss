@@ -64,3 +64,60 @@
   max-height: 420px;
   overflow-y: auto;
 }
+
+/* Columns: modifier, avoid (skulls or minimum), find (stars), neutral, overlay eye */
+.cat-head,
+.cat-list .crit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8rem 7rem 4.5rem 4.5rem;
+  gap: 14px;
+  align-items: center;
+}
+
+.cat-list .crit > .rate,
+.cat-list .crit > .pmin,
+.cat-list .crit > .neu,
+.cat-list .crit > .x {
+  justify-self: center;
+}
+
+.cat-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+  background: #130f0b;
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  > span:not(:first-child) {
+    text-align: center;
+  }
+  .h-avoid {
+    color: var(--skull);
+  }
+  .h-want {
+    color: var(--star);
+  }
+}
+
+/* Neutral: lit dot when the modifier has no skulls and no stars */
+.neu {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  &.on {
+    border-color: var(--muted);
+    background: var(--muted);
+  }
+  &:hover:not(.on) {
+    border-color: var(--text-2);
+  }
+}

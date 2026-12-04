@@ -1,15 +1,16 @@
-// Economy tab: tabs and the footer; the parts do the rest. Shared state lives in economy.state.ts.
+// Economy tab: side menu of categories, page header (prices / converter) and the footer; the parts do the rest. Shared state lives in economy.state.ts.
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject } from '@angular/core';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { PageHeadComponent, PageHeadTab } from '../ui/page-head.component';
 import { SelectComponent } from '../ui/select.component';
-import { EconomyCategoriesComponent } from './economy-categories.component';
+import { SideNavComponent, SideNavItem } from '../ui/side-nav.component';
 import { EconomyConverterComponent } from './economy-converter.component';
 import { EconomyDetailComponent } from './economy-detail.component';
 import { EconomyQuotesComponent } from './economy-quotes.component';
 import { EconomySearchComponent } from './economy-search.component';
 import { EconomyTableComponent } from './economy-table.component';
-import { EconomyState, FAV_KEY } from './economy.state';
+import { EconomyState, FAV_KEY, KINDS } from './economy.state';
 
 /**
  * Economy: poe.ninja prices by category, with favorites, 7 day charts, details panel and converter.
@@ -17,7 +18,7 @@ import { EconomyState, FAV_KEY } from './economy.state';
  */
 @Component({
   selector: 'app-economy',
-  imports: [TPipe, IconComponent, SelectComponent, EconomyQuotesComponent, EconomySearchComponent, EconomyCategoriesComponent, EconomyTableComponent, EconomyDetailComponent, EconomyConverterComponent],
+  imports: [TPipe, IconComponent, SelectComponent, SideNavComponent, PageHeadComponent, EconomyQuotesComponent, EconomySearchComponent, EconomyTableComponent, EconomyDetailComponent, EconomyConverterComponent],
   providers: [EconomyState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './economy.component.html',
@@ -47,6 +48,27 @@ export class EconomyComponent implements OnInit {
   }
 
   protected readonly convOptions = computed(() => this.state.currencyRows());
+
+  protected readonly modeTabs: readonly PageHeadTab[] = [
+    { id: 'currency', label: 'eco.tab.prices' },
+    { id: 'converter', label: 'eco.tab.converter' },
+  ];
+
+  /** Favorites (with how many) and the poe.ninja categories. */
+  protected readonly navItems = computed<SideNavItem[]>(() => [
+    { id: 'fav', icon: 'star', label: 'eco.favorites', count: this.state.favs().length },
+    ...KINDS.map((k) => ({ id: k.id, icon: k.icon, label: k.label })),
+  ]);
+
+  /** Page title only for search results (the side menu and the tabs already name everything else). */
+  protected readonly title = computed(() => (this.state.mode() === 'currency' && this.state.searching() ? this.i18n.t('eco.results') : ''));
+
+  /** A category in the side menu always opens the price list. */
+  protected openView(id: string): void {
+    this.state.mode.set('currency');
+    this.state.filter.set('');
+    void this.state.setView(id);
+  }
 
   ngOnInit(): void {
     void this.state.start();

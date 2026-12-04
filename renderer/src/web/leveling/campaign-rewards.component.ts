@@ -44,7 +44,12 @@ export class CampaignRewardsComponent {
   protected readonly kindIcon = KIND_ICON;
   /** Act filter: 0 = all, then each act that has rewards (acts 5 and 6 show up once their data is in). */
   protected readonly actFilters = computed(() => [0, ...[...new Set(this.data.bonuses().map((b) => b.act))].sort((a, b) => a - b)]);
-  protected readonly statusFilters: RewardStatus[] = ['all', 'behind', 'ahead'];
+  /** Status filter with its icon: all, missed (should already have it) and still ahead on the route. */
+  protected readonly statusFilters: { id: RewardStatus; icon: string }[] = [
+    { id: 'all', icon: 'gift' },
+    { id: 'behind', icon: 'reset' },
+    { id: 'ahead', icon: 'steps' },
+  ];
   private rewards = inject(RewardsService);
 
   private readonly rows = computed<Row[]>(() => {

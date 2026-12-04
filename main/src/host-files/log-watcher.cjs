@@ -46,7 +46,6 @@ function parseLine(line) {
 }
 
 class LogWatcher {
-  /** @param {(ev: object) => void} emit */
   constructor(emit) {
     this.emit = emit;
     this.file = null;

@@ -1,50 +1,23 @@
 <div class="page">
-  <header class="top">
-    <nav class="subtabs">
-      @for (v of views; track v.id) {
-        @if (v.id !== 'settings') {
-          <button [class.on]="state.view() === v.id" (click)="state.view.set(v.id)"><app-icon [name]="v.icon" [size]="18" [stroke]="1.8" /> {{ 'mp.tab.' + v.id | t }}</button>
-        }
-      }
-    </nav>
-    <div class="right">
-      <nav class="subtabs">
-        <button [class.on]="state.view() === 'settings'" (click)="state.view.set('settings')"><app-icon name="gear" [size]="18" [stroke]="1.8" /> {{ 'mp.tab.settings' | t }}</button>
-      </nav>
-    </div>
-  </header>
+  <app-page-head [tabs]="views" [active]="state.view()" (select)="state.view.set($any($event))" />
 
   @if (state.toast()) {
     <div class="toast">{{ state.toast() }}</div>
   }
 
-  <!-- ===================== My criteria ===================== -->
   @if (state.view() === 'criteria') {
     <app-maps-criteria />
   }
 
-  <!-- ===================== Quick search ===================== -->
   @if (state.view() === 'search') {
     <app-maps-search />
   }
 
-  <!-- ===================== Trade ===================== -->
   @if (state.view() === 'trade') {
     <app-maps-search mode="trade" />
   }
 
-  <!-- ===================== Atlas ===================== -->
   @if (state.view() === 'atlas') {
     <app-atlas />
-  }
-
-  <!-- ===================== Profiles ===================== -->
-  @if (state.view() === 'profiles') {
-    <app-maps-profiles />
-  }
-
-  <!-- ===================== Settings ===================== -->
-  @if (state.view() === 'settings') {
-    <app-maps-settings />
   }
 </div>

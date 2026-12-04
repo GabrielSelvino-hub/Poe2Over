@@ -25,9 +25,7 @@ export interface LibraryEntry {
   pt: { name: string; desc: string };
   en: { name: string; desc: string };
   sel: LibrarySel;
-  /** Search for the English client. */
   text: string;
-  /** Search for the Portuguese client. */
   textPt: string;
 }
 
@@ -77,7 +75,7 @@ export const REGEX_LIBRARY: LibraryEntry[] = [
   entry(
     'lib-ms',
     'essentials',
-    'route',
+    'boot',
     { name: 'Botas com velocidade de movimento', desc: 'Botas com movement speed.' },
     { name: 'Boots with movement speed', desc: 'Boots with movement speed.' },
     { classes: ['boots'], moveSpeed: 1 },
@@ -96,7 +94,7 @@ export const REGEX_LIBRARY: LibraryEntry[] = [
   entry(
     'lib-chaosres',
     'essentials',
-    'shield',
+    'skull',
     { name: 'Resistência a caos', desc: 'Equipamentos com resistência a caos.' },
     { name: 'Chaos resistance', desc: 'Gear with chaos resistance.' },
     { mods: ['res:chaos'] },
@@ -129,7 +127,7 @@ export const REGEX_LIBRARY: LibraryEntry[] = [
   entry(
     'lib-cspd',
     'essentials',
-    'bolt',
+    'wand',
     { name: 'Velocidade de conjuração', desc: 'Equipamentos com velocidade de conjuração.' },
     { name: 'Cast speed', desc: 'Gear with cast speed.' },
     { mods: ['speed:cspd'] },

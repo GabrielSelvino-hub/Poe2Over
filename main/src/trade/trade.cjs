@@ -187,8 +187,6 @@ class TradeClient {
     return json;
   }
 
-  /* ---------------------------------------------------------------- */
-
   /** Asked once per session, like Awakened PoE Trade; `force` (refresh button) asks again. */
   async leagues(force = false) {
     if (this.leagueList && !force) return this.leagueList;

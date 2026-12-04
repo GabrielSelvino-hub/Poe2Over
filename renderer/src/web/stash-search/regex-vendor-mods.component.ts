@@ -1,8 +1,9 @@
-// Create, column 2: modifiers, movement speed and levels.
+// Create, right column: modifier groups with icons, movement speed and levels.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { GROUP_ICON } from './regex';
 import { RegexState } from './regex.state';
 import { VENDOR_GROUPS, VendorGroup, optionAllowed } from './vendor-regex';
 
@@ -12,11 +13,12 @@ import { VENDOR_GROUPS, VendorGroup, optionAllowed } from './vendor-regex';
   imports: [TPipe, IconComponent, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex-vendor-mods.component.html',
-  styleUrls: ['./regex-common.scss', './regex-vendor-mods.component.scss'],
+  styleUrl: './regex-common.scss',
 })
 export class RegexVendorModsComponent {
   protected readonly state = inject(RegexState);
   protected readonly moveOptions = [0, 10, 15, 20, 25, 30];
+  protected readonly icon = GROUP_ICON;
 
   /** Middle column groups already filtered by the search (name in any language). */
   protected readonly modsFiltered = computed(() => {
@@ -30,31 +32,18 @@ export class RegexVendorModsComponent {
       .filter((g) => g.options.length);
   });
 
-  protected selectedIn(kind: 'c' | 'm', g: VendorGroup): number {
-    return g.options.filter((o) => (kind === 'c' ? this.state.classes().has(o.id) : this.state.isOn(g.id, o.id))).length;
-  }
-
-  /** All options of the group checked? */
-  protected allOn(kind: 'c' | 'm', g: VendorGroup): boolean {
-    return g.options.length > 0 && this.selectedIn(kind, g) === g.options.length;
+  protected allOn(g: VendorGroup): boolean {
+    return g.options.length > 0 && g.options.every((o) => this.state.isOn(g.id, o.id));
   }
 
   /** Checks all options of the group (or unchecks them, if they are all checked already). */
-  protected toggleAll(kind: 'c' | 'm', g: VendorGroup): void {
-    const on = !this.allOn(kind, g);
-    if (kind === 'c') {
-      this.state.classes.update((s) => {
-        const n = new Set(s);
-        for (const o of g.options) on ? n.add(o.id) : n.delete(o.id);
-        return n;
-      });
-    } else {
-      this.state.options.update((s) => {
-        const n = new Set(s);
-        for (const o of g.options) on ? n.add(g.id + ':' + o.id) : n.delete(g.id + ':' + o.id);
-        return n;
-      });
-    }
+  protected toggleAll(g: VendorGroup): void {
+    const on = !this.allOn(g);
+    this.state.options.update((s) => {
+      const n = new Set(s);
+      for (const o of g.options) on ? n.add(g.id + ':' + o.id) : n.delete(g.id + ':' + o.id);
+      return n;
+    });
   }
 
   /**

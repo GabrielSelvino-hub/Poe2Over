@@ -1,0 +1,22 @@
+<nav class="side" [attr.aria-label]="title() | t">
+  <div class="side-head">
+    @if (!collapsed()) {
+      <span class="side-title">{{ title() | t }}</span>
+    }
+    <!-- Hides the labels to give the page more room (remembered for every tab) -->
+    <button class="side-toggle" (click)="toggle()" [title]="(collapsed() ? 'nav.side.expand' : 'nav.side.collapse') | t" [attr.aria-label]="(collapsed() ? 'nav.side.expand' : 'nav.side.collapse') | t" [attr.aria-expanded]="!collapsed()">
+      <app-icon [name]="collapsed() ? 'chevronRight' : 'chevronLeft'" [size]="16" [stroke]="1.8" />
+    </button>
+  </div>
+  @for (it of items(); track it.id) {
+    <button class="side-item" [class.on]="active() === it.id" [attr.aria-current]="active() === it.id ? 'page' : null" [title]="collapsed() ? (it.label | t) : ''" [attr.aria-label]="it.label | t" (click)="select.emit(it.id)">
+      <app-icon [name]="it.icon" [size]="18" [stroke]="1.7" />
+      @if (!collapsed()) {
+        <span>{{ it.label | t }}</span>
+        @if (it.count !== undefined) {
+          <small class="side-count">{{ it.count }}</small>
+        }
+      }
+    </button>
+  }
+</nav>

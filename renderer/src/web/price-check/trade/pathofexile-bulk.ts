@@ -1,4 +1,3 @@
-// Body of the search sent to the exchange market.
 import type { Listing } from '../filters/interfaces';
 
 /** Body of POST /api/trade2/exchange (exchange market). */

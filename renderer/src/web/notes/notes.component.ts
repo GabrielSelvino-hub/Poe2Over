@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { I18n, TPipe } from '../i18n/i18n';
 import { NoteTemplate, Note, ToolsService, noteTemplates } from '../tools/tools.service';
 import { IconComponent } from '../ui/icon.component';
+import { PageHeadComponent } from '../ui/page-head.component';
+import { ClickOutsideDirective } from '../ui/click-outside.directive';
 
 const NOTE_ICONS = ['target', 'shield', 'map', 'hammer', 'edit', 'gem', 'skull', 'swords', 'flame', 'star', 'book', 'bag'];
 
@@ -12,7 +14,7 @@ const NOTE_ICONS = ['target', 'shield', 'map', 'hammer', 'edit', 'gem', 'skull',
  */
 @Component({
   selector: 'app-notes',
-  imports: [TPipe, FormsModule, IconComponent],
+  imports: [TPipe, FormsModule, IconComponent, PageHeadComponent, ClickOutsideDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './notes.component.html',
   styleUrl: './notes.component.scss',

@@ -2,7 +2,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { LogWatcherService } from '../background/log-watcher.service';
 import { TPipe } from '../i18n/i18n';
-import { CampaignSettingsComponent } from './campaign-settings.component';
 import { IconComponent } from '../ui/icon.component';
 import { CampaignDetailComponent } from './campaign-detail.component';
 import { CampaignPerfComponent } from './campaign-perf.component';
@@ -19,7 +18,7 @@ import { LevelService } from './level.service';
  */
 @Component({
   selector: 'app-campaign',
-  imports: [TPipe, IconComponent, CampaignSettingsComponent, CampaignRewardsComponent, CampaignRouteComponent, CampaignDetailComponent, CampaignStripComponent, CampaignPerfComponent],
+  imports: [TPipe, IconComponent, CampaignRewardsComponent, CampaignRouteComponent, CampaignDetailComponent, CampaignStripComponent, CampaignPerfComponent],
   providers: [CampaignState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign.component.html',
@@ -31,8 +30,8 @@ export class CampaignComponent {
   protected log = inject(LogWatcherService);
   protected readonly state = inject(CampaignState);
 
-  protected readonly views: View[] = ['progress', 'rewards', 'perf', 'settings'];
-  protected readonly viewIcon: Record<string, string> = { progress: 'route', rewards: 'gift', perf: 'timer', settings: 'gear' };
+  protected readonly views: View[] = ['progress', 'rewards', 'perf'];
+  protected readonly viewIcon: Record<string, string> = { progress: 'route', rewards: 'gift', perf: 'timer' };
 
   constructor() {
     effect(() => this.state.viewAct.set(this.guide.currentAct()));

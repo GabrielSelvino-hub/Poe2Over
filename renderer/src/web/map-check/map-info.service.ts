@@ -187,8 +187,6 @@ export class MapInfoService {
     }
   }
 
-  /* ---------------- Waystone regex ---------------- */
-
   /** Search tokens in the client language (Game language): the search compares with the text the game shows. */
   private readonly tokens = computed(() => buildMapTokens(this.data.mapMods(), this.data.namesMode()));
 

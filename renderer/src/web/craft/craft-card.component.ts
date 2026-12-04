@@ -21,7 +21,6 @@ export class CraftCardComponent {
   private readonly game = inject(DataService);
   protected readonly state = inject(CraftState);
 
-  /** Click on the item with a material in hand. */
   protected applyOnItem(ev: MouseEvent): void {
     const m = this.state.sel();
     const it = this.state.item();

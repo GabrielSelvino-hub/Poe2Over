@@ -1,4 +1,3 @@
-// Reader: table of contents.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
 import { GuidesState } from './guides.state';

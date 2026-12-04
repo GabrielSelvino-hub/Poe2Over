@@ -2,7 +2,6 @@
   flex: none;
 }
 
-/* Progress strip per act + timer */
 .strip {
   display: flex;
   align-items: flex-end;
@@ -65,22 +64,6 @@
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.clock .pp {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border: 1px solid var(--line-2);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-2);
-  cursor: pointer;
-}
-
-.clock .pp:hover {
-  color: var(--text);
 }
 
 .clock .t {

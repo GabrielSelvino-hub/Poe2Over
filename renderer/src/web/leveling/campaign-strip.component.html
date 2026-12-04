@@ -8,9 +8,6 @@
     }
   </div>
   <div class="clock">
-    <button class="pp" (click)="timer.status() === 'idle' || timer.status() === 'finished' ? timer.start() : timer.togglePause()" [title]="'timer.' + (timer.status() === 'idle' || timer.status() === 'finished' ? 'start' : timer.manualPause() ? 'resume' : 'pause') | t">
-      <app-icon [name]="timer.status() === 'idle' || timer.status() === 'finished' || timer.manualPause() ? 'play' : 'pause'" [size]="15" />
-    </button>
     <div class="t">
       <span class="total" [class.paused]="timer.status() === 'paused'">{{ timer.totalLabel() }}</span>
       <span class="sub">{{ 'camp.actShort' | t }} {{ timer.actLabel() }} · {{ guide.index() + 1 }} / {{ guide.steps().length }} {{ 'camp.stepsWord' | t }}</span>

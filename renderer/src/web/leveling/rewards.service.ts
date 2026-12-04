@@ -3,7 +3,7 @@ import { I18n } from '../i18n/i18n';
 import { DataService, type CampaignBonus } from '../background/data.service';
 import type { FlatStep, GuideOptional, QuestReward, RewardItem } from '../background/models';
 
-/** Icon for each type of reward item (see shared/game-icon.component.ts). */
+/** Icon for each type of reward item (see ui/game-icon.component.ts). */
 const ICONS: [RegExp, string][] = [
   [/support gem/i, 'gem-support'],
   [/spirit gem/i, 'gem-spirit'],

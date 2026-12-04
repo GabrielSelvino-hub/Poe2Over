@@ -1,17 +1,17 @@
 // Guides tab: the library or the open guide. Shared state lives in guides.state.ts.
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { TPipe } from '../i18n/i18n';
+import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { PageHeadComponent, PageHeadTab } from '../ui/page-head.component';
 import { GuideCardComponent } from './guide-card.component';
 import { GuideChapterComponent } from './guide-chapter.component';
 import { GuideFiltersComponent } from './guide-filters.component';
 import { GuideIconsService } from './guide-icons.service';
 import { GuideTocComponent } from './guide-toc.component';
-import { type Guide, type GuideBlock } from './guide-types';
-import { GuidesState, KEY, KEY2 } from './guides.state';
+import { GUIDE_CATEGORIES, type Guide, type GuideBlock } from './guide-types';
+import { GuidesState, KEY, KEY2, View } from './guides.state';
+import { plainText } from '../background/plain-text';
 
-/** Lowercase and without accents, for the search. */
-const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function blockText(b: GuideBlock): string {
   switch (b.t) {
@@ -42,7 +42,7 @@ function blockText(b: GuideBlock): string {
  */
 @Component({
   selector: 'app-guides',
-  imports: [TPipe, IconComponent, GuideFiltersComponent, GuideCardComponent, GuideTocComponent, GuideChapterComponent],
+  imports: [TPipe, IconComponent, PageHeadComponent, GuideFiltersComponent, GuideCardComponent, GuideTocComponent, GuideChapterComponent],
   providers: [GuidesState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guides.component.html',
@@ -52,19 +52,41 @@ export class GuidesComponent {
   protected icons = inject(GuideIconsService);
   protected readonly state = inject(GuidesState);
 
+  private i18n = inject(I18n);
+
+  /** Top tabs (one choice): Favorites, Read later, All, the categories and, at the right end, History. */
+  protected readonly tabs = computed<PageHeadTab[]>(() => {
+    const s = this.state.saved();
+    const tab = (id: View, key: string, n: number, end = false): PageHeadTab => ({ id, label: key, text: `${this.i18n.t(key)} (${n})`, end });
+    return [
+      tab('fav', 'guides.view.fav', s.fav.length),
+      tab('later', 'guides.view.later', s.later.length),
+      { id: 'all', label: 'guides.cat.all' },
+      ...GUIDE_CATEGORIES.map((c) => ({ id: c, label: 'guides.cat.' + c })),
+      tab('recent', 'guides.view.recent', s.recent.length, true),
+    ];
+  });
+  protected readonly activeTab = computed(() => (this.state.view() !== 'all' ? this.state.view() : this.state.cat()));
+
+  protected selectTab(id: string): void {
+    const saved = id === 'fav' || id === 'later' || id === 'recent';
+    this.state.view.set(saved ? (id as View) : 'all');
+    this.state.cat.set(saved ? 'all' : (id as never));
+  }
+
   /** Searchable text of each guide (title, description, chapters and content), without accents. */
   private readonly index = computed(
     () =>
       new Map<string, string>(
         this.state.all().map((g) => [
           g.id,
-          norm([g.title, g.desc, ...(g.about ?? []).map(blockText), ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
+          plainText([g.title, g.desc, ...(g.about ?? []).map(blockText), ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
         ]),
       ),
   );
 
   protected readonly filtered = computed<Guide[]>(() => {
-    const words = norm(this.state.query().trim()).split(/\s+/).filter(Boolean);
+    const words = plainText(this.state.query().trim()).split(/\s+/).filter(Boolean);
     const cat = this.state.cat();
     const lvl = this.state.level();
     const view = this.state.view();

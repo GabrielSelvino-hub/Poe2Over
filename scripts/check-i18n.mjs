@@ -50,6 +50,25 @@ for (const [name, d] of [['pt-BR', pt], ['en', en]])
   }
 console.log(`dicionários: ${pt.size} chaves em português, ${en.size} em inglês`);
 
+/* 1c) every literal key used in the code exists ('key' | t, t('key'), i18n.t('key', ...)); keys built from parts are not checked */
+const webDir = path.join(root, 'renderer/src/web');
+const codeFiles = (dir) =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) return codeFiles(p);
+    return /\.(ts|html)$/.test(e.name) && !/^(pt-BR|en)\.ts$/.test(e.name) && !/generated/.test(e.name) ? [p] : [];
+  });
+let usedKeys = 0;
+for (const f of codeFiles(webDir)) {
+  const s = fs.readFileSync(f, 'utf8');
+  const keys = [...s.matchAll(/'([a-zA-Z][\w-]*(?:\.[\w-]+)+)'\s*\|\s*t\b/g), ...s.matchAll(/\bt\(\s*'([a-zA-Z][\w-]*(?:\.[\w-]+)+)'\s*[,)]/g)].map((m) => m[1]);
+  for (const k of keys) {
+    usedKeys++;
+    if (!pt.has(k)) fail(`chave usada no código e sem texto: ${k} (${path.relative(root, f)})`);
+  }
+}
+console.log(`código: ${usedKeys} usos de chaves conferidos`);
+
 /* 2) guides and builds (content/): English version, same structure, images and fields */
 const content = buildContent();
 content.errors.forEach(fail);

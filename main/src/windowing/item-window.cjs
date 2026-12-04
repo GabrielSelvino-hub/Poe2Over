@@ -135,7 +135,6 @@ function registerItemIpc() {
   });
 }
 
-/** Is the item window on screen? */
 function isItemVisible() {
   return itemState.visible;
 }

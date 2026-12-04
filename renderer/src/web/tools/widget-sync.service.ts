@@ -2,7 +2,7 @@ import { Injectable, computed, effect, inject } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { I18n } from '../i18n/i18n';
 import type { WidgetSnapshot } from '../background/models';
-import { ToolsService, clock } from './tools.service';
+import { ToolsService, clock, hhmm } from './tools.service';
 
 /**
  * The main window owns the alarms and notes; this class publishes what the overlays
@@ -22,9 +22,11 @@ export class WidgetSyncService {
         return {
           id: a.id,
           label: a.label || clock(a.total),
-          time: a.state === 'ringing' ? this.i18n.t('tools.done') : clock(left),
+          time: a.state === 'ringing' ? this.i18n.t('tools.done') : a.at && a.endsAt !== null ? hhmm(a.endsAt) : clock(left),
           state: a.state,
           pct: a.state === 'ringing' ? 100 : a.total ? Math.round(100 - (left / a.total) * 100) : 0,
+          at: !!a.at,
+          detail: a.state !== 'ringing' ? '' : this.tools.ringDetail(a),
         };
       }),
       notes: this.tools
@@ -49,11 +51,11 @@ export class WidgetSyncService {
         case 'alarm-restart':
           this.tools.restartAlarm(cmd.id);
           break;
+        case 'alarm-snooze':
+          this.tools.snoozeAlarm(cmd.id);
+          break;
         case 'alarm-remove':
           this.tools.removeAlarm(cmd.id);
-          break;
-        case 'alarm-silence':
-          this.tools.dismissRinging();
           break;
         case 'alarm-close':
           this.tools.overlayClosed.set(true);

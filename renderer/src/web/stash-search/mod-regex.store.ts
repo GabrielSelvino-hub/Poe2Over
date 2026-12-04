@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import type { ModMode, RegexModData } from './mod-regex';
+import type { SavedModSel } from '../background/models';
 
 export type ModKind = 'tablet' | 'relic' | 'base';
 /** Categories of the Regex tab. */
@@ -34,6 +35,19 @@ export class ModRegexStore {
   private readonly loading = new Set<string>();
   /** Files that could not be loaded (retried only when the player asks). */
   private readonly errors = signal<ReadonlySet<string>>(new Set());
+
+  /** Saved search being customized in a builder: saving there updates it instead of adding a new one. */
+  readonly fromSaved = signal<{ kind: ModKind; id: string; name: string } | null>(null);
+  /** Builder that must open on Create (set by "Customize", read once by the builder). */
+  readonly openCreate = signal<ModKind | null>(null);
+
+  /** "Customize" of a saved search: puts its choices back in the builder and opens it on Create. */
+  openSaved(kind: ModKind, sel: SavedModSel, from: { id: string; name: string }): void {
+    this.selections.update((s) => ({ ...s, [kind]: { ...sel } }));
+    this.fromSaved.set({ kind, ...from });
+    this.openCreate.set(kind);
+    this.category.set(kind);
+  }
 
   patch(kind: ModKind, p: Partial<ModSelection>): void {
     this.selections.update((s) => ({ ...s, [kind]: { ...s[kind], ...p } }));

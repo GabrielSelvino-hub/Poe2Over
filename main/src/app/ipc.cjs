@@ -16,6 +16,7 @@ const hotkeys = require('../shortcuts/hotkeys.cjs');
 const hudWindow = require('../windowing/hud-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const trayMenu = require('../windowing/tray.cjs');
+const widgets = require('../windowing/widgets.cjs');
 
 function exportsDir() {
   return path.join(app.getPath('documents'), 'Guia do Exilado');
@@ -39,8 +40,9 @@ function registerAppIpc() {
     if (prev?.log?.file !== shared.config?.log?.file || prev?.log?.character !== shared.config?.log?.character) logSession.startWatcher();
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(shared.config?.hotkeys) || prev?.itemInfo?.omnikey !== shared.config?.itemInfo?.omnikey || prev?.price?.enabled !== shared.config?.price?.enabled) hotkeys.registerHotkeys();
     clipboardWatch.startClipboardWatch();
-    if (prev?.hud?.scale !== shared.config?.hud?.scale) {
+    if (prev?.hud?.scale !== shared.config?.hud?.scale || JSON.stringify(prev?.hud?.sizes) !== JSON.stringify(shared.config?.hud?.sizes)) {
       for (const w of overlays.overlayWindows()) applyZoom(w);
+      widgets.resizeWidgets();
       if (shared.hudWin) {
         const b = shared.hudWin.getBounds();
         const size = hudSize();

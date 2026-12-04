@@ -3,20 +3,18 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ConfigService } from '../background/config.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
-import { SelectComponent } from '../ui/select.component';
-import { MapInfoService } from './map-info.service';
+import { MapsProfileBarComponent } from './maps-profile-bar.component';
 import { MapsState } from './maps.state';
 
 @Component({
   selector: 'app-maps-want-list',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent, SelectComponent],
+  imports: [TPipe, IconComponent, MapsProfileBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maps-want-list.component.html',
   styleUrls: ['./shared.scss', './maps-want-list.component.scss'],
 })
 export class MapsWantListComponent {
-  protected maps = inject(MapInfoService);
   protected cfg = inject(ConfigService);
   private i18n = inject(I18n);
   protected readonly state = inject(MapsState);

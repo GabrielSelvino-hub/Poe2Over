@@ -7,7 +7,7 @@ import { SelectOption } from '../ui/select.component';
 import { MapInfoService, rankOfSkulls, skullsOf } from './map-info.service';
 import { MapModType } from './map-mods-pt';
 
-export type View = 'criteria' | 'search' | 'trade' | 'atlas' | 'profiles' | 'settings';
+export type View = 'criteria' | 'search' | 'trade' | 'atlas';
 
 export interface SearchOpts {
   avoid: boolean;
@@ -28,11 +28,11 @@ export class MapsState {
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
 
-  readonly view = signal<View>((/[?&]tab=(search|trade|atlas|profiles|settings)/.exec(location.hash)?.[1] as View) ?? 'criteria');
+  readonly view = signal<View>((/[?&]tab=(search|trade|atlas)/.exec(location.hash)?.[1] as View) ?? 'criteria');
   readonly levels = [1, 2, 3];
   readonly toast = signal('');
 
-  /** Form open in Settings: new/import, build or farm. */
+  /** New/import form open in the Profile tab (build or farm column). */
   readonly form = signal<{ kind: 'build' | 'farm'; action: 'new' | 'import'; text: string; preset: string } | null>(null);
 
   readonly buildOptions = computed<SelectOption[]>(() => this.maps.profileNames().map((n) => ({ value: n, label: this.profileLabel(n) })));
@@ -68,7 +68,7 @@ export class MapsState {
       .slice(0, 80);
   });
 
-  readonly catalogOpen = signal(false);
+  readonly catalogOpen = signal(true);
   readonly filter = signal('');
   readonly tab = signal<MapModType | 'all'>('all');
   readonly showLegacy = signal(false);
@@ -121,9 +121,7 @@ export class MapsState {
     }
   }
 
-  /** "Manage" mode of the Profiles tab (rename and delete) and the profile being renamed. */
-  readonly manage = signal<'build' | 'farm' | null>(null);
-
+  /** The profile being renamed in the Profile tab. */
   readonly renaming = signal<{ kind: 'build' | 'farm'; from: string } | null>(null);
 
   /** The default profile is called 'Padrão' internally (it is the key); on screen it shows in the interface language. */

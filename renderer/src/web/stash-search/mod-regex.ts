@@ -128,7 +128,6 @@ const wrap = (lines: string[]) => '\n' + lines.join('\n') + '\n';
 export interface ModTokens {
   /** Search term of the stat; with a minimum, the number goes before or after the token, as on the item. */
   term(key: string, min?: number): string;
-  /** Search term of a base name. */
   base(en: string): string;
 }
 

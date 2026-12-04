@@ -1,14 +1,11 @@
 <div class="page">
-  <!-- Text tabs + character -->
   <header class="top">
-    <nav class="subtabs">
+    <nav class="tabs-line">
       @for (v of views; track v) {
-        @if (v !== 'settings') {
-          <button [class.on]="state.view() === v" (click)="state.view.set(v)">
-            <app-icon [name]="viewIcon[v]" [size]="18" [stroke]="1.8" />
-            {{ 'camp.view.' + v | t }}
-          </button>
-        }
+        <button [class.on]="state.view() === v" (click)="state.view.set(v)">
+          <app-icon [name]="viewIcon[v]" [size]="16" [stroke]="1.8" />
+          {{ 'camp.view.' + v | t }}
+        </button>
       }
     </nav>
     <div class="right">
@@ -25,40 +22,23 @@
         {{ 'level.none' | t }}
       }
     </span>
-    <nav class="subtabs">
-      <button [class.on]="state.view() === 'settings'" (click)="state.view.set('settings')">
-        <app-icon [name]="viewIcon['settings']" [size]="18" [stroke]="1.8" />
-        {{ 'camp.view.settings' | t }}
-      </button>
-    </nav>
     </div>
   </header>
 
-  <!-- ===================== Progression ===================== -->
   @if (state.view() === 'progress') {
     <div class="main">
-      <!-- Act route -->
       <app-campaign-route />
 
-      <!-- Current objective -->
       <app-campaign-detail />
     </div>
 
-    <!-- Progress strip per act + timer -->
     <app-campaign-strip />
   }
 
-  <!-- ===================== Campaign settings ===================== -->
-  @if (state.view() === 'settings') {
-    <div class="scroll"><app-campaign-settings /></div>
-  }
-
-  <!-- ===================== Permanent rewards ===================== -->
   @if (state.view() === 'rewards') {
     <div class="scroll"><app-campaign-rewards (goTo)="goToStep($event)" /></div>
   }
 
-  <!-- ===================== Performance ===================== -->
   @if (state.view() === 'perf') {
     <app-campaign-perf />
   }

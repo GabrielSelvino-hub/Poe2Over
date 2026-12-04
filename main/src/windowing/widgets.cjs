@@ -8,13 +8,13 @@ const { isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
-const { overlayZoom, applyZoom } = require('./zoom.cjs');
+const { kindZoom, applyZoom } = require('./zoom.cjs');
 const obsMirror = require('../server/obs-mirror.cjs');
 const overlays = require('./overlays.cjs');
 
 const WIDGET_KINDS = ['alarm', 'note'];
 
-const WIDGET_WIDTH = { alarm: 300, note: 330 };
+const WIDGET_WIDTH = { alarm: 340, note: 330 };
 const widgetWins = shared.widgetWins;
 const widgetShown = {};
 const widgetDrag = {};
@@ -30,14 +30,14 @@ function loadWidgetPositions(dataDir) {
 
 function widgetDefaultPosition(kind) {
   const { bounds } = screen.getPrimaryDisplay();
-  const z = overlayZoom();
+  const z = kindZoom(kind);
   return kind === 'alarm'
     ? { x: Math.round(bounds.x + bounds.width - (WIDGET_WIDTH.alarm + 24) * z), y: Math.round(bounds.y + 90 * z) }
     : { x: Math.round(bounds.x + 24 * z), y: Math.round(bounds.y + 140 * z) };
 }
 
 function createWidgetWindow(kind) {
-  const z = overlayZoom();
+  const z = kindZoom(kind);
   const pos = widgetPos[kind] || widgetDefaultPosition(kind);
   const win = new BrowserWindow({
     width: Math.round(WIDGET_WIDTH[kind] * z),
@@ -132,7 +132,7 @@ function registerWidgetIpc() {
   ipcMain.on('widget:size', (_e, kind, height) => {
     const win = widgetWins[kind];
     if (!win || win.isDestroyed()) return;
-    const z = overlayZoom();
+    const z = kindZoom(kind);
     widgetSize[kind] = Math.max(40, Math.min(900, Math.round(Number(height) || 120)));
     const b = win.getBounds();
     win.setBounds({ x: b.x, y: b.y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
@@ -166,7 +166,7 @@ function registerWidgetIpc() {
       lx = x;
       ly = y;
       // setBounds with a fixed size: setPosition on scaled monitors makes the window grow.
-      const z = overlayZoom();
+      const z = kindZoom(kind);
       win.setBounds({ x, y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
       obsMirror.obsPushOverlay(kind);
     }, DRAG_MS);
@@ -179,4 +179,16 @@ function registerWidgetIpc() {
   });
 }
 
-Object.assign(exports, { evalWidgets, raiseShownWidgets, loadWidgetPositions, registerWidgetIpc });
+/** Overlay size changed in Settings: new zoom and window size, keeping the position. */
+function resizeWidgets() {
+  for (const kind of WIDGET_KINDS) {
+    const win = widgetWins[kind];
+    if (!win || win.isDestroyed()) continue;
+    applyZoom(win);
+    const z = kindZoom(kind);
+    const b = win.getBounds();
+    win.setBounds({ x: b.x, y: b.y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
+  }
+}
+
+Object.assign(exports, { resizeWidgets, evalWidgets, raiseShownWidgets, loadWidgetPositions, registerWidgetIpc });

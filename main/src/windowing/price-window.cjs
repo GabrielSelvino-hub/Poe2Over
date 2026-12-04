@@ -43,6 +43,13 @@ function createPriceWindow() {
   shared.priceWin.webContents.on('did-finish-load', () => applyZoom(shared.priceWin));
   shared.priceWin.on('move', () => obsMirror.obsPushOverlay('price'));
   shared.priceWin.on('closed', () => (shared.priceWin = null));
+  // A crashed page leaves an invisible (transparent) window that never shows a price: drop it so the next check builds a new one.
+  shared.priceWin.webContents.on('render-process-gone', (_e, details) => {
+    dlog('preço: janela travou, será recriada', { motivo: String(details?.reason || '') });
+    priceState.visible = false;
+    stopPriceWatch();
+    if (shared.priceWin && !shared.priceWin.isDestroyed()) shared.priceWin.destroy();
+  });
 }
 
 /**
@@ -89,7 +96,9 @@ function showPrice(text, locked) {
   void (async () => {
     try {
       if (!shared.priceWin) createPriceWindow();
-      if (await overlays.whenOverlayReady(shared.priceWin, 'app-price-check') && pendingPrice) doShowPrice(pendingPrice.text, pendingPrice.locked);
+      const ready = await overlays.whenOverlayReady(shared.priceWin, 'app-price-check');
+      if (!ready) dlog('preço: janela não ficou pronta a tempo');
+      else if (pendingPrice) doShowPrice(pendingPrice.text, pendingPrice.locked);
     } catch (err) {
       dlog('erro ao abrir a checagem de preço', String(err?.message || err));
     } finally {
@@ -146,7 +155,13 @@ function hidePrice() {
 function startPriceCheck(locked) {
   const now = Date.now();
   // Key auto-repeat (starts ~500 ms later): ignored while waiting for the item or right after opening.
-  if (now - priceState.lastKey < 350 || priceState.pending || (priceState.visible && now - priceState.shownAt < 1200)) return;
+  // Logged so a "nothing happened" report can be told apart from a key that never reached the app.
+  const busy = now - priceState.lastKey < 350 ? 'repetida' : priceState.pending ? 'esperando item' : priceState.visible && now - priceState.shownAt < 1200 ? 'recém-aberta' : '';
+  if (busy) {
+    dlog('preço: tecla ignorada', { motivo: busy });
+    return;
+  }
+  dlog('preço: tecla', { locked: !!locked });
   priceState.lastKey = now;
   const fg = foregroundInfo();
   const ours = !!shared.priceWin && !shared.priceWin.isDestroyed() && shared.priceWin.isFocused();
@@ -288,7 +303,6 @@ function registerPriceIpc() {
   });
 }
 
-/** Is the price window on screen? */
 function isPriceVisible() {
   return priceState.visible;
 }

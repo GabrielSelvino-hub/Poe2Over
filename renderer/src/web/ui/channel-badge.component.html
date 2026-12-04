@@ -1,18 +1,6 @@
 @let s = ch.status();
 @let live = !!s?.live;
 <div class="badge" [class.is-live]="live">
-  <!-- Support: cup icon + text (icon only when the live stream is on) -->
-  <button class="sup" (click)="supportOpen.set(true)" [title]="'channel.supportTip' | t" [attr.aria-label]="'channel.support' | t">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M10 2v2M14 2v2M6 2v2" />
-      <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
-    </svg>
-    @if (!live) {
-      <span>{{ 'channel.support' | t }}</span>
-    }
-  </button>
-
-  <!-- Discord: icon only -->
   <button class="dc" (click)="ch.open(discordUrl)" [title]="'channel.discordTip' | t" aria-label="Discord">
     <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="discordPath" /></svg>
   </button>
@@ -33,28 +21,3 @@
   </button>
 </div>
 
-@if (supportOpen()) {
-  <div class="sup-back" (click)="supportOpen.set(false)" role="presentation">
-    <div class="sup-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" [attr.aria-label]="'channel.supportTitle' | t">
-      <button class="sup-x" (click)="supportOpen.set(false)" [attr.aria-label]="'channel.supportClose' | t">×</button>
-      <div class="sup-ico">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10 2v2M14 2v2M6 2v2" />
-          <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
-        </svg>
-      </div>
-      <h2>{{ 'channel.supportTitle' | t }}</h2>
-      <p class="tag">{{ 'channel.supportTag' | t }}</p>
-      <p>{{ 'channel.supportP1' | t }}</p>
-      <p>{{ 'channel.supportP2' | t }}</p>
-      <button class="sup-go" (click)="donate()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M10 2v2M14 2v2M6 2v2" />
-          <path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1" />
-        </svg>
-        {{ 'channel.supportBtn' | t }}
-      </button>
-      <p class="thanks">{{ 'channel.supportThanks' | t }}</p>
-    </div>
-  </div>
-}

@@ -11,9 +11,7 @@ export interface VendorOption {
   id: string;
   /** Name in English (as in game) */
   en: string;
-  /** Name in Portuguese */
   pt: string;
-  /** Pattern for the English client. */
   pattern: string;
   /** Pattern for the Portuguese client (if missing, the English one is used). */
   ptPattern?: string;
@@ -33,6 +31,9 @@ const o = (id: string, en: string, pt: string, pattern: string, ptPattern?: stri
 
 /** Option pattern in the client language. */
 export const optPattern = (x: VendorOption, lang: RegexLang): string => (lang === 'pt' ? (x.ptPattern ?? x.pattern) : x.pattern);
+
+/** Game name of the movement speed modifier (library cards and summary). */
+export const MOVE_SPEED_NAME = { en: 'Movement Speed', pt: 'Velocidade de movimento' };
 
 /** Item classes sold during the campaign. The pattern "s: xx" matches "Item Class: Xx...". */
 export const VENDOR_CLASSES: VendorGroup[] = [
@@ -210,8 +211,6 @@ export const VENDOR_GROUPS: VendorGroup[] = [
     ],
   },
 ];
-
-/* ------------------------------------------------------------------ what can exist on each class */
 
 const ARM = ['helmets', 'body', 'gloves', 'boots'];
 const SH = ['shields', 'bucklers'];

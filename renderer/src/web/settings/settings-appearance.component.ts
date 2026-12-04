@@ -1,6 +1,5 @@
-// Settings › Appearance and language
 import { ChangeDetectionStrategy, Component, inject, computed } from '@angular/core';
-import { ConfigService } from '../background/config.service';
+import { APP_SCALE_DEFAULT, ConfigService } from '../background/config.service';
 import { IconComponent } from '../ui/icon.component';
 import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { I18n, TPipe } from '../i18n/i18n';
@@ -19,7 +18,8 @@ export class SettingsAppearanceComponent {
   protected readonly cfg = inject(ConfigService);
   private i18n = inject(I18n);
 
-  protected readonly appScale = computed(() => this.cfg.config().ui.appScale ?? 1.1);
+  protected readonly appScaleDefault = APP_SCALE_DEFAULT;
+  protected readonly appScale = computed(() => this.cfg.config().ui.appScale ?? APP_SCALE_DEFAULT);
   protected readonly langOptions: SelectOption[] = [
     { value: 'pt-BR', label: 'Português (Brasil)' },
     { value: 'en', label: 'English' },

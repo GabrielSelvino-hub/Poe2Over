@@ -44,7 +44,7 @@ export class EconomyTableComponent {
     });
   });
 
-  protected readonly searching = computed(() => this.state.filter().trim().length > 0);
+  protected readonly searching = this.state.searching;
 
   protected sort(k: SortKey): void {
     if (this.state.sortKey() === k) this.state.sortDesc.set(!this.state.sortDesc());
@@ -58,7 +58,6 @@ export class EconomyTableComponent {
     this.state.selected.set({ kind: r.kind, id: r.id });
   }
 
-  /** Sparkline of the table row. */
   protected spark(r: Row): string {
     if (r.series.length < 2) return '';
     const lo = Math.min(...r.series);

@@ -1,4 +1,3 @@
-// The "empty modifiers" pseudo filter.
 import type { StatFilter } from '../interfaces';
 import type { ParsedItem } from '../../../../parser/item-parser';
 

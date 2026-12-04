@@ -3,7 +3,6 @@
   @let o = state.sOpt();
 
   <div class="crit-cols">
-  <!-- Criterion 1 -->
   <div class="crit-box" [class.off]="!o.avoid">
     <div class="head-row">
     <label class="head">
@@ -35,7 +34,6 @@
     }
   </div>
 
-  <!-- Criterion 2 -->
   <div class="crit-box" [class.off]="!o.find">
     <div class="head-row">
     <label class="head">
@@ -71,10 +69,8 @@
   </div>
 
   @if (mode() === 'trade') {
-    <!-- Trade tab: filters, summary and Search on Trade -->
     <app-maps-trade />
   } @else {
-    <!-- RegEx tab: result and copy -->
     <app-maps-search-result />
   }
 </section>

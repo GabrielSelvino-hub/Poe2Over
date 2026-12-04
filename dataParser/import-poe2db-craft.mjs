@@ -84,7 +84,6 @@ const idOf = (hover) => decodeURIComponent(String(hover ?? '')).replace(/^[?]s=/
 const tagsOf = (row) => (row.mod_no ?? []).map((h) => (/data-tag="([^"]+)"/.exec(h) || [])[1]).filter(Boolean);
 const linkName = (html) => text(/>([^<]+)<\/a>/.exec(String(html))?.[1] ?? html);
 
-/** Modifier line (one tier). */
 function modRow(r, pt, src) {
   const out = {
     id: r.hover ? idOf(r.hover) : r.Code ?? '',
@@ -127,7 +126,6 @@ function zip(en, pt, src, filter) {
   return rows;
 }
 
-/** Item bases (HTML cards). */
 function bases(html, slug) {
   const m = new RegExp(`id="(${slug}Item|[A-Za-z]+BaseItem)"`).exec(html);
   const start = m ? m.index : -1;

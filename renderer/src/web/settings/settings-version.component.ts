@@ -1,4 +1,3 @@
-// Settings › Version
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { UpdateService } from '../background/update.service';
 import { IconComponent } from '../ui/icon.component';

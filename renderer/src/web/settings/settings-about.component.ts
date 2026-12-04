@@ -1,4 +1,3 @@
-// Settings › About and credits
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { IconComponent } from '../ui/icon.component';
 import { TPipe } from '../i18n/i18n';

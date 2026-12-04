@@ -289,7 +289,6 @@ function vkOf(token) {
   return map[low] || 0;
 }
 
-/** Which modifiers (ctrl/alt/shift) the hotkey has. */
 function modifiersOf(accelerator) {
   return String(accelerator || '')
     .split('+')

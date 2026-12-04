@@ -41,7 +41,6 @@ function isNewer(latest, current) {
 }
 
 class Updater {
-  /** @param {(status: object) => void} emit */
   constructor(emit, log) {
     this.emit = emit;
     this.log = log || (() => {});
@@ -168,7 +167,8 @@ class Updater {
     try {
       this.set({ state: 'downloading', progress: 0, error: undefined });
       const dir = this.kind === 'portable' ? path.dirname(this.portableFile) : app.getPath('temp');
-      const dest = path.join(dir, asset.name);
+      // basename: the file always lands in dir, whatever the release lists as its name.
+      const dest = path.join(dir, path.basename(asset.name));
       await this.download(asset, dest);
       this.set({ state: 'installing' });
       this.log('update instalando', { kind: this.kind, file: asset.name });

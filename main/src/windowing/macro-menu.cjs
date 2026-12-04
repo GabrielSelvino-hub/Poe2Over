@@ -123,12 +123,10 @@ function registerMacroIpc() {
   });
 }
 
-/** Is the macro menu on screen? */
 function isMacroOpen() {
   return macroState.visible;
 }
 
-/** How long the macro menu has been open, in ms. */
 function macroOpenMs() {
   return Date.now() - macroState.shownAt;
 }

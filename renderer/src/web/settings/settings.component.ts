@@ -1,4 +1,4 @@
-// Settings screen: the sections menu and the open section. Each section is its own part (settings-*.component);
+// Settings screen (the only place with settings; the other tabs have none): the sections menu and the open section. Each section is its own part (settings-*.component);
 // what they share lives in settings.state.ts and the common look in settings-sections.scss.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -7,7 +7,10 @@ import { filter } from 'rxjs';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { ItemSettingsComponent } from '../item-check/item-settings.component';
-import { SECTIONS, SettingsState } from './settings.state';
+import { CampaignSettingsComponent } from '../leveling/campaign-settings.component';
+import { MapsSettingsComponent } from '../map-check/maps-settings.component';
+import { RegexSettingsComponent } from '../stash-search/regex-settings.component';
+import { SECTIONS, SUPPORT_SECTION, SettingsState } from './settings.state';
 import { SettingsAppearanceComponent } from './settings-appearance.component';
 import { SettingsGameComponent } from './settings-game.component';
 import { SettingsHotkeysComponent } from './settings-hotkeys.component';
@@ -17,6 +20,7 @@ import { SettingsObsComponent } from './settings-obs.component';
 import { SettingsBehaviorComponent } from './settings-behavior.component';
 import { SettingsVersionComponent } from './settings-version.component';
 import { SettingsAboutComponent } from './settings-about.component';
+import { SettingsSupportComponent } from './settings-support.component';
 
 @Component({
   selector: 'app-settings',
@@ -24,6 +28,9 @@ import { SettingsAboutComponent } from './settings-about.component';
     TPipe,
     IconComponent,
     ItemSettingsComponent,
+    CampaignSettingsComponent,
+    RegexSettingsComponent,
+    MapsSettingsComponent,
     SettingsAppearanceComponent,
     SettingsGameComponent,
     SettingsHotkeysComponent,
@@ -33,6 +40,7 @@ import { SettingsAboutComponent } from './settings-about.component';
     SettingsBehaviorComponent,
     SettingsVersionComponent,
     SettingsAboutComponent,
+    SettingsSupportComponent,
   ],
   providers: [SettingsState],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +50,7 @@ import { SettingsAboutComponent } from './settings-about.component';
 export class SettingsComponent {
   protected readonly state = inject(SettingsState);
   protected readonly sections = SECTIONS;
+  protected readonly support = SUPPORT_SECTION;
   private router = inject(Router);
 
   constructor() {

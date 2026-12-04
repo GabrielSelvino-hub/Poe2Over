@@ -1,4 +1,4 @@
-// Every map modifier, with filter and tabs.
+// Every map modifier, with filter, tabs and a header for the Avoid / Find / Neutral / Overlay columns.
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ConfigService } from '../background/config.service';
 import { I18n, TPipe } from '../i18n/i18n';
@@ -30,4 +30,10 @@ export class MapsCatalogComponent {
       .filter((m) => (tab === 'all' || m.type === tab) && (!q || m.label.toLowerCase().includes(q) || m.example.toLowerCase().includes(q)))
       .sort((a, b) => a.label.localeCompare(b.label, this.i18n.locale()));
   });
+
+  /** Clears the skulls and stars of a modifier. */
+  protected makeNeutral(m: { id: string; skulls: number; interest: number }): void {
+    if (m.skulls) this.state.setSkulls(m.id, m.skulls, m.skulls);
+    if (m.interest) this.state.setStars(m.id, m.interest, m.interest);
+  }
 }

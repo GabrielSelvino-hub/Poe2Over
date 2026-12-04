@@ -61,7 +61,6 @@ export class NumFieldComponent {
   readonly placeholder = input('');
   readonly inline = input(false);
   readonly hint = input('');
-  /** Lowest accepted value (0 by default). */
   readonly floor = input(0);
   readonly valueChange = output<number | null>();
 

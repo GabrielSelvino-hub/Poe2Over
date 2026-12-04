@@ -10,6 +10,13 @@
     }
   </div>
   <div class="cat-list">
+    <div class="cat-head" aria-hidden="true">
+      <span>{{ 'mp.col.mod' | t }}</span>
+      <span class="h-avoid">{{ 'mp.col.avoid' | t }}</span>
+      <span class="h-want">{{ 'mp.col.want' | t }}</span>
+      <span class="h-neutral">{{ 'mp.col.neutral' | t }}</span>
+      <span>{{ 'mp.col.overlay' | t }}</span>
+    </div>
     @for (m of rows(); track m.id) {
       <div class="crit" [class.off]="maps.isHidden(m.id)">
         <span class="label">{{ m.label }}@if (m.example) { <small class="example">{{ m.example }}</small> }</span>
@@ -30,6 +37,7 @@
             <button class="st" [class.on]="m.interest >= n" (click)="state.setStars(m.id, m.interest, n)">{{ m.interest >= n ? '★' : '☆' }}</button>
           }
         </span>
+        <button class="neu" [class.on]="!m.skulls && !m.interest" (click)="makeNeutral(m)" [title]="'mp.makeNeutral' | t" [attr.aria-label]="'mp.makeNeutral' | t"></button>
         @if (!m.prop) {
           <button class="x eye" (click)="maps.setHidden(m.id, !maps.isHidden(m.id))" [title]="(maps.isHidden(m.id) ? 'map.hiddenMod' : 'map.shownMod') | t">{{ maps.isHidden(m.id) ? '◌' : '◉' }}</button>
         } @else {

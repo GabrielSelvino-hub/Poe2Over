@@ -1,5 +1,4 @@
 <section class="content">
-  <h2>{{ searching() ? ('eco.results' | t) : state.view() === 'fav' ? ('eco.favorites' | t) : state.kindLabel(state.view()) }}</h2>
   <div class="table">
     <div class="r head">
       <button (click)="sort('name')">{{ 'eco.item' | t }} {{ state.sortKey() === 'name' ? (state.sortDesc() ? '↓' : '↑') : '' }}</button>

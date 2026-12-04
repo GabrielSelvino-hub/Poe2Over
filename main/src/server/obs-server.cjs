@@ -321,7 +321,6 @@ class ObsServer {
     this.broadcast(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
   }
 
-  /** New image (or new position) of a window. */
   setLayer(name, png, rect, z, extra) {
     const prev = this.layers.get(name);
     const v = png ? (prev?.v || 0) + 1 : prev?.v || 0;

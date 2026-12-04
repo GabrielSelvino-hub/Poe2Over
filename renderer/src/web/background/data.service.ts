@@ -120,7 +120,6 @@ export class DataService {
     return n.uniques[en] ?? n.items[en] ?? n.monsters[en] ?? n.bases[en] ?? n.classes[en] ?? n.areas[en];
   }
 
-  /** Formats a game name according to the preference: English, Portuguese or both. */
   /** Game name in the chosen language (Settings → Language): English only or Portuguese only. */
   gameName(en: string, kind?: 'classes' | 'bases' | 'uniques' | 'areas' | 'items' | 'monsters'): string {
     if (this.namesMode() === 'en') return en;

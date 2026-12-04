@@ -1,4 +1,3 @@
-// Settings › Price
 import { ChangeDetectionStrategy, Component, inject, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { bridge } from '../background/bridge';

@@ -34,16 +34,19 @@
   }
 </div>
 
+<div class="filters">
 <nav class="chips">
   @for (a of actFilters(); track a) {
     <button [class.on]="ui.act() === a" [attr.aria-pressed]="ui.act() === a" (click)="ui.act.set(a)">{{ actName(a) }}</button>
   }
 </nav>
-<nav class="chips small">
-  @for (s of statusFilters; track s) {
-    <button [class.on]="ui.status() === s" [attr.aria-pressed]="ui.status() === s" (click)="ui.status.set(s)">{{ 'camp.r.' + s | t }}</button>
+<!-- Status filter, on the right of the acts -->
+<nav class="chips status">
+  @for (s of statusFilters; track s.id) {
+    <button [class.on]="ui.status() === s.id" [attr.aria-pressed]="ui.status() === s.id" (click)="ui.status.set(s.id)"><app-icon [name]="s.icon" [size]="16" /> {{ 'camp.r.' + s.id | t }}</button>
   }
 </nav>
+</div>
 
 @for (g of groups(); track g.act) {
   @let shown = isShown(g.act);

@@ -32,7 +32,6 @@ export interface BuildEntry {
   ascendancy: string;
   skill: string;
   summary: string;
-  /** Summary in English (used with the English interface). */
   summaryEn?: string;
   purposes: BuildPurpose[];
   /** Languages of the creator's guides for this build. */

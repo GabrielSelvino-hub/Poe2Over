@@ -12,6 +12,31 @@ export interface SavedString {
   kind?: 'tablet' | 'relic' | 'base';
   /** Favorite: appears first and in the vendor suggestion in Campaign. */
   fav?: boolean;
+  /** What was chosen in Create to make it ("Customize" opens Create with it); missing = written by hand. */
+  sel?: SavedVendorSel | SavedModSel;
+}
+
+/** Vendor Create choices of a saved search. */
+export interface SavedVendorSel {
+  classes: string[];
+  /** "group:option", as in the generator. */
+  options: string[];
+  modMode: 'any' | 'all';
+  moveSpeed: number;
+  minItemLevel: number;
+  maxReqLevel: number;
+}
+
+/** Tablet, relic or base Create choices of a saved search. */
+export interface SavedModSel {
+  cls: string;
+  bases: string[];
+  attr: string;
+  rarity: string[];
+  mods: Record<string, number>;
+  mode: 'any' | 'all' | 'affix';
+  minUses: number;
+  minItemLevel: number;
 }
 
 export type UiLang = 'pt-BR' | 'en';
@@ -48,6 +73,8 @@ export interface AppConfig {
     hideOutsideCampaign: boolean;
     /** Overlay size adjustment (1 = automatic by resolution). */
     scale: number;
+    /** Per-overlay size on top of `scale` (1 = same as the others). */
+    sizes: OverlaySizes;
     position?: { x: number; y: number };
   };
   hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string };
@@ -171,13 +198,14 @@ export type WidgetKind = 'alarm' | 'note';
 export interface WidgetSnapshot {
   /** The player wants to see the alarms overlay (did not close it with X and the option is on). */
   alarmOverlay: boolean;
-  alarms: { id: string; label: string; time: string; state: 'running' | 'paused' | 'ringing'; pct: number }[];
+  /** `at`: set for a time of day (no pause or restart). `detail`: line under the name when it rings. */
+  alarms: { id: string; label: string; time: string; state: 'running' | 'paused' | 'ringing'; pct: number; at: boolean; detail: string }[];
   notes: { id: string; title: string; text: string; icon: string; tasks: { id: string; text: string; done: boolean }[] }[];
 }
 
 export type WidgetCommand =
-  | { type: 'alarm-pause' | 'alarm-resume' | 'alarm-restart' | 'alarm-remove'; id: string }
-  | { type: 'alarm-silence' | 'alarm-close' }
+  | { type: 'alarm-pause' | 'alarm-resume' | 'alarm-restart' | 'alarm-remove' | 'alarm-snooze'; id: string }
+  | { type: 'alarm-close' }
   | { type: 'note-unpin'; id: string }
   | { type: 'note-close' }
   | { type: 'note-task'; id: string; taskId: string };
@@ -205,3 +233,7 @@ export interface PersistedState {
   };
   history: TimerRun[];
 }
+
+/** Overlays that have their own size slider (Settings › Overlays). */
+export type OverlaySizeKind = 'hud' | 'alarm' | 'note' | 'price';
+export type OverlaySizes = Record<OverlaySizeKind, number>;

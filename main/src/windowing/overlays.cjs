@@ -60,7 +60,6 @@ function namedWindows() {
   return all.filter(([, w]) => w && !w.isDestroyed());
 }
 
-/** Every open window of the app. */
 function appWindows() {
   return namedWindows().map(([, w]) => w);
 }

@@ -1,4 +1,3 @@
-// Body of the search sent to the trade site.
 import type { Listing, NumFilter, PricePlan } from '../filters/interfaces';
 
 const STATUS: Record<Listing, string> = { securable: 'securable', available: 'available', online: 'online', any: 'any' };

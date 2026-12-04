@@ -15,6 +15,12 @@ export interface Alarm {
   /** Time that was left when it was paused (ms). */
   left: number;
   state: AlarmState;
+  /** Set for a time of day ("At 19:00"): the list shows that time instead of the countdown. */
+  at?: boolean;
+  /** Icon of the saved alarm it came from. */
+  icon?: string;
+  /** Instant it rang (shown as "Your 19:00 alarm went off"). */
+  rangAt?: number;
 }
 
 export interface Note {
@@ -26,7 +32,6 @@ export interface Note {
   pinned?: boolean;
   /** Note icon (app icon name). */
   icon?: string;
-  /** Objective list of the note. */
   tasks?: NoteTask[];
 }
 
@@ -43,9 +48,11 @@ export interface AlarmPreset {
   /** Duration in seconds. */
   secs: number;
   icon: string;
+  /** Time of day in minutes (19:00 = 1140): the alarm rings at that time instead of after `secs`. */
+  at?: number;
 }
 
-export const PRESET_ICONS = ['coffee', 'bag', 'swords', 'moon', 'flame', 'timer', 'gem', 'heart', 'star', 'map'];
+export const PRESET_ICONS = ['coffee', 'bag', 'swords', 'moon', 'flame', 'timer', 'clock', 'gem', 'heart', 'star', 'map'];
 
 const DEFAULT_PRESETS: AlarmPreset[] = [
   { id: 'p1', label: 'Pausa rápida', secs: 300, icon: 'coffee' },
@@ -88,6 +95,45 @@ interface Persisted {
 
 const KEY = 'gde.tools.v1';
 const RING_MS = 12000;
+/** "5 more minutes" on a ringing alarm. */
+export const SNOOZE_MS = 5 * 60_000;
+const DAY_MIN = 24 * 60;
+
+/** Next time the clock shows hh:mm (today, or tomorrow if that time already passed). */
+export function nextAt(minOfDay: number, now = Date.now()): { endsAt: number; tomorrow: boolean } {
+  const d = new Date(now);
+  d.setHours(Math.floor(minOfDay / 60), minOfDay % 60, 0, 0);
+  const tomorrow = d.getTime() <= now;
+  if (tomorrow) d.setDate(d.getDate() + 1);
+  return { endsAt: d.getTime(), tomorrow };
+}
+
+/** Short duration: "5 min", "1 min 30 s", "1 h", "1 h 30", "45 s". */
+export function shortDur(secs: number): string {
+  if (secs < 60) return `${secs} s`;
+  if (secs < 3600 && secs % 60) return `${Math.floor(secs / 60)} min ${secs % 60} s`;
+  const m = Math.round(secs / 60);
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  return r ? `${h} h ${r}` : `${h} h`;
+}
+
+/** hh:mm of an instant, or of minutes of the day. */
+export function hhmm(v: number, isMinOfDay = false): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  if (isMinOfDay) return `${p(Math.floor(v / 60))}:${p(v % 60)}`;
+  const d = new Date(v);
+  return `${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+/** Drops a broken time of day from a saved alarm (older or edited config). */
+function cleanPresetAt(p: AlarmPreset): AlarmPreset {
+  if (p.at === undefined) return p;
+  if (typeof p.at === 'number' && p.at >= 0 && p.at < DAY_MIN) return p;
+  const { at: _drop, ...rest } = p;
+  return rest;
+}
 
 function uid(): string {
   return Math.random().toString(36).slice(2, 10);
@@ -125,7 +171,6 @@ export class ToolsService {
   /** Internal clock (updates 4x per second, only if something is counting). */
   readonly now = signal(Date.now());
 
-  /** Alarms ringing right now. */
   readonly ringing = computed(() => this.alarms().filter((a) => a.state === 'ringing'));
 
   /** What the HUD shows: up to 3 alarms (only changes when the text changes, to avoid resending all the time). */
@@ -137,7 +182,6 @@ export class ToolsService {
     { equal: (x, y) => JSON.stringify(x) === JSON.stringify(y) },
   );
 
-  /** Stopwatch. */
   readonly swRunning = computed(() => this.sw().since !== null);
   readonly swElapsed = computed(() => {
     const s = this.sw();
@@ -181,7 +225,7 @@ export class ToolsService {
         sound: typeof p.sound === 'boolean' ? p.sound : def.sound,
         volume: typeof p.volume === 'number' && p.volume >= 0 && p.volume <= 1 ? p.volume : def.volume,
         overlay: typeof p.overlay === 'boolean' ? p.overlay : def.overlay,
-        presets: Array.isArray(p.presets) ? p.presets.filter((x) => x && typeof x === 'object') : def.presets,
+        presets: Array.isArray(p.presets) ? p.presets.filter((x) => x && typeof x === 'object').map(cleanPresetAt) : def.presets,
         sw,
       };
     } catch {
@@ -194,18 +238,34 @@ export class ToolsService {
     this.now.set(t);
     const due = this.alarms().filter((a) => a.state === 'running' && a.endsAt !== null && a.endsAt <= t);
     if (!due.length) return;
-    this.alarms.update((list) => list.map((a) => (due.includes(a) ? { ...a, state: 'ringing' as const, endsAt: null, left: 0 } : a)));
+    this.alarms.update((list) => list.map((a) => (due.includes(a) ? { ...a, state: 'ringing' as const, endsAt: null, left: 0, rangAt: a.endsAt ?? t } : a)));
     this.startRinging();
   }
 
   /* ---------------- alarms ---------------- */
 
-  addAlarm(totalMs: number, label: string): void {
+  addAlarm(totalMs: number, label: string, icon?: string): void {
     if (!(totalMs >= 1000)) return;
-    const a: Alarm = { id: uid(), label: label.trim(), total: totalMs, endsAt: Date.now() + totalMs, left: totalMs, state: 'running' };
+    this.push({ id: uid(), label: label.trim(), total: totalMs, endsAt: Date.now() + totalMs, left: totalMs, state: 'running', icon });
+  }
+
+  /** Alarm for a time of day (minutes since midnight): today, or tomorrow if that time already passed. */
+  addAlarmAt(minOfDay: number, label: string, icon?: string): void {
+    if (!(minOfDay >= 0 && minOfDay < DAY_MIN)) return;
+    const { endsAt } = nextAt(minOfDay);
+    const total = endsAt - Date.now();
+    this.push({ id: uid(), label: label.trim(), total, endsAt, left: total, state: 'running', at: true, icon });
+  }
+
+  private push(a: Alarm): void {
     this.alarms.update((l) => [...l, a]);
     this.overlayClosed.set(false);
     this.now.set(Date.now());
+  }
+
+  /** Line under the name of a ringing alarm: "Your 2 h alarm is over." or "Your 19:00 alarm went off.". */
+  ringDetail(a: Alarm): string {
+    return a.at && a.rangAt ? this.i18n.t('tools.ring.at', { t: hhmm(a.rangAt) }) : this.i18n.t('tools.ring.timer', { d: shortDur(Math.round(a.total / 1000)) });
   }
 
   leftOf(a: Alarm): number {
@@ -220,6 +280,13 @@ export class ToolsService {
 
   resumeAlarm(id: string): void {
     this.alarms.update((l) => l.map((a) => (a.id === id && a.state === 'paused' ? { ...a, state: 'running' as const, endsAt: Date.now() + a.left } : a)));
+  }
+
+  /** "5 more minutes": rings again after SNOOZE_MS (also for alarms set for a time of day). */
+  snoozeAlarm(id: string): void {
+    this.alarms.update((l) => l.map((a) => (a.id === id ? { ...a, state: 'running' as const, endsAt: Date.now() + SNOOZE_MS, total: SNOOZE_MS, left: SNOOZE_MS, at: false } : a)));
+    this.now.set(Date.now());
+    this.stopRingingIfNone();
   }
 
   /** Restarts with the original duration. */
@@ -241,11 +308,12 @@ export class ToolsService {
 
   /* ---------------- saved alarms ---------------- */
 
-  savePreset(p: { id?: string; label: string; secs: number; icon: string }): void {
+  savePreset(p: { id?: string; label: string; secs: number; icon: string; at?: number }): void {
     if (!(p.secs >= 1)) return;
-    const label = p.label.trim() || clock(p.secs * 1000);
-    if (p.id) this.presets.update((l) => l.map((x) => (x.id === p.id ? { ...x, label, secs: p.secs, icon: p.icon } : x)));
-    else this.presets.update((l) => [...l, { id: uid(), label, secs: p.secs, icon: p.icon }]);
+    const at = p.at !== undefined && p.at >= 0 && p.at < DAY_MIN ? Math.floor(p.at) : undefined;
+    const label = p.label.trim() || (at !== undefined ? hhmm(at, true) : clock(p.secs * 1000));
+    if (p.id) this.presets.update((l) => l.map((x) => (x.id === p.id ? { ...x, label, secs: p.secs, icon: p.icon, at } : x)));
+    else this.presets.update((l) => [...l, { id: uid(), label, secs: p.secs, icon: p.icon, at }]);
   }
 
   removePreset(id: string): void {
@@ -259,7 +327,9 @@ export class ToolsService {
 
   startPreset(id: string): void {
     const p = this.presets().find((x) => x.id === id);
-    if (p) this.addAlarm(p.secs * 1000, this.presetLabel(p));
+    if (!p) return;
+    if (p.at !== undefined) this.addAlarmAt(p.at, this.presetLabel(p), p.icon);
+    else this.addAlarm(p.secs * 1000, this.presetLabel(p), p.icon);
   }
 
   /* ---------------- stopwatch ---------------- */

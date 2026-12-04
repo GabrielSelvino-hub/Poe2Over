@@ -1,65 +1,49 @@
-<nav class="cats">
-  @for (c of categoryList; track c.id) {
-    <button [class.on]="category() === c.id" (click)="category.set(c.id)"><app-icon [name]="c.icon" [size]="20" [stroke]="1.7" /> <span>{{ 'regex.cat.' + c.id | t }}</span></button>
-  }
-</nav>
+<div class="side-shell">
+  <!-- Categories: what the search is for (the settings live in Settings › Regex and maps) -->
+  <app-side-nav title="nav.regex" [items]="categoryList" [active]="category()" (select)="openCategory($any($event))" />
 
-<div class="body">
-  @switch (category()) {
-    @case ('maps') {
-      <app-maps />
-    }
-    @case ('tablet') {
-      <app-mod-regex kind="tablet" />
-    }
-    @case ('relic') {
-      <app-mod-regex kind="relic" />
-    }
-    @case ('base') {
-      <app-mod-regex kind="base" />
-    }
-    @default {
-      <div class="page">
-        <nav class="subtabs">
-          <button [class.on]="state.tab() === 'saved'" (click)="state.tab.set('saved')"><app-icon name="bookmark" [size]="18" /> {{ 'regex.tab.mine' | t }}</button>
-          <button [class.on]="state.tab() === 'vendor'" (click)="state.tab.set('vendor')"><app-icon name="sliders" [size]="18" /> {{ 'regex.tab.create' | t }}</button>
-          <button [class.on]="state.tab() === 'library'" (click)="state.tab.set('library')"><app-icon name="library" [size]="18" /> {{ 'regex.tab.library' | t }}</button>
-          <button class="gear" [class.on]="state.tab() === 'settings'" (click)="state.tab.set('settings')"><app-icon name="gear" [size]="18" /> {{ 'regex.tab.settings' | t }}</button>
-        </nav>
+  <div class="side-main">
+    @switch (category()) {
+      @case ('maps') {
+        <app-maps />
+      }
+      @case ('tablet') {
+        <app-mod-regex kind="tablet" />
+      }
+      @case ('relic') {
+        <app-mod-regex kind="relic" />
+      }
+      @case ('base') {
+        <app-mod-regex kind="base" />
+      }
+      @default {
+        <div class="page">
+          <app-page-head [tabs]="vendorTabs" [active]="state.tab()" (select)="state.tab.set($any($event))">
+            @if (state.tab() === 'saved') {
+              <button class="btn primary" (click)="state.newString()"><app-icon name="plus" [size]="16" /> {{ 'regex.saved.new' | t }}</button>
+            }
+            @if (state.tab() === 'vendor' && state.hasSelection()) {
+              <button class="link clear-sel" (click)="state.resetVendor()"><app-icon name="reset" [size]="15" /> {{ 'regex.clearSel' | t }}</button>
+            }
+          </app-page-head>
 
-        <!-- ===================== Create ===================== -->
-        @if (state.tab() === 'vendor') {
-          <div class="vendor3">
-            <!-- 1. Equipment -->
-            <app-regex-vendor-equip />
-
-            <!-- 2. Modifiers -->
-            <app-regex-vendor-mods />
-
-            <!-- 3. Search summary (fixed on the right) -->
+          @if (state.tab() === 'vendor') {
+            <div class="vendor-create">
+              <app-regex-vendor-equip />
+              <app-regex-vendor-mods />
+            </div>
             <app-regex-vendor-summary />
-          </div>
-        }
+          } @else if (state.tab() === 'library') {
+            <app-regex-library />
+          } @else {
+            <app-regex-saved />
+          }
 
-        <!-- ===================== Library ===================== -->
-        @else if (state.tab() === 'library') {
-          <app-regex-library />
-        }
-
-        <!-- ===================== Settings ===================== -->
-        @else if (state.tab() === 'settings') {
-          <app-regex-settings />
-        }
-
-        <!-- ===================== My RegEx ===================== -->
-        @else {
-          <app-regex-saved />
-        }
-
-        @if (state.toast()) {
-          <div class="toast">{{ state.toast() }}</div>
-        }
-      </div>
+          @if (state.toast()) {
+            <div class="toast">{{ state.toast() }}</div>
+          }
+        </div>
+      }
     }
-  }
+  </div>
 </div>

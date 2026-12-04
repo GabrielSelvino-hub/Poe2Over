@@ -6,7 +6,7 @@ import { GuideEngine } from './guide-engine.service';
 import { RewardsService } from './rewards.service';
 import { TIMER_ACTS, TimerService, formatSeconds } from './timer.service';
 
-export type View = 'progress' | 'rewards' | 'perf' | 'settings';
+export type View = 'progress' | 'rewards' | 'perf';
 
 @Injectable()
 export class CampaignState {
@@ -15,7 +15,7 @@ export class CampaignState {
   private rewards = inject(RewardsService);
   private timer = inject(TimerService);
 
-  readonly view = signal<View>((/[?&]tab=(rewards|perf|settings)/.exec(location.hash)?.[1] as View) ?? 'progress');
+  readonly view = signal<View>((/[?&]tab=(rewards|perf)/.exec(location.hash)?.[1] as View) ?? 'progress');
   readonly legend = signal(false);
   readonly toast = signal('');
 

@@ -1,53 +1,42 @@
-<div class="eco">
-  @if (state.error()) {
-    <p class="err">{{ state.error() }}</p>
-  }
+<div class="side-shell">
+  <app-side-nav title="eco.categories" [items]="navItems()" [active]="state.mode() === 'currency' && !state.searching() ? state.view() : ''" (select)="openView($event)" />
 
-  <nav class="etabs">
-    <button [class.on]="state.mode() === 'currency'" (click)="state.mode.set('currency')"><app-icon name="coins" [size]="18" [stroke]="1.8" /> {{ 'eco.tab.currency' | t }}</button>
-    <button [class.on]="state.mode() === 'converter'" (click)="state.mode.set('converter')"><app-icon name="swap" [size]="18" [stroke]="1.8" /> {{ 'eco.tab.converter' | t }}</button>
-    @if (state.mode() === 'converter') {
-      <span class="sp"></span>
-      <div class="ctl">
-      @if (state.leagues().length) {
-        <app-select [options]="state.leagueOptions()" [value]="state.league()" (valueChange)="state.setLeague($any($event))" [title]="'eco.league' | t" />
+  <div class="side-main">
+    <div class="eco">
+      @if (state.error()) {
+        <p class="err">{{ state.error() }}</p>
       }
-      <button class="ic" (click)="state.refresh()" [disabled]="state.busy()" [title]="'eco.refresh' | t" [class.spin]="state.busy()"><app-icon name="reset" [size]="20" /></button>
+
+      <app-page-head [title]="title()" [tabs]="modeTabs" [active]="state.mode()" (select)="state.mode.set($any($event))">
+        @if (state.leagues().length) {
+          <app-select [options]="state.leagueOptions()" [value]="state.league()" (valueChange)="state.setLeague($any($event))" [title]="'eco.league' | t" />
+        }
+        <button class="ic" (click)="state.refresh()" [disabled]="state.busy()" [title]="'eco.refresh' | t" [class.spin]="state.busy()"><app-icon name="reset" [size]="18" /></button>
+      </app-page-head>
+
+      @if (state.mode() === 'currency') {
+        @if (state.quotes().length) {
+          <app-economy-quotes />
+        }
+
+        <app-economy-search />
+
+        <div class="main" [class.with-detail]="!!state.detail()">
+          <app-economy-table />
+          @if (state.detail(); as d) {
+            <app-economy-detail [d]="d" />
+          }
+        </div>
+      }
+
+      @if (state.mode() === 'converter' && convOptions().length) {
+        <app-economy-converter />
+      }
+
+      <footer class="foot">
+        <span><i class="dot"></i> {{ 'eco.source' | t }}</span>
+        <span class="muted">{{ 'eco.refreshNote' | t }}@if (time()) { · {{ 'eco.updatedAt' | t }} {{ time() }} }</span>
+      </footer>
     </div>
-    }
-  </nav>
-
-  @if (state.mode() === 'currency') {
-  <!-- Quick quotes -->
-  @if (state.quotes().length) {
-    <app-economy-quotes />
-  }
-
-  <!-- Search and favorites -->
-  <app-economy-search />
-
-  <div class="main" [class.with-detail]="!!state.detail()">
-    <!-- Categories -->
-    <app-economy-categories />
-
-    <!-- Table -->
-    <app-economy-table />
-
-    <!-- Item details -->
-    @if (state.detail(); as d) {
-      <app-economy-detail [d]="d" />
-    }
   </div>
-
-  }
-
-  <!-- Converter -->
-  @if (state.mode() === 'converter' && convOptions().length) {
-    <app-economy-converter />
-  }
-
-  <footer class="foot">
-    <span><i class="dot"></i> {{ 'eco.source' | t }}</span>
-    <span class="muted">{{ 'eco.refreshNote' | t }}@if (time()) { · {{ 'eco.updatedAt' | t }} {{ time() }} }</span>
-  </footer>
 </div>

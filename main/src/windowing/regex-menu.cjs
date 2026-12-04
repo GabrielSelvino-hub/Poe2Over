@@ -174,12 +174,10 @@ function registerRegexIpc() {
   });
 }
 
-/** Is the quick regex menu on screen? */
 function isRegexOpen() {
   return regexState.visible;
 }
 
-/** How long the quick regex menu has been open, in ms. */
 function regexOpenMs() {
   return Date.now() - regexState.shownAt;
 }

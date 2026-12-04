@@ -499,7 +499,7 @@ export interface PoolGroup {
   chance: number;
   /** Already on the item. */
   onItem: boolean;
-  /** Is on the item and cannot roll again. */
+  /** Sum of the family spawn weights (tie-break when sorting). */
   total: number;
 }
 

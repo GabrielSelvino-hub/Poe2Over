@@ -1,4 +1,3 @@
-<!-- League, pin and close -->
 <div class="topbar" (mousedown)="barDown($event)">
   <button class="lg" (click)="toggleLeagueMenu()" [title]="(svc.autoLeague() ? 'price.leagueAutoHint' : 'price.leagueSwitch') | t">
     {{ svc.league() || ('price.title' | t) }}

@@ -5,8 +5,8 @@
 .eco {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px var(--page-x) 32px;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--page-x) var(--space-xl);
 }
 
 .err {
@@ -14,16 +14,15 @@
   color: var(--danger);
 }
 
-/* Body */
 .main {
   display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
   align-items: start;
 }
 
 .main.with-detail {
-  grid-template-columns: 11rem minmax(0, 1fr) 22.5rem;
+  grid-template-columns: minmax(0, 1fr) 22.5rem;
 }
 
 .foot {
@@ -42,49 +41,4 @@
   margin-right: 6px;
   border-radius: 50%;
   background: #7bd88f;
-}
-
-.etabs {
-  display: flex;
-  gap: 8px;
-  margin: 0 0 14px;
-  align-items: center;
-}
-
-.etabs > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: #14100c;
-  color: var(--text-2);
-  font: inherit;
-  cursor: pointer;
-}
-
-.etabs > button:hover {
-  border-color: var(--copper-dim);
-}
-
-.etabs > button.on {
-  border-color: var(--copper);
-  background: rgba(194, 122, 67, 0.16);
-  color: var(--copper-2);
-}
-
-.etabs .sp {
-  flex: 1;
-}
-
-.etabs .ctl {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.etabs .ctl .ic {
-  flex: none;
-  border: 1px solid var(--line);
 }

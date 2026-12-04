@@ -1,7 +1,4 @@
 'use strict';
-/**
- * Splash screen window (the page itself is in splash-page.cjs).
- */
 const { BrowserWindow } = require('electron');
 const { splashHtml } = require('./splash-page.cjs');
 

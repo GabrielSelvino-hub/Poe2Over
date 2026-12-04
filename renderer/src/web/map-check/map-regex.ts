@@ -151,8 +151,6 @@ export function buildMapTokens(defs: MapModDef[], lang: MapLang = 'en'): Map<str
   return out;
 }
 
-/* ---------------- Waystone properties with a minimum value ---------------- */
-
 /** Properties that can have a minimum: label on the item (Ctrl+C) and the start of the search. */
 export const MAP_PROPS: { key: string; label: string; prefix: string; ptPrefix: string }[] = [
   { key: 'rarity', label: 'Item Rarity', prefix: 'em rarity: \\+?', ptPrefix: 'raridade de itens: \\+?' },

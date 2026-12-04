@@ -2,6 +2,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ConfigService } from '../background/config.service';
 import { I18n, TPipe } from '../i18n/i18n';
+import { SETTINGS_PANEL_STYLES } from '../ui/settings-panel.styles';
 import { MapInfoService } from './map-info.service';
 
 @Component({
@@ -10,7 +11,7 @@ import { MapInfoService } from './map-info.service';
   imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './maps-settings.component.html',
-  styleUrl: './shared.scss',
+  styles: SETTINGS_PANEL_STYLES,
 })
 export class MapsSettingsComponent {
   protected maps = inject(MapInfoService);

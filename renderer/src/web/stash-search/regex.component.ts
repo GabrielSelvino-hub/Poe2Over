@@ -1,11 +1,12 @@
-// Regex screen: category cards and tabs; the parts do the rest. Shared state lives in regex.state.ts.
+// Regex screen: side menu of categories and the vendor page; the parts do the rest. Shared state lives in regex.state.ts.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { TPipe } from '../i18n/i18n';
 import { MapsComponent } from '../map-check/maps.component';
-import { RegexSettingsComponent } from './regex-settings.component';
+import { PageHeadComponent, PageHeadTab } from '../ui/page-head.component';
 import { IconComponent } from '../ui/icon.component';
+import { SideNavComponent, SideNavItem } from '../ui/side-nav.component';
 import { ModRegexComponent } from './mod-regex.component';
 import { ModRegexStore, RegexCategory } from './mod-regex.store';
 import { RegexLibraryComponent } from './regex-library.component';
@@ -15,12 +16,12 @@ import { RegexVendorModsComponent } from './regex-vendor-mods.component';
 import { RegexVendorSummaryComponent } from './regex-vendor-summary.component';
 import { RegexState } from './regex.state';
 
-const CATEGORIES: { id: RegexCategory; icon: string }[] = [
-  { id: 'vendor', icon: 'swords' },
-  { id: 'maps', icon: 'map' },
-  { id: 'tablet', icon: 'layers' },
-  { id: 'relic', icon: 'gem' },
-  { id: 'base', icon: 'shield' },
+const CATEGORIES: (SideNavItem & { id: RegexCategory })[] = [
+  { id: 'vendor', icon: 'swords', label: 'regex.cat.vendor' },
+  { id: 'maps', icon: 'map', label: 'regex.cat.maps' },
+  { id: 'tablet', icon: 'layers', label: 'regex.cat.tablet' },
+  { id: 'relic', icon: 'gem', label: 'regex.cat.relic' },
+  { id: 'base', icon: 'shield', label: 'regex.cat.base' },
 ];
 
 /**
@@ -29,7 +30,7 @@ const CATEGORIES: { id: RegexCategory; icon: string }[] = [
  */
 @Component({
   selector: 'app-regex',
-  imports: [TPipe, IconComponent, RegexSettingsComponent, MapsComponent, ModRegexComponent, RegexVendorEquipComponent, RegexVendorModsComponent, RegexVendorSummaryComponent, RegexLibraryComponent, RegexSavedComponent],
+  imports: [TPipe, IconComponent, SideNavComponent, PageHeadComponent, MapsComponent, ModRegexComponent, RegexVendorEquipComponent, RegexVendorModsComponent, RegexVendorSummaryComponent, RegexLibraryComponent, RegexSavedComponent],
   providers: [RegexState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex.component.html',
@@ -41,6 +42,14 @@ export class RegexComponent {
   protected readonly state = inject(RegexState);
 
   protected readonly categoryList = CATEGORIES;
+  protected readonly vendorTabs: readonly PageHeadTab[] = [
+    { id: 'saved', label: 'regex.tab.mine' },
+    { id: 'vendor', label: 'regex.tab.create' },
+    { id: 'library', label: 'regex.tab.library' },
+  ];
+  protected openCategory(id: RegexCategory): void {
+    this.category.set(id);
+  }
 
   constructor() {
     // Accepts #/regex?type=maps|tablet|relic|base (links, the old Maps address and tests).
@@ -49,8 +58,8 @@ export class RegexComponent {
       .subscribe((q) => {
         const type = CATEGORIES.find((c) => c.id === q.get('type'));
         // A link to a tab without a type (the Campaign favorites) means the vendor page.
-        if (type) this.category.set(type.id);
-        else if (q.has('tab')) this.category.set('vendor');
+        if (type) this.openCategory(type.id);
+        else if (q.has('tab')) this.openCategory('vendor');
       });
     // With no favorites in the library, opens on "All"; with favorites, starts on them (as in F6).
     if (this.state.libAll().some((e) => e.fav)) this.state.libSection.set('favs');

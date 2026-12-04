@@ -23,7 +23,6 @@ const single = (slug) => [['', slug]];
 /** Piece of the kind word in the base names of tablets ("Breach Tablet", "Tábua de Fenda") and relics. */
 const WORD = { tablet: { en: 'tab', pt: 'bua' }, relic: { en: 'rel', pt: 'quia' } };
 
-/** Indexes of the lines with decimal values. */
 const decimals = (raw) => raw.flatMap((l, i) => (/\d\.\d/.test(l) ? [i] : []));
 
 /** Output id (same ids as the vendor item classes) → PoE2DB pages [variant, slug]. */

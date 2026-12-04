@@ -1,19 +1,11 @@
 <div class="builds-body">
   @if (!build()) {
     <!-- ===================== Library ===================== -->
-    <div class="search">
-      <app-icon name="search" [size]="20" />
-      <input type="search" [value]="query()" (input)="query.set($any($event.target).value)" [placeholder]="'builds.search' | t" />
-    </div>
+    <app-page-head [tabs]="classTabs()" [active]="onlyFavs() ? 'fav' : cls() || 'all'" (select)="selectTab($event)">
+      <input class="head-search" type="search" [value]="query()" (input)="query.set($any($event.target).value)" [placeholder]="'builds.search' | t" />
+    </app-page-head>
 
     <div class="filters">
-      <div class="row">
-        <button class="chip" [class.on]="onlyFavs()" (click)="showFavs()"><app-icon name="star" [size]="16" /> {{ 'builds.favs' | t }} <em>{{ svc.favs().length }}</em></button>
-        <button class="chip" [class.on]="!onlyFavs() && !cls()" (click)="setClass('')"><app-icon name="layers" [size]="16" /> {{ 'builds.allClasses' | t }}</button>
-        @for (c of classes(); track c) {
-          <button class="chip" [class.on]="!onlyFavs() && cls() === c" (click)="setClass(c)"><app-icon [name]="classIcon(c)" [size]="16" /> {{ gn(c) }}</button>
-        }
-      </div>
       @if (ascendancies().length) {
         <div class="row">
           @for (a of ascendancies(); track a) {

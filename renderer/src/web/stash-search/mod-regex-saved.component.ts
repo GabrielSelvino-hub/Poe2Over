@@ -4,9 +4,10 @@ import { ConfigService } from '../background/config.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import type { SavedString } from '../background/models';
 import { IconComponent } from '../ui/icon.component';
-import type { ModKind } from './mod-regex.store';
+import { ModRegexStore, type ModKind } from './mod-regex.store';
+import { isModSel } from './saved-sel';
 
-/** Saved searches of one tablet, relic or base builder: filter, open, star, copy, rename and delete. */
+/** Saved searches of one tablet, relic or base builder: filter, open, star, copy, customize (back to Create), rename and delete. */
 @Component({
   selector: 'app-mod-regex-saved',
   imports: [TPipe, IconComponent],
@@ -20,6 +21,7 @@ export class ModRegexSavedComponent {
 
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
+  private store = inject(ModRegexStore);
 
   protected readonly toast = signal('');
   protected readonly savedFilter = signal('');
@@ -49,12 +51,17 @@ export class ModRegexSavedComponent {
     this.renaming.set(null);
   }
 
+  /** Opens Create with the choices that made the search (searches written by hand have none). */
+  protected customize(s: SavedString): void {
+    if (s.sel && isModSel(s.sel)) this.store.openSaved(this.kind(), s.sel, { id: s.id, name: s.name });
+  }
+
   protected remove(id: string): void {
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.filter((s) => s.id !== id) } }));
   }
 
   protected async copy(text: string): Promise<void> {
-    await bridge.clipboard.write(text);
+    if (!(await bridge.clipboard.write(text).catch(() => false))) return;
     this.toast.set(this.i18n.t('regex.copied'));
     setTimeout(() => this.toast.set(''), 2200);
   }

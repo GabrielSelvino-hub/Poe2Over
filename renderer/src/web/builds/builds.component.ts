@@ -3,11 +3,11 @@ import { bridge } from '../background/bridge';
 import { TWITCH_PATH, YOUTUBE_PATH } from '../ui/brand-paths';
 import { BuildsService, type BuildEntry, type BuildPurpose, type ContentLang } from './builds.service';
 import { DataService } from '../background/data.service';
-import { TPipe } from '../i18n/i18n';
+import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { PageHeadComponent, PageHeadTab } from '../ui/page-head.component';
+import { plainText } from '../background/plain-text';
 
-/** Lowercase and without accents, for the search. */
-const norm = (s: string): string => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /** Icon of each class (approximate, just to help spot it at a glance). */
 const CLASS_ICON: Record<string, string> = {
@@ -27,12 +27,13 @@ const CLASS_ICON: Record<string, string> = {
  */
 @Component({
   selector: 'app-builds',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, PageHeadComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './builds.component.html',
   styleUrl: './builds.component.scss',
 })
 export class BuildsComponent {
+  private readonly i18n = inject(I18n);
   protected readonly svc = inject(BuildsService);
   private readonly game = inject(DataService);
   protected readonly twitchPath = TWITCH_PATH;
@@ -71,7 +72,7 @@ export class BuildsComponent {
   });
 
   protected readonly filtered = computed<BuildEntry[]>(() => {
-    const words = norm(this.query().trim()).split(/\s+/).filter(Boolean);
+    const words = plainText(this.query().trim()).split(/\s+/).filter(Boolean);
     const favs = this.svc.favs();
     return this.svc.builds().filter((b) => {
       if (this.onlyFavs() && !favs.includes(b.id)) return false;
@@ -79,7 +80,7 @@ export class BuildsComponent {
       if (this.asc() && b.ascendancy !== this.asc()) return false;
       if (this.purpose() && !b.purposes.includes(this.purpose() as BuildPurpose)) return false;
       if (this.lang() && !b.languages.includes(this.lang() as ContentLang)) return false;
-      const text = norm([b.name, b.class, b.ascendancy, b.skill, b.summary, this.svc.creator(b.creator)?.name ?? ''].join(' '));
+      const text = plainText([b.name, b.class, b.ascendancy, b.skill, b.summary, this.svc.creator(b.creator)?.name ?? ''].join(' '));
       return words.every((w) => text.includes(w));
     });
   });
@@ -91,16 +92,17 @@ export class BuildsComponent {
     return CLASS_ICON[c] ?? 'swords';
   }
 
-  /** Favorites, All and each class are a single choice: clicking one switches the other. */
-  protected showFavs(): void {
-    this.onlyFavs.set(!this.onlyFavs());
-    this.cls.set('');
-    this.asc.set('');
-  }
+  /** Favorites, All and each class as underlined tabs in the page header (class names in the game language). */
+  protected readonly classTabs = computed<PageHeadTab[]>(() => [
+    { id: 'fav', label: 'builds.favs', text: `${this.i18n.t('builds.favs')} (${this.svc.favs().length})` },
+    { id: 'all', label: 'builds.allClasses' },
+    ...this.classes().map((c) => ({ id: c, label: '', text: this.gn(c) })),
+  ]);
 
-  protected setClass(c: string): void {
-    this.onlyFavs.set(false);
-    this.cls.set(c && this.cls() === c ? '' : c);
+  /** Favorites, All and each class are a single choice: picking one switches the other. */
+  protected selectTab(id: string): void {
+    this.onlyFavs.set(id === 'fav');
+    this.cls.set(id === 'fav' || id === 'all' ? '' : id);
     this.asc.set('');
   }
 

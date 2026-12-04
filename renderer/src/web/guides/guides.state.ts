@@ -29,7 +29,6 @@ export class GuidesState {
   private game = inject(DataService);
   private i18n = inject(I18n);
 
-  /** Guides in the interface language. */
   readonly all = computed(() => guidesFor(this.i18n.lang()));
 
   /** Open guide (null = library). */

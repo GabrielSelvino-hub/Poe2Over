@@ -1,6 +1,6 @@
 /** Search of the permanent rewards: every word typed must appear, ignoring case and accents. */
 
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+import { plainText as plain } from '../background/plain-text';
 
 export type RewardKind = 'passive' | 'spirit' | 'resist' | 'life' | 'mana' | 'choice' | 'other';
 

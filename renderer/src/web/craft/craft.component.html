@@ -1,29 +1,19 @@
 <div class="bench" [class.carrying]="state.sel()" (mousemove)="onMove($event)" (contextmenu)="onContext($event)" (mousedown)="onMouseDown($event)">
-  <header class="top">
-    <div class="ttl">
-      <h2>{{ 'craft.title' | t }}</h2>
-      <p class="sub">{{ 'craft.sub' | t }}</p>
-    </div>
-  </header>
-
   @if (state.loading() && !state.data()) {
     <p class="state">{{ 'craft.loading' | t }}</p>
   } @else if (state.failed() || !state.view()) {
     <p class="state err">{{ 'craft.loadError' | t }}</p>
   } @else {
     <div class="cols">
-      <!-- ============ Materials ============ -->
       <div class="col">
       <app-craft-materials />
       </div>
 
-      <!-- ============ Item ============ -->
       <div class="col">
       <app-craft-setup />
       <app-craft-item />
       </div>
 
-      <!-- ============ Pool ============ -->
       <app-craft-pool />
     </div>
 

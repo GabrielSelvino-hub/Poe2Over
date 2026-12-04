@@ -12,12 +12,10 @@
     @if (state.plan(); as p) {
       <app-item-title />
 
-      <!-- Currencies, fragments... -->
       @if (p.mode === 'bulk' && p.bulk) {
         <app-exchange-header />
       }
 
-      <!-- Search filters of the item -->
       @if (p.mode === 'search') {
         <app-item-filters />
         <app-augment-editor />
@@ -35,12 +33,10 @@
         <p class="note bad">{{ e }}</p>
       }
 
-      <!-- Exchange offers -->
       @if (p.mode === 'bulk') {
         <app-trade-bulk />
       }
 
-      <!-- Item listings -->
       @if (p.mode === 'search' && (svc.listings().length || svc.searched())) {
         <app-trade-listing [plan]="p" [extraction]="state.extraction()" (currency)="state.setCurrency($event)" (openSite)="state.openTrade()" />
       }

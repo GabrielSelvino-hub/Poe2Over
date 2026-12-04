@@ -116,7 +116,6 @@ export class CraftState {
   /** Last class asked for: a slower answer for an older choice is ignored. */
   private classReq = 0;
 
-  /** Game language (modifier names and texts). */
   /** Game term in the game language (tabs, origins, badges). */
   gt(key: string): string {
     return this.game.term(key);
@@ -158,7 +157,6 @@ export class CraftState {
     return out;
   });
 
-  /** Item card. */
   readonly view = computed(() => {
     const it = this.item();
     if (!it) return null;

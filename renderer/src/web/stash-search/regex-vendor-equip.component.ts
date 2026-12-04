@@ -1,18 +1,21 @@
-// Create, column 1: equipment classes.
+// Create, left column: equipment classes with icons.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
+import { IconComponent } from '../ui/icon.component';
+import { CLASS_ICON } from './regex';
 import { RegexState } from './regex.state';
 import { VENDOR_CLASSES } from './vendor-regex';
 
 @Component({
   selector: 'app-regex-vendor-equip',
   host: { style: 'display: contents' },
-  imports: [TPipe],
+  imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './regex-vendor-equip.component.html',
-  styleUrls: ['./regex-common.scss', './regex-vendor-equip.component.scss'],
+  styleUrl: './regex-common.scss',
 })
 export class RegexVendorEquipComponent {
   protected readonly state = inject(RegexState);
   protected readonly classGroups = VENDOR_CLASSES;
+  protected readonly icon = CLASS_ICON;
 }

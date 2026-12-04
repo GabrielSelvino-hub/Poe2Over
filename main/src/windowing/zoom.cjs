@@ -9,19 +9,33 @@ const shared = require('../app/shared.cjs');
  * Overlays (HUD, item info, macros) scale with screen height, like Exile-UI:
  * 1080p = 100%, 1440p ≈ 133%, 4K ≈ 200%; the player can still adjust it in Settings → HUD.
  */
-const BASE_SCALE = 0.8;
+const BASE_SCALE = 0.64;
 
 function overlayZoom() {
   const { bounds } = screen.getPrimaryDisplay();
   const user = Number(shared.config?.hud?.scale) || 1;
-  // Size 100% is what used to be 80%: BASE_SCALE makes the default smaller (author's request).
+  // Size 100% is what used to be 80%, twice (0.8 × 0.8): BASE_SCALE makes the default smaller (author's request).
   return Math.max(0.4, Math.min(3, (bounds.height / 1080) * BASE_SCALE * user));
 }
 
 const BASE_HUD = { width: 440, height: 300 };
 
+/** Per-overlay size chosen by the player (Settings › Overlays), on top of the general size. */
+const SIZE_MIN = 0.6;
+const SIZE_MAX = 1.6;
+
+function overlaySize(kind) {
+  const v = Number(shared.config?.hud?.sizes?.[kind]);
+  return Number.isFinite(v) && v > 0 ? Math.max(SIZE_MIN, Math.min(SIZE_MAX, v)) : 1;
+}
+
+/** Zoom of one overlay: general size × its own size. */
+function kindZoom(kind) {
+  return overlayZoom() * overlaySize(kind);
+}
+
 function hudSize() {
-  const z = overlayZoom();
+  const z = kindZoom('hud');
   return { width: Math.round(BASE_HUD.width * z), height: Math.round(BASE_HUD.height * z) };
 }
 
@@ -53,7 +67,7 @@ function macroWidth() {
 /** Price window: a bit smaller than the other overlays (it has a lot of content). */
 function priceZoom() {
   // Font ~7% larger (text is small in game); the width in design px shrinks by the same ratio.
-  return overlayZoom() * PRICE_FONT_BOOST;
+  return kindZoom('price') * PRICE_FONT_BOOST;
 }
 
 const PRICE_FONT_BOOST = 1.07;
@@ -65,11 +79,21 @@ function priceWidth() {
 
 /** Text size of the main window (Settings → Language and text). */
 function appZoom() {
-  return Math.max(0.8, Math.min(1.6, Number(shared.config?.ui?.appScale) || 1.1));
+  return Math.max(0.8, Math.min(1.6, Number(shared.config?.ui?.appScale) || 1));
+}
+
+function zoomOf(win) {
+  if (win === shared.itemWin) return itemZoom();
+  if (win === shared.priceWin || win === shared.priceTipWin) return priceZoom();
+  if (win === shared.regexWin || win === shared.macroWin) return regexZoom();
+  if (win === shared.hudWin) return kindZoom('hud');
+  if (win === shared.widgetWins?.alarm) return kindZoom('alarm');
+  if (win === shared.widgetWins?.note) return kindZoom('note');
+  return overlayZoom();
 }
 
 function applyZoom(win) {
-  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(win === shared.itemWin ? itemZoom() : win === shared.priceWin || win === shared.priceTipWin ? priceZoom() : win === shared.regexWin || win === shared.macroWin ? regexZoom() : overlayZoom());
+  if (win && !win.isDestroyed()) win.webContents.setZoomFactor(zoomOf(win));
 }
 
-Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, itemWidth, priceWidth, priceZoom, macroWidth, regexWidth, itemZoom });
+Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, kindZoom, itemWidth, priceWidth, priceZoom, macroWidth, regexWidth, itemZoom });

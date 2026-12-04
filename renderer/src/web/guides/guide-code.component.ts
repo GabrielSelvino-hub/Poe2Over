@@ -27,7 +27,7 @@ export class GuideCodeComponent {
   }
 
   protected async copy(pattern: string): Promise<void> {
-    await bridge.clipboard.write(pattern);
+    if (!(await bridge.clipboard.write(pattern).catch(() => false))) return;
     this.state.copiedPattern.set(pattern);
     setTimeout(() => this.state.copiedPattern.set(''), 1600);
   }

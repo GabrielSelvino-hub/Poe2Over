@@ -14,7 +14,6 @@ type NumKey = 'ilvl' | 'quality' | 'gemLevel' | 'tier' | 'sockets' | 'gemSockets
 interface NumChip {
   key: NumKey;
   label: string;
-  /** Shows the maximum field. */
   max: boolean;
   /** Only the maximum counts (required level). */
   maxOnly?: boolean;

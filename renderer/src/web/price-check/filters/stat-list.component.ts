@@ -89,7 +89,6 @@ export class StatListComponent {
     return { oils, div: sum };
   }
 
-  /* ---------- Quality simulation ---------- */
   /** Is there defense or physical damage per second to recompute? */
   protected readonly canQuality = computed(() => !!this.state.plan()?.stats.some((s) => s.kind === 'prop' && ['ar', 'ev', 'es', 'pdps'].includes(s.propKey ?? '')));
 

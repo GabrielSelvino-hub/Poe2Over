@@ -11,7 +11,6 @@ const itemWindow = require('../windowing/item-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const priceWindow = require('../windowing/price-window.cjs');
 
-// Item info
 let clipTimer = null;
 
 let lastClip = '';

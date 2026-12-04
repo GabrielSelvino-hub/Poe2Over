@@ -1,4 +1,3 @@
-// Quick quote cards.
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { EconomyState } from './economy.state';
 

@@ -7,7 +7,7 @@ const { isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
-const { hudSize, applyZoom, overlayZoom } = require('./zoom.cjs');
+const { hudSize, applyZoom, kindZoom } = require('./zoom.cjs');
 const obsMirror = require('../server/obs-mirror.cjs');
 const mainWindow = require('./main-window.cjs');
 const overlays = require('./overlays.cjs');
@@ -115,7 +115,7 @@ function hudHitTick() {
     return;
   }
   hudHitNear = true;
-  const z = overlayZoom();
+  const z = kindZoom('hud');
   // 8 px margin: the mouse is released a bit BEFORE reaching the button, so the first click is not lost.
   const m = 8;
   const inside = hudRects.some((r) => p.x >= b.x + r.x * z - m && p.x <= b.x + (r.x + r.w) * z + m && p.y >= b.y + r.y * z - m && p.y <= b.y + (r.y + r.h) * z + m);

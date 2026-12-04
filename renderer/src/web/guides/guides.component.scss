@@ -3,57 +3,26 @@
 }
 
 .guides-body {
-  padding: 18px var(--page-x) 40px;
+  padding: var(--space-lg) var(--page-x) var(--space-xl);
 }
 
-/* Library */
-.search {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 20px;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: #15110d;
-  color: var(--muted);
-}
-
-.search:focus-within {
-  border-color: var(--copper);
-}
-
-.search input {
-  flex: 1;
-  min-width: 0;
-  padding: 13px 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  font-size: var(--fs-md);
-}
-
-.search input::placeholder {
-  color: var(--muted);
-}
-
-/* Grid: 2 columns in a small window, 3 in a normal one, 4 in a large one */
+/* Grid: 2 columns in a small window, 3 in a normal one, 4 from 1200px */
 .lib {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 18px;
-  align-items: start;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  /* Cards stretch to the row height */
+  align-items: stretch;
 }
 
-@media (min-width: 1000px) {
+@media (min-width: 900px) {
   .lib {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1500px) {
+@media (min-width: 1200px) {
   .lib {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -67,8 +36,8 @@
 }
 
 .lib-note {
-  margin: 18px 0 0;
-  padding-top: 14px;
+  margin: var(--space-lg) 0 0;
+  padding-top: var(--space-md);
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: var(--fs-sm);

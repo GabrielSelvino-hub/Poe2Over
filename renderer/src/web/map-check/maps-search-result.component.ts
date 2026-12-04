@@ -29,7 +29,7 @@ export class MapsSearchResultComponent {
   protected async copySearch(): Promise<void> {
     const s = this.state.search();
     if (!s.text) return;
-    await bridge.clipboard.write(s.text);
+    if (!(await bridge.clipboard.write(s.text).catch(() => false))) return;
     this.state.flash(this.i18n.t('regex.copied'));
   }
 }

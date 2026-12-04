@@ -1,59 +1,39 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px 20px;
-  margin-top: 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
+  justify-content: flex-end;
+  gap: var(--space-sm) var(--space-lg);
 }
 
-.cats,
-.levels,
-.mine {
+.levels {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-xs);
 }
 
-.cats button,
-.levels button,
-.mine button {
+.levels button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: 6px;
+  padding: var(--space-xs) var(--space-md);
   border: 1px solid var(--line-2);
   border-radius: 999px;
   background: transparent;
   color: var(--text-2);
   font: inherit;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 
-.cats button:hover,
-.levels button:hover,
-.mine button:hover {
+.levels button:hover {
   border-color: var(--copper-dim);
   color: var(--text);
 }
 
-.cats button.on,
-.levels button.on,
-.mine button.on {
+.levels button.on {
   border-color: var(--copper);
   background: rgba(194, 122, 67, 0.24);
   color: #f4ebde;
-}
-
-.mine button em {
-  font-style: normal;
-  color: var(--muted);
-}
-
-.cats button {
-  border-radius: 12px;
-  padding: 9px 18px;
 }
 
 .lv .bars {
@@ -106,12 +86,7 @@
   opacity: 1;
 }
 
-.mine {
-  margin-top: 14px;
-}
-
-.mine .clear {
-  margin-left: auto;
+.levels .clear {
   border-color: transparent;
   color: var(--copper-2);
 }

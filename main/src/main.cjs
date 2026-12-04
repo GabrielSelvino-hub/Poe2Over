@@ -90,6 +90,16 @@ function registerIpc() {
 
 app.on('second-instance', () => mainWindow.showMain());
 
+// Defense in depth: no app window may navigate away from the app's own pages or open new windows
+// (external links go through shell:openExternal; the main window sets its own open handler afterwards).
+const APP_URL = /^(gde:\/\/|file:\/\/|data:|https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\/)/i;
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('will-navigate', (ev, url) => {
+    if (!APP_URL.test(url)) ev.preventDefault();
+  });
+  wc.setWindowOpenHandler(() => ({ action: 'deny' }));
+});
+
 app.on('before-quit', () => {
   shared.quitting = true;
 });

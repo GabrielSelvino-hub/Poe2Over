@@ -1,28 +1,30 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { TPipe } from '../i18n/i18n';
-import { Alarm, AlarmPreset, PRESET_ICONS, ToolsService, clock } from '../tools/tools.service';
+import { I18n, TPipe } from '../i18n/i18n';
+import { Alarm, AlarmPreset, PRESET_ICONS, ToolsService, clock, hhmm, nextAt, shortDur } from '../tools/tools.service';
 import { IconComponent } from '../ui/icon.component';
 
 const MAX_MIN = 999;
+/** How often the "At" hint (time left until hh:mm) is refreshed. */
+const HINT_TICK_MS = 15_000;
+
+type Mode = 'in' | 'at';
+
+interface Draft {
+  label: string;
+  min: number;
+  icon: string;
+  /** Time of day in minutes, for saved alarms of the "At" kind. */
+  at: number | null;
+}
 
 /** Minutes shown in the saved alarm editor (it has no seconds field). */
 const editorMin = (secs: number) => Math.max(1, Math.round(secs / 60));
-
-/** Short duration: "5 min", "1 min 30 s", "1 h", "1 h 30", "45 s". */
-function short(secs: number): string {
-  if (secs < 60) return `${secs} s`;
-  if (secs < 3600 && secs % 60) return `${Math.floor(secs / 60)} min ${secs % 60} s`;
-  const m = Math.round(secs / 60);
-  if (m < 60) return `${m} min`;
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  return r ? `${h} h ${r}` : `${h} h`;
-}
+const clampInt = (v: unknown, max: number) => Math.min(max, Math.max(0, Math.floor(+(v as number) || 0)));
 
 /**
- * Alarms: time selector with a clock, active alarms, stopwatch (own card) and saved alarms.
- * All local; the warning plays with sound and shows in an overlay over the game (optional).
+ * Alarms: new alarm in two kinds ("In" a duration or "At" a time of day), active alarms,
+ * saved alarms and the stopwatch. All local; sound, volume and the overlay are in Settings › Overlays.
  */
 @Component({
   selector: 'app-alarms',
@@ -33,80 +35,97 @@ function short(secs: number): string {
 })
 export class AlarmsComponent {
   protected tools = inject(ToolsService);
+  private i18n = inject(I18n);
 
-  protected readonly quick = [1, 5, 10, 15, 30];
+  protected readonly quick = [1, 5, 10, 15, 30, 60];
   protected readonly icons = PRESET_ICONS;
-  protected readonly minutes = signal(5);
-  protected readonly seconds = signal(0);
+  protected readonly mode = signal<Mode>('in');
   protected readonly label = signal('');
+
+  /* "In": minutes and seconds */
+  protected readonly minutes = signal(15);
+  protected readonly seconds = signal(0);
   protected readonly total = computed(() => this.minutes() * 60 + this.seconds());
 
-  /** Clock text: mm:ss (or mmm:ss above 99 minutes). */
-  protected readonly face = computed(() => `${String(this.minutes()).padStart(2, '0')}:${String(this.seconds()).padStart(2, '0')}`);
-
-  /** Clock arc: the chosen duration relative to 1 hour (maximum). */
-  protected readonly dash = computed(() => {
-    const full = 2 * Math.PI * 82;
-    const frac = Math.min(1, this.total() / 3600);
-    return `${(full * frac).toFixed(1)} ${full.toFixed(1)}`;
+  /* "At": hours and minutes of the day (starts at the next full hour) */
+  protected readonly atHour = signal((new Date().getHours() + 1) % 24);
+  protected readonly atMin = signal(0);
+  private readonly nowMin = signal(Date.now());
+  protected readonly atInfo = computed(() => {
+    const { endsAt, tomorrow } = nextAt(this.atHour() * 60 + this.atMin(), this.nowMin());
+    return { time: hhmm(endsAt), tomorrow, left: shortDur(Math.max(60, Math.ceil((endsAt - this.nowMin()) / 60_000) * 60)) };
   });
 
-  /** Saved alarm editor: 'new', the id of an existing one or null (closed). */
-  protected readonly editing = signal<string | null>(null);
-  protected readonly draft = signal<{ label: string; min: number; icon: string }>({ label: '', min: 5, icon: 'timer' });
+  /** "In" hint: the time it will ring. */
+  protected readonly inAt = computed(() => hhmm(this.nowMin() + this.total() * 1000));
 
-  protected clock = clock;
-  protected short = short;
+  /** Saved alarm editor: the id being edited, or null (closed). */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly draft = signal<Draft>({ label: '', min: 5, icon: 'timer', at: null });
+
+  protected readonly clock = clock;
+  protected readonly short = shortDur;
+  protected readonly pad = (n: number) => String(n).padStart(2, '0');
+
+  constructor() {
+    const t = setInterval(() => this.nowMin.set(Date.now()), HINT_TICK_MS);
+    inject(DestroyRef).onDestroy(() => clearInterval(t));
+  }
+
+  protected setMode(m: Mode): void {
+    this.nowMin.set(Date.now());
+    this.mode.set(m);
+  }
 
   protected setQuick(m: number): void {
     this.minutes.set(m);
     this.seconds.set(0);
   }
 
-  protected stepMin(d: number): void {
-    this.minutes.set(Math.min(MAX_MIN, Math.max(0, this.minutes() + d)));
-  }
-
-  protected stepSec(d: number): void {
-    let s = this.seconds() + d;
-    let m = this.minutes();
-    if (s >= 60) {
-      s -= 60;
-      m += 1;
-    } else if (s < 0) {
-      if (m > 0) {
-        s += 60;
-        m -= 1;
-      } else s = 0;
-    }
-    this.minutes.set(Math.min(MAX_MIN, m));
-    this.seconds.set(s);
-  }
-
-  /** Scrolls the mouse over the clock to adjust the minutes. */
-  protected wheel(ev: WheelEvent): void {
-    ev.preventDefault();
-    this.stepMin(ev.deltaY < 0 ? 1 : -1);
-  }
-
   protected setMin(v: unknown): void {
-    this.minutes.set(Math.min(MAX_MIN, Math.max(0, Math.floor(+(v as number) || 0))));
+    this.minutes.set(clampInt(v, MAX_MIN));
   }
 
   protected setSec(v: unknown): void {
-    this.seconds.set(Math.min(59, Math.max(0, Math.floor(+(v as number) || 0))));
+    this.seconds.set(clampInt(v, 59));
+  }
+
+  protected setAtHour(v: unknown): void {
+    this.atHour.set(clampInt(v, 23));
+  }
+
+  protected setAtMin(v: unknown): void {
+    this.atMin.set(clampInt(v, 59));
+  }
+
+  /** Mouse wheel over a number field: one step up or down (hours and minutes of the day wrap around). */
+  protected wheel(ev: WheelEvent, field: 'min' | 'sec' | 'hour' | 'atMin'): void {
+    ev.preventDefault();
+    const d = ev.deltaY < 0 ? 1 : -1;
+    if (field === 'min') this.setMin(this.minutes() + d);
+    else if (field === 'sec') this.setSec(this.seconds() + d * 5);
+    else if (field === 'hour') this.atHour.set((this.atHour() + d + 24) % 24);
+    else this.atMin.set((this.atMin() + d * 5 + 60) % 60);
+  }
+
+  protected canStart(): boolean {
+    return this.mode() === 'at' || this.total() >= 1;
   }
 
   protected start(): void {
-    this.tools.addAlarm(this.total() * 1000, this.label());
+    if (!this.canStart()) return;
+    if (this.mode() === 'at') this.tools.addAlarmAt(this.atHour() * 60 + this.atMin(), this.label(), 'clock');
+    else this.tools.addAlarm(this.total() * 1000, this.label());
     this.label.set('');
   }
 
-  /** Stores the current time and name as a saved alarm. */
   protected saveCurrent(): void {
-    if (this.total() < 1) return;
-    this.tools.savePreset({ label: this.label(), secs: this.total(), icon: 'timer' });
+    if (!this.canStart()) return;
+    if (this.mode() === 'at') this.tools.savePreset({ label: this.label(), secs: 60, icon: 'clock', at: this.atHour() * 60 + this.atMin() });
+    else this.tools.savePreset({ label: this.label(), secs: this.total(), icon: 'timer' });
   }
+
+  /* ---- active alarms ---- */
 
   protected left(a: Alarm): number {
     return this.tools.leftOf(a);
@@ -116,31 +135,59 @@ export class AlarmsComponent {
     return a.state === 'ringing' ? 100 : a.total ? 100 - (this.left(a) / a.total) * 100 : 0;
   }
 
+  protected alarmIcon(a: Alarm): string {
+    return a.icon || (a.at ? 'clock' : 'hourglass');
+  }
+
+  /** Big number on the right: the time of day for "At" alarms, the time left for the others. */
+  protected alarmTime(a: Alarm): string {
+    if (a.at && a.endsAt !== null) return hhmm(a.endsAt);
+    return clock(this.left(a));
+  }
+
+  /** Line under the name: "Timer · 15 min" or "Today · Set time". */
+  protected alarmSub(a: Alarm): string {
+    if (a.state === 'ringing') return this.tools.ringDetail(a);
+    if (a.at && a.endsAt !== null) {
+      const day = new Date(a.endsAt).toDateString() === new Date(this.tools.now()).toDateString() ? 'tools.today' : 'tools.tomorrow';
+      return `${this.i18n.t(day)} · ${this.i18n.t('tools.setTime')}`;
+    }
+    return `${this.i18n.t('tools.timerKind')} · ${shortDur(Math.round(a.total / 1000))}`;
+  }
+
   /* ---- saved alarms ---- */
 
-  protected newPreset(): void {
-    this.draft.set({ label: '', min: 5, icon: 'timer' });
-    this.editing.set('new');
+  protected presetTime(p: AlarmPreset): string {
+    return p.at !== undefined ? this.i18n.t('tools.atTime', { t: hhmm(p.at, true) }) : shortDur(p.secs);
   }
 
   protected editPreset(p: AlarmPreset): void {
-    this.draft.set({ label: this.tools.presetLabel(p), min: editorMin(p.secs), icon: p.icon });
+    this.draft.set({ label: this.tools.presetLabel(p), min: editorMin(p.secs), icon: p.icon, at: p.at ?? null });
     this.editing.set(p.id);
   }
 
-  protected patchDraft(patch: Partial<{ label: string; min: number; icon: string }>): void {
+  protected patchDraft(patch: Partial<Draft>): void {
     this.draft.update((d) => ({ ...d, ...patch }));
+  }
+
+  protected draftAtHour(v: unknown): void {
+    const at = this.draft().at ?? 0;
+    this.patchDraft({ at: clampInt(v, 23) * 60 + (at % 60) });
+  }
+
+  protected draftAtMin(v: unknown): void {
+    const at = this.draft().at ?? 0;
+    this.patchDraft({ at: Math.floor(at / 60) * 60 + clampInt(v, 59) });
   }
 
   protected savePreset(): void {
     const d = this.draft();
-    const id = this.editing();
-    const old = this.tools.presets().find((p) => p.id === id);
+    const old = this.tools.presets().find((p) => p.id === this.editing());
     // Removed while the editor was open: nothing to save.
-    if (id !== 'new' && !old) return this.editing.set(null);
+    if (!old) return this.editing.set(null);
     // Minutes left as they were: keeps the saved time, seconds included (e.g. 1 min 30 s).
-    const secs = old && d.min === editorMin(old.secs) ? old.secs : Math.max(1, d.min) * 60;
-    this.tools.savePreset({ id: old?.id, label: d.label, secs, icon: d.icon });
+    const secs = d.min === editorMin(old.secs) ? old.secs : Math.max(1, d.min) * 60;
+    this.tools.savePreset({ id: old.id, label: d.label, secs, icon: d.icon, at: d.at ?? undefined });
     this.editing.set(null);
   }
 }

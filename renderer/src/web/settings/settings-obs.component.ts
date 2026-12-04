@@ -1,4 +1,3 @@
-// Settings › Streaming (OBS)
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { bridge, type ObsStatus } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
@@ -54,7 +53,7 @@ export class SettingsObsComponent {
   }
 
   protected async obsCopy(only = ''): Promise<void> {
-    await bridge.clipboard.write(this.obsUrl(false, only));
+    if (!(await bridge.clipboard.write(this.obsUrl(false, only)).catch(() => false))) return;
     this.obsCopied.set(true);
     setTimeout(() => this.obsCopied.set(false), 2000);
   }

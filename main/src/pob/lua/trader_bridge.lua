@@ -1116,7 +1116,7 @@ function M.generate_query(params)
 				query = anon_query,
 				sort = anon_sort,
 			},
-			full_trade_url = encode_trade_url(league, full_query),
+			full_trade_url = encode_trade_url(league, { query = full_query, sort = { ["statgroup.0"] = "desc" } }),
 			mod_weights = preview_weights,
 		}
 	end)
@@ -1360,13 +1360,18 @@ local function build_item_card(parsed_item, api_item)
 end
 
 local function build_exact_search_url(entry, parsed_item, last_query, league)
-	local q_obj = nil
+	-- The site's ?q= wants the whole search body ({ query = ..., sort = ... }), like PoB's own "Search" button.
+	local body = nil
 	if type(last_query) == "table" then
-		q_obj = copyTable(last_query.query or last_query, true)
+		body = copyTable(last_query, true)
+		if type(body.query) ~= "table" then
+			body = { query = body }
+		end
 	end
-	if type(q_obj) ~= "table" then
-		q_obj = { status = { option = "any" }, stats = { { type = "and", filters = {} } }, filters = {} }
+	if type(body) ~= "table" then
+		body = { query = { status = { option = "any" }, stats = { { type = "and", filters = {} } }, filters = {} } }
 	end
+	local q_obj = body.query
 
 	local used_weight = false
 	if type(q_obj.stats) == "table" and q_obj.stats[1] and q_obj.stats[1].type == "weight" and entry.weight and entry.weight > 0 then
@@ -1409,7 +1414,7 @@ local function build_exact_search_url(entry, parsed_item, last_query, league)
 		end
 	end
 
-	return encode_trade_url(league, q_obj) or ""
+	return encode_trade_url(league, body) or ""
 end
 
 local function convert_price_to_divines(currency, amount, rates)
@@ -1431,8 +1436,9 @@ function M.evaluate_results(params)
 		local it = build.itemsTab
 		local listings = type(params.listings) == "table" and params.listings or {}
 		local stat_weights = resolve_stat_weights(params.stat_weights)
-		local augment_behaviour = tostring(params.augment_behaviour or "Copy Current")
-		local anoint_behaviour = tostring(params.anoint_behaviour or "Copy Current")
+		-- Default: the listing as sold (same as the in-game card); "Copy Current" is PoB2's trade-search default.
+		local augment_behaviour = tostring(params.augment_behaviour or "Keep")
+		local anoint_behaviour = tostring(params.anoint_behaviour or "Keep")
 		local league = tostring(params.league or "Standard")
 		local rates = type(params.currency_rates) == "table" and params.currency_rates or nil
 
@@ -1650,6 +1656,36 @@ function M.parse_url(params)
 	}
 end
 
+-- Full PoB stat comparison (the same lines PoB shows in its item tooltip) for one item in one slot.
+-- Read-only: GetMiscCalculator works on a copy, the build itself is not changed.
+function M.compare_lines(params)
+	local raw = tostring(params.item_raw or "")
+	local slot_name = tostring(params.slot_name or "")
+	local node_id = slot_name:match("^Jewel (%d+)$")
+	local _, phys_slot = resolve_slot_and_item(node_id and nil or slot_name, node_id)
+	local ok_parse, item = pcall(function() return parse_item_raw(raw) end)
+	if not ok_parse or not item or not item.base then
+		return { lines = {} }
+	end
+	local calc_func, base_output = build.calcsTab:GetMiscCalculator()
+	local new_output = calc_func({ repSlotName = phys_slot, repItem = item })
+	local lines = {}
+	local collector = {
+		AddLine = function(_self, _size, text)
+			local raw_txt = tostring(text or "")
+			local clean = strip_pob_colors(raw_txt):gsub("^%s+", ""):gsub("%s+$", "")
+			if clean ~= "" then
+				t_insert(lines, { text = clean, tone = parse_trade_color_tone(raw_txt) })
+			end
+		end,
+		AddSeparator = function() end,
+	}
+	pcall(function()
+		build:AddStatComparesToTooltip(collector, base_output, new_output, "")
+	end)
+	return { lines = lines }
+end
+
 function M.handle_json(json_text)
 	local req = dkjson.decode(json_text)
 	local ok, result = xpcall(function()
@@ -1661,6 +1697,7 @@ function M.handle_json(json_text)
 		if method == "generate_query" then return M.generate_query(params) end
 		if method == "evaluate_results" then return M.evaluate_results(params) end
 		if method == "parse_url" then return M.parse_url(params) end
+		if method == "compare_lines" then return M.compare_lines(params) end
 		error({ code = "UNKNOWN_TRADER_METHOD", message = "Unknown trader method: " .. tostring(method) })
 	end, function(err)
 		if type(err) == "table" and err.code then

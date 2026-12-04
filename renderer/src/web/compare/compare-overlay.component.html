@@ -38,7 +38,7 @@
 
       @case ('ready') {
         @if (st.data) {
-          <app-compare-result [data]="st.data" [(selected)]="selectedSlot" />
+          <app-compare-result [data]="st.data" [(selected)]="selectedSlot" [(expanded)]="expanded" />
         }
       }
     }

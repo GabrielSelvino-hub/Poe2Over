@@ -32,6 +32,8 @@ export class CompareOverlayComponent implements AfterViewInit, OnDestroy {
 
   protected readonly state = signal<CompareOverlayState | null>(null);
   protected readonly selectedSlot = signal('');
+  /** Full comparison open; kept from one item to the next. */
+  protected readonly expanded = signal(false);
 
   private readonly errorCode = computed(() => {
     const code = String(this.state()?.code || '');

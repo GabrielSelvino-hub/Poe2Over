@@ -10,12 +10,13 @@ import { ItemSettingsComponent } from '../item-check/item-settings.component';
 import { CampaignSettingsComponent } from '../leveling/campaign-settings.component';
 import { MapsSettingsComponent } from '../map-check/maps-settings.component';
 import { RegexSettingsComponent } from '../stash-search/regex-settings.component';
-import { SECTIONS, SUPPORT_SECTION, SettingsState } from './settings.state';
+import { SECTIONS, SUPPORT_SECTION, type Section, SettingsState } from './settings.state';
 import { SettingsAppearanceComponent } from './settings-appearance.component';
 import { SettingsGameComponent } from './settings-game.component';
 import { SettingsHotkeysComponent } from './settings-hotkeys.component';
 import { SettingsOverlaysComponent } from './settings-overlays.component';
 import { SettingsPriceComponent } from './settings-price.component';
+import { SettingsPobComponent } from './settings-pob.component';
 import { SettingsObsComponent } from './settings-obs.component';
 import { SettingsBehaviorComponent } from './settings-behavior.component';
 import { SettingsVersionComponent } from './settings-version.component';
@@ -36,6 +37,7 @@ import { SettingsSupportComponent } from './settings-support.component';
     SettingsHotkeysComponent,
     SettingsOverlaysComponent,
     SettingsPriceComponent,
+    SettingsPobComponent,
     SettingsObsComponent,
     SettingsBehaviorComponent,
     SettingsVersionComponent,
@@ -54,9 +56,10 @@ export class SettingsComponent {
   private router = inject(Router);
 
   constructor() {
-    // The red (!) button at the top opens the hotkeys directly, even with Settings already open.
+    // Links like the red (!) button (?s=hotkeys) or the PoB2 tab (?s=pob) open their section, even with Settings already open.
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
-      if (/[?&]s=hotkeys/.test(location.hash)) this.state.section.set('hotkeys');
+      const s = /[?&]s=([a-z]+)/.exec(location.hash)?.[1];
+      if (s && SECTIONS.some((x) => x.id === s)) this.state.section.set(s as Section);
     });
   }
 }

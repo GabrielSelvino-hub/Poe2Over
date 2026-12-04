@@ -1,38 +1,68 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, model, signal } from '@angular/core';
 import type { CompareMetricRow, ComparePresentation, CompareSlotEntry, PobEvaluateData } from '../background/bridge';
 import { I18n, TPipe } from '../i18n/i18n';
-import { itemTitle, rowDelta, rowLabel, rowRange, slotLabel, warningText } from './compare-text';
+import { IconComponent } from '../ui/icon.component';
+import { itemTitle, rowDelta, rowLabel, rowValues, slotLabel, stripBase, warningText } from './compare-text';
+import { type RowGroup, type Tone, compactRows, headlineRow, isChanged, isResLow, pobLines, rowGroup, rowTone, summaryText } from './compare-view';
 
 type CompareWarning = NonNullable<ComparePresentation['warnings']>[number];
 
+interface RowView {
+  key: string;
+  label: string;
+  cur: string;
+  cand: string;
+  delta: string;
+  tone: Tone;
+}
+
+interface ResView {
+  key: string;
+  label: string;
+  value: string;
+  delta: string;
+  tone: Tone;
+  low: boolean;
+}
+
+/** ExileLens's public verdicts and their colours. */
 const VERDICT_TONE: Record<string, 'good' | 'mid' | 'bad'> = {
-  STRONG_UPGRADE: 'good',
-  CLEAR_UPGRADE: 'good',
-  OFFENSE_UPGRADE: 'good',
-  DEFENSE_UPGRADE: 'good',
-  TRADEOFF: 'mid',
+  MEANINGFUL_UPGRADE: 'good',
+  MINOR_UPGRADE: 'good',
   SIDEGRADE: 'mid',
-  NO_CHANGE: 'mid',
-  UNRESOLVED: 'mid',
+  UNCERTAIN: 'mid',
   NOT_EVALUATED: 'mid',
-  DOWNGRADE: 'bad',
-  STRONG_DOWNGRADE: 'bad',
+  MINOR_DOWNGRADE: 'bad',
+  MEANINGFUL_DOWNGRADE: 'bad',
+  NOT_VIABLE: 'bad',
 };
 
-/** Result of one item comparison: item name, slot choice, verdict and the changes. Shared by the game card and the Tools tab. */
+const GROUP_ORDER: RowGroup[] = ['offense', 'defense', 'utility'];
+
+/**
+ * Result of one item comparison, shared by the game card ('overlay': short, with "see full comparison")
+ * and the Tools tab ('panel': full table and PoB's own lines).
+ */
 @Component({
   selector: 'app-compare-result',
-  imports: [TPipe],
+  imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './compare-result.component.html',
   styleUrl: './compare-result.component.scss',
+  host: { '[class.panel]': 'isPanel()' },
 })
 export class CompareResultComponent {
   private i18n = inject(I18n);
 
   readonly data = input.required<PobEvaluateData>();
+  readonly mode = input<'overlay' | 'panel'>('overlay');
   /** PoB slot shown; empty = the recommended one. */
   readonly selected = model('');
+  /** Overlay only: full comparison open. */
+  readonly expanded = model(false);
+  protected readonly pobOpen = signal(false);
+
+  protected readonly isPanel = computed(() => this.mode() === 'panel');
 
   protected readonly slots = computed<CompareSlotEntry[]>(() => this.data().slots ?? []);
 
@@ -63,36 +93,95 @@ export class CompareResultComponent {
     return tr !== key ? tr : p.verdict_label || p.verdict;
   });
 
+  /** ExileLens's 0-100 score (50 = same as the equipped item). */
+  protected readonly scoreText = computed(() => {
+    const s = this.pres()?.score;
+    return typeof s === 'number' && Number.isFinite(s) ? this.i18n.t('compare.score', { n: Math.round(s) }) : '';
+  });
+
   protected readonly replacingText = computed(() => {
     const p = this.pres();
     if (!p) return '';
-    return p.compared_against?.name || p.baseline_line || this.i18n.t('compare.emptySlot');
+    const name = p.compared_against?.name || p.baseline_line || '';
+    if (!name) return this.i18n.t('compare.emptySlot');
+    // Rares come as "Name, Base": the name alone is enough here.
+    return stripBase(name, p.compared_against?.base_type || '');
   });
+
+  /** Big number in the verdict; null when nothing really changed. */
+  protected readonly headlineView = computed(() => {
+    const p = this.pres();
+    const row = p ? headlineRow(p) : null;
+    if (!row || !isChanged(row)) return null;
+    return { label: rowLabel(this.i18n, row), delta: rowDelta(row, this.i18n.locale()), tone: rowTone(row) };
+  });
+
+  private readonly rows = computed<CompareMetricRow[]>(() => this.pres()?.rows ?? []);
+
+  /** Overlay, closed: what matters for this kind of item. */
+  protected readonly shortRows = computed<RowView[]>(() =>
+    compactRows(this.rows(), this.activeSlot()?.pob_slot ?? '').map((r) => this.view(r)),
+  );
+
+  /** Every row, ordered damage → defence → utility. */
+  protected readonly allRows = computed<RowView[]>(() => this.sorted(this.rows()).map((r) => this.view(r)));
+
+  /** Overlay, open: rows by group (resistances go to their own tiles). */
+  protected readonly groups = computed(() =>
+    GROUP_ORDER.map((g) => ({
+      id: g,
+      rows: this.rows()
+        .filter((r) => rowGroup(r.key) === g && !r.key.endsWith('_res'))
+        .map((r) => this.view(r)),
+    })).filter((g) => g.rows.length),
+  );
+
+  protected readonly resists = computed<ResView[]>(() => {
+    const locale = this.i18n.locale();
+    return (this.pres()?.resists ?? []).map((r) => {
+      const diff = Math.round(r.cand) - Math.round(r.cur);
+      let tone: Tone = 'neu';
+      if (diff > 0) tone = 'pos';
+      else if (diff < 0) tone = 'neg';
+      return {
+        key: r.key,
+        label: this.i18n.t('compare.resShort.' + r.key),
+        value: `${Math.round(r.cand).toLocaleString(locale)}%`,
+        delta: diff ? `${diff > 0 ? '+' : '−'}${Math.abs(diff)}` : '',
+        tone,
+        low: isResLow(r.key, r.cand, r.cap ?? undefined),
+      };
+    });
+  });
+
+  protected readonly warnings = computed(() =>
+    (this.pres()?.warnings ?? []).map((w) => ({ crit: w.severity === 'critical', text: this.warn(w) })),
+  );
+
+  protected readonly summary = computed(() => summaryText(this.i18n, this.rows()));
+
+  protected readonly lines = computed(() => pobLines(this.pres()?.pob_lines, this.i18n.locale()));
+
+  /** Overlay: is there anything beyond the short view? */
+  protected readonly hasMore = computed(
+    () => this.allRows().length > this.shortRows().length || this.lines().length > 0 || this.resists().length > 0,
+  );
 
   protected slotName(label: string): string {
     return slotLabel(this.i18n, label);
   }
 
-  protected label(row: CompareMetricRow): string {
-    return rowLabel(this.i18n, row);
-  }
-
-  protected delta(row: CompareMetricRow): string {
-    return rowDelta(row, this.i18n.locale());
-  }
-
-  protected range(row: CompareMetricRow): string {
-    return rowRange(row, this.i18n.locale());
-  }
-
-  protected warn(w: CompareWarning): string {
+  private warn(w: CompareWarning): string {
     return warningText(this.i18n, w);
   }
 
-  protected rowTone(row: CompareMetricRow): 'pos' | 'neg' | 'neu' {
-    if (row.cap_state === 'CAP_LOST' || row.cap_state === 'BELOW_CAP_WORSENED') return 'neg';
-    if (row.direction === 'positive') return 'pos';
-    if (row.direction === 'negative') return 'neg';
-    return 'neu';
+  private sorted(rows: CompareMetricRow[]): CompareMetricRow[] {
+    return GROUP_ORDER.flatMap((g) => rows.filter((r) => rowGroup(r.key) === g));
+  }
+
+  private view(row: CompareMetricRow): RowView {
+    const locale = this.i18n.locale();
+    const v = rowValues(row, locale);
+    return { key: row.key, label: rowLabel(this.i18n, row), cur: v.cur, cand: v.cand, delta: rowDelta(row, locale), tone: rowTone(row) };
   }
 }

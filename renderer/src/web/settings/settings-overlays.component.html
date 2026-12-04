@@ -71,7 +71,7 @@
     <span class="d">{{ 'set.ov.compare.d' | t }}</span>
   </div>
   <div class="set-ctrl">
-    <button class="link-btn" (click)="$event.preventDefault(); openPobTab()">{{ 'set.more' | t }}</button>
+    <button class="link-btn" (click)="$event.preventDefault(); state.go('pob')">{{ 'set.more' | t }}</button>
     <input type="checkbox" class="toggle" [checked]="state.c().pob.enabled" (change)="state.patchBool('pob', 'enabled', $event)" />
   </div>
 </label>

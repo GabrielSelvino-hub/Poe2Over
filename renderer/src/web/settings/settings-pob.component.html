@@ -1,0 +1,64 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.pob' | t }}</h2>
+  <p>{{ 'set.pob.sub' | t }}</p>
+</header>
+
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.ov.compare' | t }}</span>
+    <span class="d">{{ 'set.ov.compare.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <input type="checkbox" class="toggle" [checked]="state.c().pob.enabled" (change)="state.patchBool('pob', 'enabled', $event)" />
+  </div>
+</label>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'pob.key.title' | t }}</span>
+    <span class="d">{{ 'set.pob.key.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><app-hotkey-field name="pobCompare" /></div>
+</div>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.ov.comparePos' | t }}</span>
+    <span class="d">{{ 'pob.pos.sub' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <app-select [options]="posOptions()" [value]="state.c().pob.overlayPosition" (valueChange)="setPosition($any($event))" [sort]="false" />
+  </div>
+</div>
+
+<h3 class="set-group gap">{{ 'pob.install.name' | t }}</h3>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.pob.folder' | t }}</span>
+    <span class="d" [class.ok]="installState() === 'ok'" [class.warn]="installState() !== 'ok'">{{ installText() }}</span>
+    @if (pob.pobConfig().pobPath) {
+      <span class="d"><code [title]="pob.pobConfig().pobPath">{{ pob.pobConfig().pobPath }}</code></span>
+    }
+  </div>
+  <div class="set-ctrl">
+    <button class="btn small" [disabled]="pob.busy()" (click)="pob.discover(true)"><app-icon name="search" [size]="16" /> {{ 'pob.install.detect' | t }}</button>
+    <button class="btn small" [disabled]="pob.busy()" (click)="pob.pickPobFolder()"><app-icon name="folder" [size]="16" /> {{ 'pob.install.pick' | t }}</button>
+  </div>
+</div>
+
+@if (candidateOptions().length > 1) {
+  <div class="set-row">
+    <div class="set-label">
+      <span class="t">{{ 'pob.install.choose' | t }}</span>
+    </div>
+    <div class="set-ctrl">
+      <app-select [options]="candidateOptions()" [value]="pob.pobConfig().pobPath" (valueChange)="pob.setPobPath($any($event))" />
+    </div>
+  </div>
+}
+
+<p class="set-note foot">
+  {{ 'set.pob.foot' | t }}
+  <button class="link-btn" (click)="openTool()">{{ 'set.pob.open' | t }}</button>
+</p>

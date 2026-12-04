@@ -1,10 +1,13 @@
 @if (pres(); as p) {
-  <header class="ihead">
-    <div class="iname" [class]="rarityClass()">{{ title().name }}</div>
-    @if (title().base) {
-      <div class="ibase">{{ title().base }}</div>
-    }
-  </header>
+  @if (!isPanel()) {
+    <header class="ihead">
+      <div class="iname" [class]="rarityClass()">{{ title().name }}</div>
+      @if (title().base) {
+        <div class="ibase">{{ title().base }}</div>
+      }
+      <div class="irepl">{{ 'compare.replacing' | t: { item: replacingText() } }}</div>
+    </header>
+  }
 
   @if (slots().length > 1) {
     <div class="slots">
@@ -20,30 +23,162 @@
   }
 
   <section class="verdict" [class]="'tone-' + verdictTone()">
-    <div class="v-title">{{ verdictTitle() }}</div>
-    <div class="v-sub">
-      {{ 'compare.instead' | t }}
-      <b>{{ replacingText() }}</b>
+    <div class="v-main">
+      <div class="v-title">
+        {{ verdictTitle() }}
+        @if (scoreText()) {
+          <span class="v-score">{{ scoreText() }}</span>
+        }
+      </div>
+      @if (isPanel()) {
+        <div class="v-item">
+          <span [class]="rarityClass()">{{ title().name }}</span>
+          @if (title().base) {
+            <span class="v-base"> · {{ title().base }}</span>
+          }
+        </div>
+        <div class="v-sub">{{ 'compare.replacing' | t: { item: replacingText() } }}</div>
+      } @else {
+        <div class="v-sub">{{ headlineView()?.label ?? ('compare.sameAsEquipped' | t) }}</div>
+      }
     </div>
+    @if (headlineView(); as h) {
+      <div class="v-num" [class]="'n-' + h.tone">
+        <b>{{ h.delta }}</b>
+        @if (isPanel()) {
+          <small>{{ h.label }}</small>
+        }
+      </div>
+    }
   </section>
 
-  @if (p.rows.length) {
-    <div class="rows">
-      @for (row of p.rows; track row.key) {
-        <div class="row" [class]="'t-' + rowTone(row)">
-          <span class="r-label">{{ label(row) }}</span>
-          <span class="r-range">{{ range(row) }}</span>
-          <span class="r-delta">{{ delta(row) }}</span>
-        </div>
+  @if (warnings().length) {
+    <div class="warns">
+      @for (w of warnings(); track $index) {
+        <p class="warn" [class.crit]="w.crit">{{ w.text }}</p>
       }
     </div>
   }
 
-  @if (p.warnings?.length) {
-    <div class="warns">
-      @for (w of p.warnings ?? []; track $index) {
-        <p class="warn" [class.crit]="w.severity === 'critical'">{{ warn(w) }}</p>
+  @if (isPanel()) {
+    <!-- Tools tab: every change in one table. -->
+    @if (allRows().length) {
+      <table class="tbl wide">
+        <thead>
+          <tr>
+            <th>{{ 'compare.col.stat' | t }}</th>
+            <th class="num">{{ 'compare.col.cur' | t }}</th>
+            <th class="num">{{ 'compare.col.new' | t }}</th>
+            <th class="num">{{ 'compare.col.diff' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of allRows(); track r.key) {
+            <tr [class]="'t-' + r.tone">
+              <td>{{ r.label }}</td>
+              <td class="num dim">{{ r.cur }}</td>
+              <td class="num">{{ r.cand }}</td>
+              <td class="num delta">{{ r.delta }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+    @if (summary()) {
+      <p class="summary">{{ summary() }}</p>
+    }
+    @if (lines().length) {
+      <button class="more" [class.open]="pobOpen()" (click)="pobOpen.set(!pobOpen())" [attr.aria-expanded]="pobOpen()">
+        <span>{{ (pobOpen() ? 'compare.pobHide' : 'compare.pobShow') | t: { n: lines().length } }}</span>
+        <app-icon name="chevronDown" [size]="13" class="chev" />
+      </button>
+      @if (pobOpen()) {
+        <div class="pob grid">
+          @for (ln of lines(); track $index) {
+            <div class="pl" [class]="'p-' + ln.tone">
+              <span class="pl-l">{{ ln.label }}</span>
+              <span class="pl-v">{{ ln.value }}</span>
+              <span class="pl-p">{{ ln.pct }}</span>
+            </div>
+          }
+        </div>
       }
-    </div>
+    }
+  } @else if (!expanded()) {
+    <!-- Game card, closed: only what matters for this kind of item. -->
+    @if (shortRows().length) {
+      <table class="tbl">
+        <thead>
+          <tr>
+            <th>{{ 'compare.col.stat' | t }}</th>
+            <th class="num">{{ 'compare.col.range' | t }}</th>
+            <th class="num">{{ 'compare.col.diffShort' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of shortRows(); track r.key) {
+            <tr [class]="'t-' + r.tone">
+              <td>{{ r.label }}</td>
+              <td class="num rng">{{ r.cur }} <i>→</i> {{ r.cand }}</td>
+              <td class="num delta">{{ r.delta }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else {
+    <!-- Game card, open: everything, by group. -->
+    @for (g of groups(); track g.id) {
+      <div class="grp">
+        <h4>{{ 'compare.group.' + g.id | t }}</h4>
+        @for (r of g.rows; track r.key) {
+          <div class="gr" [class]="'t-' + r.tone">
+            <span class="gr-l">{{ r.label }}</span>
+            <span class="gr-r">{{ r.cur }} <i>→</i> {{ r.cand }}</span>
+            <span class="gr-d delta">{{ r.delta }}</span>
+          </div>
+        }
+      </div>
+    }
+    @if (resists().length) {
+      <div class="grp">
+        <h4>{{ 'compare.group.res' | t }}</h4>
+        <div class="res">
+          @for (r of resists(); track r.key) {
+            <div class="rt" [class]="'res-' + r.key" [class.low]="r.low">
+              <span>{{ r.label }}</span>
+              <b>{{ r.value }}</b>
+              @if (r.delta) {
+                <small [class]="'t-' + r.tone">{{ r.delta }}</small>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+    @if (summary()) {
+      <p class="summary">{{ summary() }}</p>
+    }
+    @if (lines().length) {
+      <div class="grp">
+        <h4>{{ 'compare.group.pob' | t }}</h4>
+        <div class="pob">
+          @for (ln of lines(); track $index) {
+            <div class="pl" [class]="'p-' + ln.tone">
+              <span class="pl-l">{{ ln.label }}</span>
+              <span class="pl-v">{{ ln.value }}</span>
+              <span class="pl-p">{{ ln.pct }}</span>
+            </div>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  @if (!isPanel() && hasMore()) {
+    <button class="more foot" [class.open]="expanded()" (click)="expanded.set(!expanded())" [attr.aria-expanded]="expanded()">
+      <span>{{ (expanded() ? 'compare.less' : 'compare.more') | t }}</span>
+      <app-icon name="chevronDown" [size]="13" class="chev" />
+    </button>
   }
 }

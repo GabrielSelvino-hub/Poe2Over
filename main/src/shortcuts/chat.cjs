@@ -22,12 +22,29 @@ function cancelClipRestore() {
   clipRestore = null;
 }
 
-/** What the player had copied: text, or else an image (other formats, such as files, cannot be kept). */
+/**
+ * What the player had copied: text, or else whatever else was there (an image...). Electron's clipboard is async here
+ * (readText/read/write return promises); a format it cannot read is simply not kept and never blocks the message.
+ */
 async function saveClipboard() {
   const text = await clipboardWatch.readClipboardText();
-  if (text) return { text, image: null };
-  const image = clipboard.readImage();
-  return { text: '', image: image && !image.isEmpty() ? image : null };
+  if (text) return { text, items: null };
+  try {
+    const items = typeof clipboard.read === 'function' ? await clipboard.read() : null;
+    return { text: '', items: Array.isArray(items) && items.length ? items : null };
+  } catch (err) {
+    dlog('chat: clipboard not saved', { msg: err.message });
+    return { text: '', items: null };
+  }
+}
+
+async function restoreClipboard(saved) {
+  try {
+    if (saved.items) await clipboard.write(saved.items);
+    else await clipboard.writeText(saved.text);
+  } catch (err) {
+    dlog('chat: clipboard not restored', { msg: err.message });
+  }
 }
 
 /** Messages go one after the other: a second key press waits for the first message to be pasted. */
@@ -53,20 +70,20 @@ async function sendOne(command, heldAccelerator) {
   // A second message right after another: the clipboard still holds the first one, so keeps what was saved before it.
   const saved = clipRestore ? clipRestore.saved : await saveClipboard();
   cancelClipRestore();
-  clipboard.writeText(text);
+  // Waits for the text to be in the clipboard before the game's Ctrl+V.
+  await clipboard.writeText(text);
   const ourSeq = clipboardSequence();
   sendChatPaste(heldAccelerator);
   // A whisper starts with the other player's name, which does not go to the log.
   dlog('chat macro', { command: text.startsWith('@') ? 'whisper' : text.split(' ')[0] });
   // Restores what was in the clipboard, unless the player copied something else meanwhile.
-  const timer = setTimeout(() => {
+  const timer = setTimeout(async () => {
     clipRestore = null;
     // Nothing was copied before: the message stays in the clipboard rather than wiping it.
-    if (!saved.text && !saved.image) return;
+    if (!saved.text && !saved.items) return;
     // The player copied something else meanwhile (without the sequence number, compares the text).
-    if (ourSeq !== null ? clipboardSequence() !== ourSeq : clipboard.readText() !== text) return;
-    if (saved.image) clipboard.writeImage(saved.image);
-    else clipboard.writeText(saved.text);
+    const changed = ourSeq !== null ? clipboardSequence() !== ourSeq : (await clipboardWatch.readClipboardText()) !== text;
+    if (!changed) await restoreClipboard(saved);
   }, RESTORE_MS);
   clipRestore = { saved, timer };
 }

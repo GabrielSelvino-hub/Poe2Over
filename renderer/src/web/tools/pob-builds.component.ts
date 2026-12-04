@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import type { PobEvaluateData } from '../background/bridge';
-import { ConfigService } from '../background/config.service';
 import type { PobContext } from '../background/models';
 import { PobService } from '../background/pob.service';
 import { CompareResultComponent } from '../compare/compare-result.component';
+import { isResLow } from '../compare/compare-view';
 import { I18n, TPipe } from '../i18n/i18n';
-import { HotkeyFieldComponent } from '../ui/hotkey-field.component';
+import { pobInstallState, pobInstallText } from '../background/pob-install';
 import { IconComponent } from '../ui/icon.component';
 import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { PobUpgradeComponent } from './pob-upgrade.component';
@@ -27,19 +27,17 @@ interface ResTile {
 }
 
 const RES_KEYS = ['fire', 'cold', 'lightning', 'chaos'] as const;
-/** Elemental resistance cap; below it the tile is flagged. Chaos is only flagged when negative. */
-const ELEMENTAL_CAP = 75;
 
 @Component({
   selector: 'app-pob-builds',
-  imports: [TPipe, IconComponent, FormsModule, SelectComponent, HotkeyFieldComponent, CompareResultComponent, PobUpgradeComponent],
+  imports: [TPipe, IconComponent, FormsModule, SelectComponent, CompareResultComponent, PobUpgradeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pob-builds.component.html',
   styleUrl: './pob-builds.component.scss',
 })
 export class PobBuildsComponent implements OnInit {
   protected pob = inject(PobService);
-  private cfg = inject(ConfigService);
+  private router = inject(Router);
   private i18n = inject(I18n);
   protected readonly importOpen = signal(false);
   protected readonly importName = signal('');
@@ -104,27 +102,8 @@ export class PobBuildsComponent implements OnInit {
     String(this.pob.activeProfile()?.loadoutId || this.pob.presets()?.loadouts?.active || this.loadoutOptions()[0]?.value || ''),
   );
 
-  protected readonly candidateOptions = computed<SelectOption[]>(() =>
-    (this.pob.discovery()?.candidates ?? []).map((c) => ({ value: c.path, label: c.display })),
-  );
-
-  protected readonly comparePosOptions = computed<SelectOption[]>(() => [
-    { value: 'cursor', label: this.i18n.t('set.ov.comparePos.cursor') },
-    { value: 'side', label: this.i18n.t('set.ov.comparePos.side') },
-  ]);
-
-  protected readonly installState = computed<'ok' | 'bad' | 'missing'>(() => {
-    if (!this.pob.pobConfig().pobPath) return 'missing';
-    return this.pob.validation()?.valid === false ? 'bad' : 'ok';
-  });
-
-  protected readonly installText = computed(() => {
-    const state = this.installState();
-    if (state === 'missing') return this.i18n.t('pob.install.missing');
-    if (state === 'bad') return this.i18n.t('pob.install.invalid');
-    const v = this.pob.validation()?.version;
-    return v && v !== 'unknown' ? this.i18n.t('pob.install.ok', { v }) : this.i18n.t('pob.install.okNoVer');
-  });
+  protected readonly installState = computed(() => pobInstallState(this.pob));
+  protected readonly installText = computed(() => pobInstallText(this.pob, this.i18n));
 
   private readonly normalized = computed(
     () => (this.pob.loadedBuild()?.build?.normalized ?? {}) as Record<string, Record<string, unknown>>,
@@ -139,6 +118,8 @@ export class PobBuildsComponent implements OnInit {
       { key: 'ehp', label: this.i18n.t('compare.row.ehp'), value: fmtNum(def['ehp'], locale) },
       { key: 'life', label: this.i18n.t('compare.row.life'), value: fmtNum(def['life'], locale) },
       { key: 'es', label: this.i18n.t('compare.row.energy_shield'), value: fmtNum(def['energy_shield'], locale) },
+      { key: 'evasion', label: this.i18n.t('compare.row.evasion'), value: fmtNum(def['evasion'], locale) },
+      { key: 'maxhit', label: this.i18n.t('compare.row.worst_max_hit'), value: fmtNum(worstMaxHit(def), locale) },
     ];
   });
 
@@ -149,9 +130,9 @@ export class PobBuildsComponent implements OnInit {
       const ok = res[k] !== undefined && res[k] !== null && Number.isFinite(n);
       return {
         key: k,
-        label: this.i18n.t('compare.row.' + k + '_res'),
+        label: this.i18n.t('compare.resShort.' + k),
         value: ok ? `${Math.round(n)}%` : '—',
-        low: ok && (k === 'chaos' ? n < 0 : n < ELEMENTAL_CAP),
+        low: ok && isResLow(k, n),
       };
     });
   });
@@ -175,10 +156,9 @@ export class PobBuildsComponent implements OnInit {
     if (this.pob.activeProfile() && !this.pob.loadedBuild()) void this.pob.loadActiveProfile();
   }
 
-  protected shortPath(p: string | undefined): string {
-    if (!p) return '';
-    const parts = p.split(/[\\/]/);
-    return parts.length > 3 ? '…\\' + parts.slice(-3).join('\\') : p;
+  /** PoB2 folder, hotkey and card position live in Settings › PoB2 comparer. */
+  protected openSettings(): void {
+    void this.router.navigateByUrl('/configuracoes?s=pob');
   }
 
   protected async submitCode(): Promise<void> {
@@ -206,15 +186,21 @@ export class PobBuildsComponent implements OnInit {
     void this.pob.updatePreset({ context });
   }
 
-  protected setOverlayPosition(overlayPosition: 'cursor' | 'side'): void {
-    this.cfg.patch('pob', { overlayPosition });
-  }
-
   /** "Test" on a trade listing: the listing goes to "Test copied item" on the Builds sub-tab. */
   protected testFromTrade(raw: string): void {
     this.testRaw.set(raw);
     this.view.set('builds');
     void this.runTest();
+  }
+
+  /** "Paste item": the copied item text goes straight into the box. */
+  protected async pasteItem(): Promise<void> {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text.trim()) this.testRaw.set(text);
+    } catch {
+      // Clipboard not available: the player can still paste with Ctrl+V.
+    }
   }
 
   protected async runTest(): Promise<void> {
@@ -228,6 +214,14 @@ export class PobBuildsComponent implements OnInit {
       this.testResult.set(null);
     }
   }
+}
+
+const MAX_HIT_KEYS = ['physical_max_hit', 'fire_max_hit', 'cold_max_hit', 'lightning_max_hit', 'chaos_max_hit'];
+
+/** The smallest of the max hits PoB reports, like the comparison's "largest hit taken". */
+function worstMaxHit(def: Record<string, unknown>): number | null {
+  const vals = MAX_HIT_KEYS.map((k) => Number(def[k])).filter((n) => Number.isFinite(n) && n > 0);
+  return vals.length ? Math.min(...vals) : null;
 }
 
 function fmtNum(v: unknown, locale: string): string {

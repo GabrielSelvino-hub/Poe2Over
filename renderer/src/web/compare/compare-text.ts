@@ -20,6 +20,11 @@ const ROW_KEYS = new Set([
   'cold_res',
   'lightning_res',
   'chaos_res',
+  'speed',
+  'crit_chance',
+  'crit_multi',
+  'block',
+  'mana_cost',
 ]);
 
 const SLOT_KEYS: Record<string, string> = {
@@ -51,7 +56,9 @@ export function slotLabel(i18n: I18n, label: string): string {
 }
 
 function compact(n: number, locale: string): string {
-  if (Math.abs(n) < 10_000) return Math.round(n).toLocaleString(locale);
+  const abs = Math.abs(n);
+  if (abs < 100 && !Number.isInteger(n)) return n.toLocaleString(locale, { maximumFractionDigits: abs < 10 ? 2 : 1 });
+  if (abs < 10_000) return Math.round(n).toLocaleString(locale);
   return new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 }).format(n);
 }
 
@@ -61,8 +68,10 @@ function signed(text: string, n: number): string {
   return text;
 }
 
+const POINT_KEYS = new Set(['movement_speed', 'crit_chance', 'crit_multi', 'block']);
+
 function isPoints(row: CompareMetricRow): boolean {
-  return row.key.endsWith('_res') || row.key === 'movement_speed';
+  return row.key.endsWith('_res') || POINT_KEYS.has(row.key);
 }
 
 /** Main value of a row: the percent change, or points for resistances and movement speed. */
@@ -75,11 +84,11 @@ export function rowDelta(row: CompareMetricRow, locale: string): string {
   return signed(`${fixed}%`, pct);
 }
 
-/** "before → after" in the player's number format. */
-export function rowRange(row: CompareMetricRow, locale: string): string {
-  if (row.cur === undefined || row.cand === undefined) return row.range_text || '';
+/** Value before and after the change, in the player's number format. */
+export function rowValues(row: CompareMetricRow, locale: string): { cur: string; cand: string } {
+  if (row.cur === undefined || row.cand === undefined) return { cur: '', cand: '' };
   const unit = isPoints(row) ? '%' : '';
-  return `${compact(row.cur, locale)}${unit} → ${compact(row.cand, locale)}${unit}`;
+  return { cur: compact(row.cur, locale) + unit, cand: compact(row.cand, locale) + unit };
 }
 
 export function warningText(i18n: I18n, w: Warning): string {
@@ -93,7 +102,13 @@ export function warningText(i18n: I18n, w: Warning): string {
       cap: round(v.cap),
     });
   }
-  if (w.code === 'RESOURCE_FAILURE') return i18n.t('compare.warn.RESOURCE_FAILURE', { cand: round(v.cand) });
+  if (w.code === 'RESOURCE_FAILURE') return i18n.t('compare.warn.RESOURCE_FAILURE', { cand: round(v.cand), cap: round(v.cap) });
+  if (w.code === 'MAIN_SKILL_INVALID') return i18n.t('compare.warn.MAIN_SKILL_INVALID');
+  if (w.code === 'ATTRIBUTE_REQUIREMENT_LOST' || w.code === 'EQUIP_REQUIREMENT_NOT_MET') {
+    const params = { cand: round(v.cand), cap: round(v.cap) };
+    if (w.metric === 'level') return i18n.t('compare.warn.EQUIP_LEVEL', params);
+    return i18n.t('compare.warn.' + w.code, { ...params, attr: i18n.t('compare.attr.' + w.metric) });
+  }
   return w.text || w.detail || '';
 }
 
@@ -101,7 +116,12 @@ export function warningText(i18n: I18n, w: Warning): string {
 export function itemTitle(p: ComparePresentation): { name: string; base: string } {
   const name = p.item_name || '';
   const base = p.base_type || '';
-  if (base && name.endsWith(', ' + base)) return { name: name.slice(0, -(base.length + 2)), base };
+  if (base && name.endsWith(', ' + base)) return { name: stripBase(name, base), base };
   if (base && name === base) return { name, base: '' };
   return { name, base };
+}
+
+/** "Name, Base" → "Name"; any other name is kept as is. */
+export function stripBase(name: string, base: string): string {
+  return base && name.endsWith(', ' + base) ? name.slice(0, -(base.length + 2)) : name;
 }

@@ -280,7 +280,9 @@ const HANDLERS = {
       buildInfo: loadRes.build?.build || loadRes.build || {},
     };
 
-    return evaluateItem(state.host, buildMeta, params, state.itemCache);
+    const result = evaluateItem(state.host, buildMeta, params, state.itemCache);
+    attachPobLines(state.host, result, String(params?.item_raw || ''));
+    return result;
   },
 
   trader_get_meta: (state, params) => handleTraderGetMeta(state, params),
@@ -295,6 +297,21 @@ const HANDLERS = {
     return { shutting_down: true };
   },
 };
+
+/** Adds PoB's own full stat comparison to each evaluated slot. Optional: a failure here never fails the evaluation. */
+function attachPobLines(host, result, itemRaw) {
+  if (!itemRaw || !Array.isArray(result?.slots)) return;
+  for (const entry of result.slots) {
+    const pres = entry?.presentation;
+    if (!pres || Array.isArray(pres.pob_lines) || pres.verdict === 'NOT_EVALUATED') continue;
+    try {
+      const reply = host.dispatchTrader('compare_lines', { slot_name: entry.pob_slot, item_raw: itemRaw });
+      pres.pob_lines = Array.isArray(reply?.lines) ? reply.lines : [];
+    } catch {
+      pres.pob_lines = [];
+    }
+  }
+}
 
 function toErrorPayload(err) {
   if (err instanceof PobError) return err.toPayload();

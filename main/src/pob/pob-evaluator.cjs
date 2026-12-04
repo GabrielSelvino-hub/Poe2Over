@@ -1,14 +1,12 @@
 'use strict';
 /**
- * Pure Node.js item evaluation, resistance cap analysis, metric normalization,
- * and non-English item detection over bridge.lua outputs.
- * Slightly over 800 lines on purpose: the verdict rules read best together in one place.
+ * Pure Node.js item evaluation over bridge.lua outputs: the rows the card shows, slot ranking, metric normalization
+ * and non-English item detection. The verdict itself lives in pob-verdict.cjs.
  */
 const { PobError } = require('./lua-host.cjs');
+const { PUBLIC_VERDICT_ORDER, judgeSlot } = require('./pob-verdict.cjs');
 
 const DIRECTION_EPS = 1e-9;
-const AT_CAP_EPSILON = 0.05;
-const RESIST_ELEMENTS = ['fire', 'cold', 'lightning', 'chaos'];
 const ELEMENT_TO_POB = {
   fire: 'Fire',
   cold: 'Cold',
@@ -232,79 +230,6 @@ function normalizeMetrics(raw) {
   };
 }
 
-function effectiveCap(raw, element) {
-  const prefix = ELEMENT_TO_POB[element];
-  const explicit = num(raw, `${prefix}ResistMax`);
-  if (explicit !== null && explicit > 0) return explicit;
-  const resist = num(raw, `${prefix}Resist`);
-  const missing = num(raw, `${prefix}Missing`) ?? num(raw, `Missing${prefix}Resist`) ?? 0;
-  if (resist === null) return null;
-  return resist + missing;
-}
-
-function analyzeResistance(rawCur, rawCand, element) {
-  const prefix = ELEMENT_TO_POB[element];
-  const cur = num(rawCur, `${prefix}Resist`);
-  const cand = num(rawCand, `${prefix}Resist`);
-  const capCur = effectiveCap(rawCur, element);
-  const capCand = effectiveCap(rawCand, element);
-  if (cur === null || cand === null || capCur === null || capCand === null) {
-    return { state: 'UNKNOWN', label: '', capCur, capCand };
-  }
-  const overCur = num(rawCur, `${prefix}ResistOverCap`) ?? 0;
-  const overCand = num(rawCand, `${prefix}ResistOverCap`) ?? 0;
-  const uncappedCur = num(rawCur, `${prefix}ResistTotal`) ?? cur + overCur;
-  const uncappedCand = num(rawCand, `${prefix}ResistTotal`) ?? cand + overCand;
-
-  const wasCapped = cur >= capCur - AT_CAP_EPSILON;
-  const nowCapped = cand >= capCand - AT_CAP_EPSILON;
-
-  let state = 'BELOW_CAP_UNCHANGED';
-  let label = '';
-  if (wasCapped && !nowCapped) {
-    state = 'CAP_LOST';
-    label = `Cap lost (${Math.round(cand)}% / ${Math.round(capCand)}%)`;
-  } else if (!wasCapped && nowCapped) {
-    state = 'CAP_REACHED';
-    label = `Cap reached (${Math.round(capCand)}%)`;
-  } else if (wasCapped && nowCapped) {
-    state = uncappedCand < uncappedCur - AT_CAP_EPSILON ? 'OVER_CAP_REDUCED_BUT_STILL_CAPPED' : 'CAPPED_STAYS_CAPPED';
-    label = `${Math.round(cand)}% (${overCand > 0 ? `+${Math.round(overCand)}% over` : 'capped'})`;
-  } else if (cand > cur + AT_CAP_EPSILON) {
-    state = 'BELOW_CAP_IMPROVED';
-    label = `${Math.round(cur)}% → ${Math.round(cand)}%`;
-  } else if (cand < cur - AT_CAP_EPSILON) {
-    state = 'BELOW_CAP_WORSENED';
-    label = `Deficit worsened (${Math.round(cand)}% / ${Math.round(capCand)}%)`;
-  }
-  return { state, label, cur, cand, overCur, overCand, capCur, capCand };
-}
-
-function fmtCompact(v) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return '0';
-  const abs = Math.abs(n);
-  if (abs >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`;
-  if (abs >= 10_000) return `${(n / 1_000).toFixed(1)}k`;
-  if (abs >= 100) return Math.round(n).toLocaleString('en-US');
-  if (abs >= 10) return Number(n.toFixed(1)).toString();
-  return Number(n.toFixed(2)).toString();
-}
-
-function fmtSigned(v, suffix = '') {
-  const n = Number(v);
-  if (!Number.isFinite(n) || Math.abs(n) < DIRECTION_EPS) return `0${suffix}`;
-  const sign = n > 0 ? '+' : '-';
-  return `${sign}${fmtCompact(Math.abs(n))}${suffix}`;
-}
-
-function fmtPct(pct) {
-  if (pct === null || pct === undefined || !Number.isFinite(pct)) return '';
-  if (Math.abs(pct) < 0.05) return '0.0%';
-  const sign = pct > 0 ? '+' : '';
-  return `${sign}${pct.toFixed(1)}%`;
-}
-
 function isJewelSocketSlot(pobSlot) {
   return typeof pobSlot === 'string' && pobSlot.startsWith('Jewel ') && /^\d+$/.test(pobSlot.slice(6));
 }
@@ -326,148 +251,34 @@ function worstMaxHit(raw) {
   return vals.length ? Math.min(...vals) : null;
 }
 
-function primaryOffense(raw) {
-  return num(raw, 'CombinedDPS') ?? num(raw, 'TotalDPS');
-}
-
-function makeDeltaRow({ key, label, cur, cand, isPercentPoint = false, importance = 'medium', capState = null, capLabel = '' }) {
+/** One before → after row; `direction` says whether the change is good (lowerIsBetter flips it). */
+function makeDeltaRow({ key, label, cur, cand, isPercentPoint = false, capState = null, lowerIsBetter = false }) {
   if (cur === null || cand === null) return null;
   const absDelta = cand - cur;
-  const relPct = !isPercentPoint && Math.abs(cur) > DIRECTION_EPS ? (absDelta / cur) * 100 : null;
   let direction = 'neutral';
-  if (Math.abs(absDelta) >= DIRECTION_EPS) direction = absDelta > 0 ? 'positive' : 'negative';
-
-  let deltaText;
-  if (isPercentPoint) {
-    deltaText = fmtSigned(absDelta, '%');
-  } else if (relPct !== null && Math.abs(absDelta) >= DIRECTION_EPS) {
-    deltaText = `${fmtPct(relPct)} (${fmtSigned(absDelta)})`;
-  } else {
-    deltaText = fmtSigned(absDelta);
-  }
-
+  if (Math.abs(absDelta) >= DIRECTION_EPS) direction = absDelta > 0 !== lowerIsBetter ? 'positive' : 'negative';
   return {
     key,
     label,
     absolute_delta: absDelta,
-    percent_delta: relPct,
-    delta_text: deltaText,
+    percent_delta: !isPercentPoint && Math.abs(cur) > DIRECTION_EPS ? (absDelta / cur) * 100 : null,
     cur,
     cand,
-    range_text: `${fmtCompact(cur)}${isPercentPoint ? '%' : ''} → ${fmtCompact(cand)}${isPercentPoint ? '%' : ''}`,
     direction,
-    importance,
     cap_state: capState,
-    cap_label: capLabel || undefined,
-    warning: capState === 'CAP_LOST' || capState === 'BELOW_CAP_WORSENED',
   };
 }
 
-// Verdict rules: damage and defence apart, resistance cap, best slot.
-const VERDICT_THRESHOLDS = {
-  offense: 1.0,
-  defense: 1.0,
-  sidegrade: 0.25,
-  strongOffense: 8.0,
-  strongDefense: 8.0,
-  majorDefenseLoss: 6.0,
-};
-const VERDICT_ORDER = {
-  STRONG_UPGRADE: 0,
-  CLEAR_UPGRADE: 1,
-  OFFENSE_UPGRADE: 2,
-  DEFENSE_UPGRADE: 3,
-  SIDEGRADE: 4,
-  NO_CHANGE: 5,
-  TRADEOFF: 6,
-  UNRESOLVED: 7,
-  DOWNGRADE: 8,
-  STRONG_DOWNGRADE: 9,
-};
+/** English fallback names of ExileLens's public verdicts (the UI shows its own). */
 const VERDICT_LABELS = {
-  STRONG_UPGRADE: 'Strong upgrade',
-  CLEAR_UPGRADE: 'Clear upgrade',
-  OFFENSE_UPGRADE: 'Offense upgrade',
-  DEFENSE_UPGRADE: 'Defense upgrade',
+  MEANINGFUL_UPGRADE: 'Meaningful upgrade',
+  MINOR_UPGRADE: 'Minor upgrade',
   SIDEGRADE: 'Sidegrade',
-  NO_CHANGE: 'No change',
-  TRADEOFF: 'Tradeoff',
-  UNRESOLVED: 'Unresolved',
-  DOWNGRADE: 'Downgrade',
-  STRONG_DOWNGRADE: 'Strong downgrade',
+  UNCERTAIN: 'Uncertain',
+  MINOR_DOWNGRADE: 'Minor downgrade',
+  MEANINGFUL_DOWNGRADE: 'Meaningful downgrade',
+  NOT_VIABLE: 'Not viable',
 };
-
-function deltaOf(cur, cand) {
-  if (cur === null || cand === null) return { abs: 0, pct: null };
-  const abs = cand - cur;
-  return { abs, pct: Math.abs(cur) > DIRECTION_EPS ? (abs / cur) * 100 : null };
-}
-
-function materialUp({ abs, pct }, threshold) {
-  if (abs <= 0) return false;
-  return pct === null || pct >= threshold;
-}
-
-function materialDown({ abs, pct }, threshold) {
-  if (abs >= 0) return false;
-  return pct === null || pct <= -threshold;
-}
-
-function pickVerdict({ offense, ehp, life, es, codes }) {
-  const t = VERDICT_THRESHOLDS;
-  const offenseUp = materialUp(offense, t.offense);
-  const offenseDown = materialDown(offense, t.offense);
-  const offenseStrongUp = materialUp(offense, t.strongOffense);
-  const offenseStrongDown = materialDown(offense, t.strongOffense);
-  const defenseUp = (ehp.abs > 0 || life.abs > 0 || es.abs > 0) && (ehp.pct === null || ehp.pct >= t.defense || ehp.abs > 0);
-  const defenseDown = (ehp.abs < 0 || life.abs < 0 || es.abs < 0) && (ehp.pct === null || ehp.pct <= -t.defense || ehp.abs < 0);
-  const defenseStrongUp = materialUp(ehp, t.strongDefense);
-  const defenseStrongDown = materialDown(ehp, t.strongDefense) || (ehp.pct !== null && ehp.pct <= -t.majorDefenseLoss);
-  const capLost = codes.has('RES_CAP_LOST');
-  const deficitWorsened = codes.has('RES_DEFICIT_WORSENED');
-
-  const allSmall = [offense.abs, ehp.abs, life.abs, es.abs].every((v) => Math.abs(v) <= t.sidegrade);
-  if (allSmall && !capLost && !deficitWorsened) {
-    return offense.abs === 0 && ehp.abs === 0 && life.abs === 0 && es.abs === 0 ? 'NO_CHANGE' : 'SIDEGRADE';
-  }
-  if (capLost) {
-    if (offenseUp && !defenseStrongDown) return 'TRADEOFF';
-    if (defenseDown || !offenseUp) return offenseStrongDown ? 'STRONG_DOWNGRADE' : 'DOWNGRADE';
-    return 'TRADEOFF';
-  }
-
-  let verdict = 'UNRESOLVED';
-  if (offenseStrongUp && defenseStrongUp) verdict = 'STRONG_UPGRADE';
-  else if (offenseUp && defenseUp) verdict = 'CLEAR_UPGRADE';
-  else if (offenseUp && !defenseDown) verdict = 'OFFENSE_UPGRADE';
-  else if (defenseUp && !offenseDown) verdict = 'DEFENSE_UPGRADE';
-  else if (offenseStrongDown && defenseStrongDown) verdict = 'STRONG_DOWNGRADE';
-  else if (offenseDown && defenseDown) verdict = 'DOWNGRADE';
-  else if ((offenseUp && defenseDown) || (offenseDown && defenseUp)) verdict = 'TRADEOFF';
-  else if (offenseUp) verdict = 'OFFENSE_UPGRADE';
-  else if (defenseUp) verdict = 'DEFENSE_UPGRADE';
-  else if (offenseDown || defenseDown) verdict = 'DOWNGRADE';
-
-  if (deficitWorsened && ['STRONG_UPGRADE', 'CLEAR_UPGRADE', 'DEFENSE_UPGRADE', 'OFFENSE_UPGRADE'].includes(verdict)) {
-    verdict = 'TRADEOFF';
-  }
-  return verdict;
-}
-
-function classifyVerdict(input) {
-  const verdict = pickVerdict(input);
-  return { verdict, verdictLabel: VERDICT_LABELS[verdict] };
-}
-
-// Lower is better: guardrails first, then the verdict, then the raw gain.
-function guardrailPenalty(warnings) {
-  const codes = new Set(warnings.map((w) => w.code));
-  let penalty = 0;
-  if (codes.has('RES_CAP_LOST')) penalty += 1000;
-  if (codes.has('RESOURCE_FAILURE')) penalty += 500;
-  if (codes.has('RES_DEFICIT_WORSENED')) penalty += 200;
-  return penalty;
-}
 
 function compareRankKeys(a, b) {
   for (let i = 0; i < Math.max(a.length, b.length); i++) {
@@ -478,166 +289,102 @@ function compareRankKeys(a, b) {
   return 0;
 }
 
-function evaluateSlotEntry({ parsedItem, pobSlot, productSlot, displayLabel, baselineRaw, candidateRaw, slotItem, buildInfo, context }) {
+// Rows always listed when PoB reports them, then the ones shown only when they move by a visible amount.
+const CORE_ROWS = [
+  ['life', 'Life', 'Life', false],
+  ['energy_shield', 'Energy Shield', 'EnergyShield', false],
+  ['spirit', 'Unreserved Spirit', 'SpiritUnreserved', false],
+  ['mana', 'Mana', 'Mana', false],
+  ['armour', 'Armour', 'Armour', false],
+  ['evasion', 'Evasion', 'Evasion', false],
+  ['movement_speed', 'Move Speed', 'MovementSpeedMod', true],
+];
+const DETAIL_ROWS = [
+  { key: 'speed', label: 'Speed', field: 'Speed', minPct: 0.5 },
+  { key: 'crit_chance', label: 'Crit Chance', field: 'CritChance', isPct: true, minAbs: 0.1 },
+  // PoB keeps the crit bonus as a multiplier (2.5 = 250%).
+  { key: 'crit_multi', label: 'Crit Bonus', field: 'CritMultiplier', isPct: true, scale: 100, minAbs: 1 },
+  { key: 'block', label: 'Block Chance', field: 'BlockChance', isPct: true, minAbs: 0.5 },
+  { key: 'mana_cost', label: 'Mana Cost', field: 'ManaCost', minPct: 0.5, lowerIsBetter: true },
+];
+
+/** Damage (the field the verdict used), effective HP and max hit. */
+function headlineRows(baselineRaw, candidateRaw, primaryField) {
   const rows = [];
-  const warnings = [];
-  const whyReasons = [];
-  const tradeoffLines = [];
-
-  const curDps = primaryOffense(baselineRaw);
-  const candDps = primaryOffense(candidateRaw);
-  const dpsRow = makeDeltaRow({ key: 'primary_offense', label: 'Damage (DPS)', cur: curDps, cand: candDps, importance: 'critical' });
-  if (dpsRow && (Math.abs(dpsRow.absolute_delta) > DIRECTION_EPS || curDps)) {
-    rows.push(dpsRow);
-  }
-
+  const curDps = num(baselineRaw, primaryField);
+  const dpsRow = makeDeltaRow({ key: 'primary_offense', label: 'Damage (DPS)', cur: curDps, cand: num(candidateRaw, primaryField) });
+  if (dpsRow && (Math.abs(dpsRow.absolute_delta) > DIRECTION_EPS || curDps)) rows.push(dpsRow);
   const curEhp = num(baselineRaw, 'TotalEHP');
-  const candEhp = num(candidateRaw, 'TotalEHP');
-  const ehpRow = makeDeltaRow({ key: 'ehp', label: 'Effective HP', cur: curEhp, cand: candEhp, importance: 'high' });
-  if (ehpRow && (Math.abs(ehpRow.absolute_delta) > DIRECTION_EPS || curEhp)) {
-    rows.push(ehpRow);
-  }
-
-  const maxHitRow = makeDeltaRow({
-    key: 'worst_max_hit',
-    label: 'Max Hit',
-    cur: worstMaxHit(baselineRaw),
-    cand: worstMaxHit(candidateRaw),
-    importance: 'high',
-  });
+  const ehpRow = makeDeltaRow({ key: 'ehp', label: 'Effective HP', cur: curEhp, cand: num(candidateRaw, 'TotalEHP') });
+  if (ehpRow && (Math.abs(ehpRow.absolute_delta) > DIRECTION_EPS || curEhp)) rows.push(ehpRow);
+  const maxHitRow = makeDeltaRow({ key: 'worst_max_hit', label: 'Max Hit', cur: worstMaxHit(baselineRaw), cand: worstMaxHit(candidateRaw) });
   if (maxHitRow && Math.abs(maxHitRow.absolute_delta) >= 1) rows.push(maxHitRow);
+  return { rows, dpsRow, ehpRow };
+}
 
-  const simpleSpecs = [
-    ['life', 'Life', 'Life', false, 'medium'],
-    ['energy_shield', 'Energy Shield', 'EnergyShield', false, 'medium'],
-    ['spirit', 'Unreserved Spirit', 'SpiritUnreserved', false, 'high'],
-    ['mana', 'Mana', 'Mana', false, 'low'],
-    ['armour', 'Armour', 'Armour', false, 'low'],
-    ['evasion', 'Evasion', 'Evasion', false, 'low'],
-    ['movement_speed', 'Move Speed', 'MovementSpeedMod', true, 'medium'],
-  ];
-  for (const [key, label, field, isPct, importance] of simpleSpecs) {
-    const curVal = num(baselineRaw, field);
-    const candVal = num(candidateRaw, field);
-    const r = makeDeltaRow({ key, label, cur: curVal, cand: candVal, isPercentPoint: isPct, importance });
+function statRows(baselineRaw, candidateRaw) {
+  const rows = [];
+  for (const [key, label, field, isPct] of CORE_ROWS) {
+    const r = makeDeltaRow({ key, label, cur: num(baselineRaw, field), cand: num(candidateRaw, field), isPercentPoint: isPct });
     if (r && Math.abs(r.absolute_delta) >= (isPct ? 0.5 : 1)) rows.push(r);
   }
-
-  for (const elem of RESIST_ELEMENTS) {
-    const label = `${ELEMENT_TO_POB[elem]} Res`;
-    const cap = analyzeResistance(baselineRaw, candidateRaw, elem);
+  for (const spec of DETAIL_ROWS) {
+    const scaled = (v) => (v === null ? null : v * (spec.scale ?? 1));
     const r = makeDeltaRow({
-      key: `${elem}_res`,
-      label,
-      cur: cap.cur ?? null,
-      cand: cap.cand ?? null,
-      isPercentPoint: true,
-      importance: elem === 'chaos' ? 'medium' : 'high',
-      capState: cap.state,
-      capLabel: cap.label,
+      key: spec.key,
+      label: spec.label,
+      cur: scaled(num(baselineRaw, spec.field)),
+      cand: scaled(num(candidateRaw, spec.field)),
+      isPercentPoint: !!spec.isPct,
+      lowerIsBetter: !!spec.lowerIsBetter,
     });
-    if (r && (Math.abs(r.absolute_delta) >= 0.5 || cap.state === 'CAP_LOST' || cap.state === 'CAP_REACHED')) {
-      rows.push(r);
-    }
-    if (cap.state === 'CAP_LOST') {
-      warnings.push({
-        severity: 'critical',
-        code: 'RES_CAP_LOST',
-        metric: `${elem}_res`,
-        values: { cur: cap.cur, cand: cap.cand, cap: cap.capCand },
-        text: `${label} drops below cap (${Math.round(cap.cand)}% / ${Math.round(cap.capCand)}%)`,
-      });
-      tradeoffLines.push({ text: `${label} cap lost (${Math.round(cap.cur)}% → ${Math.round(cap.cand)}%)` });
-    } else if (cap.state === 'BELOW_CAP_WORSENED') {
-      warnings.push({
-        severity: 'high',
-        code: 'RES_DEFICIT_WORSENED',
-        metric: `${elem}_res`,
-        values: { cur: cap.cur, cand: cap.cand, cap: cap.capCand },
-        text: `${label} further below cap (${Math.round(cap.cur)}% → ${Math.round(cap.cand)}%)`,
-      });
-      tradeoffLines.push({ text: `${label} drops (${Math.round(cap.cur)}% → ${Math.round(cap.cand)}%)` });
-    } else if (cap.state === 'CAP_REACHED') {
-      whyReasons.push({ explanation: `${label} reaches cap (${Math.round(cap.capCand)}%)`, severity: 'positive', code: 'RES_CAP_REACHED' });
-    } else if (cap.state === 'BELOW_CAP_IMPROVED') {
-      whyReasons.push({ explanation: `${label} improves (${Math.round(cap.cur)}% → ${Math.round(cap.cand)}%)`, severity: 'positive', code: 'RES_DEFICIT_IMPROVED' });
-    }
+    if (!r) continue;
+    const visible = spec.isPct ? Math.abs(r.absolute_delta) >= spec.minAbs : r.percent_delta !== null && Math.abs(r.percent_delta) >= spec.minPct;
+    if (visible) rows.push(r);
   }
+  return rows;
+}
 
-  const candSpirit = num(candidateRaw, 'SpiritUnreserved');
-  const curSpirit = num(baselineRaw, 'SpiritUnreserved');
-  if (candSpirit !== null && candSpirit < 0 && (curSpirit === null || curSpirit >= 0)) {
-    warnings.push({ severity: 'critical', code: 'RESOURCE_FAILURE', metric: 'spirit', values: { cand: candSpirit }, text: `Unreserved Spirit drops negative (${Math.round(candSpirit)})` });
-    tradeoffLines.push({ text: `Negative unreserved Spirit (${Math.round(candSpirit)})` });
+/** Resistance rows that moved or crossed the cap, with the verdict's own cap states. */
+function resistRows(resists) {
+  const rows = [];
+  for (const r of resists) {
+    const row = makeDeltaRow({ key: `${r.key}_res`, label: `${ELEMENT_TO_POB[r.key]} Res`, cur: r.cur, cand: r.cand, isPercentPoint: true, capState: r.state });
+    if (row && (Math.abs(row.absolute_delta) >= 0.5 || r.state === 'CAP_LOST' || r.state === 'CAP_REACHED')) rows.push(row);
   }
+  return rows;
+}
 
-  const dpsPct = dpsRow?.percent_delta ?? 0;
-  const ehpPct = ehpRow?.percent_delta ?? 0;
-
-  if (dpsRow && Math.abs(dpsPct) >= 0.5) {
-    const txt = `DPS ${fmtPct(dpsPct)} (${fmtSigned(dpsRow.absolute_delta)})`;
-    if (dpsPct > 0) whyReasons.push({ explanation: txt, severity: dpsPct >= 5 ? 'high' : 'positive', code: 'DAMAGE_UP' });
-    else tradeoffLines.push({ text: txt });
-  }
-  if (ehpRow && Math.abs(ehpPct) >= 0.5) {
-    const txt = `EHP ${fmtPct(ehpPct)} (${fmtSigned(ehpRow.absolute_delta)})`;
-    if (ehpPct > 0) whyReasons.push({ explanation: txt, severity: ehpPct >= 5 ? 'high' : 'positive', code: 'DEFENSE_UP' });
-    else tradeoffLines.push({ text: txt });
-  }
-
-  const { verdict, verdictLabel } = classifyVerdict({
-    offense: deltaOf(curDps, candDps),
-    ehp: deltaOf(curEhp, candEhp),
-    life: deltaOf(num(baselineRaw, 'Life'), num(candidateRaw, 'Life')),
-    es: deltaOf(num(baselineRaw, 'EnergyShield'), num(candidateRaw, 'EnergyShield')),
-    codes: new Set(warnings.map((w) => w.code).filter(Boolean)),
-  });
-
-  const parts = [];
-  if (dpsRow && Math.abs(dpsPct) >= 0.1) parts.push(`DPS ${fmtPct(dpsPct)}`);
-  if (ehpRow && Math.abs(ehpPct) >= 0.1) parts.push(`EHP ${fmtPct(ehpPct)}`);
-  if (warnings.length) parts.push(warnings[0].text);
-
+function evaluateSlotEntry({ parsedItem, pobSlot, productSlot, displayLabel, baselineRaw, candidateRaw, slotItem, buildInfo }) {
+  // Verdict, score, damage field, warnings and resistances follow ExileLens (pob-verdict.cjs).
+  const judged = judgeSlot({ buildInfo, baselineRaw, candidateRaw, item: parsedItem });
+  const head = headlineRows(baselineRaw, candidateRaw, judged.primaryField);
+  const resists = judged.resists.filter((r) => r.cur !== null && r.cand !== null);
   const equippedTitle = slotItem?.title || slotItem?.name || '';
   const presentation = {
     item_name: parsedItem?.name && parsedItem.name !== '?' ? parsedItem.name : parsedItem?.base_name || 'Item',
     base_type: parsedItem?.base_name || '',
     rarity: parsedItem?.rarity || 'RARE',
     baseline_line: equippedTitle || 'Empty slot',
-    baseline_meta: `${displayLabel} · ${context}`,
-    compared_against: {
-      title: equippedTitle,
-      name: equippedTitle,
-      base_type: slotItem?.base_name || '',
-      slot: pobSlot,
-      item_set: String(buildInfo?.active_item_set_id || ''),
-      loadout: String(buildInfo?.active_loadout || ''),
-    },
-    rows,
-    compact_notes: [],
-    warnings,
-    warning_groups: [],
-    verdict,
-    verdict_label: verdictLabel,
-    verdict_explanation: parts.join(' · '),
-    why_reasons: whyReasons,
-    why_not_upgrade: [],
-    tradeoff_lines: tradeoffLines,
-    build_fixes: [],
-    confidence: 'HIGH',
-    confidence_reasons: [],
+    compared_against: { name: equippedTitle, base_type: slotItem?.base_name || '', slot: pobSlot },
+    rows: [...head.rows, ...statRows(baselineRaw, candidateRaw), ...resistRows(resists)],
+    resists: resists.map(({ key, cur, cand, cap }) => ({ key, cur, cand, cap })),
+    warnings: judged.warnings,
+    verdict: judged.verdict,
+    verdict_label: VERDICT_LABELS[judged.verdict] || judged.verdict,
+    score: judged.score,
   };
-
   return {
     pob_slot: pobSlot,
     product_slot: productSlot,
     label: displayLabel,
     is_recommended: false,
     presentation,
+    // ExileLens ranking: verdict first, then the score, then the raw gain.
     _rankKey: [
-      guardrailPenalty(warnings),
-      VERDICT_ORDER[verdict] ?? 99,
-      -((dpsRow?.absolute_delta ?? 0) + (ehpRow?.absolute_delta ?? 0) * 0.001),
+      PUBLIC_VERDICT_ORDER[judged.verdict] ?? 99,
+      -judged.score,
+      -((head.dpsRow?.absolute_delta ?? 0) + (head.ehpRow?.absolute_delta ?? 0) * 0.001),
     ],
   };
 }
@@ -663,23 +410,10 @@ class ItemEvaluationCache {
   }
 }
 
-function evaluateItem(host, buildMeta, params = {}, cache = null) {
-  const started = Date.now();
-  const itemRaw = String(params.item_raw || '');
-  if (!itemRaw.trim()) {
-    throw new PobError('ITEM_PARSE_FAILED', 'No item text provided for comparison.');
-  }
-
-  const cacheKey = cache ? `${buildMeta.identityKey}|${params.context || buildMeta.context}|${itemRaw}` : '';
-  if (cache && cacheKey) {
-    const hit = cache.get(cacheKey);
-    if (hit) return hit;
-  }
-
-  let parsed;
-  const tParse0 = Date.now();
+/** Parses the copied item with PoB; a parse failure on non-English text becomes a clear language error. */
+function parseItem(host, itemRaw) {
   try {
-    parsed = host.dispatchBridge('parse_item', { item_raw: itemRaw });
+    return host.dispatchBridge('parse_item', { item_raw: itemRaw });
   } catch (err) {
     const langHit = detectNonEnglishItem(itemRaw);
     if (langHit) {
@@ -691,38 +425,53 @@ function evaluateItem(host, buildMeta, params = {}, cache = null) {
     }
     throw err;
   }
-  const parseMs = Date.now() - tParse0;
+}
 
-  let compatibleSlots = Array.isArray(parsed?.compatible_slots) ? parsed.compatible_slots.slice() : [];
-  if (!compatibleSlots.length) {
+/** PoB slots the item fits; throws when there is none (wrong language or an item PoB can't equip). */
+function compatibleSlotsFor(host, parsed, itemRaw) {
+  let slots = Array.isArray(parsed?.compatible_slots) ? parsed.compatible_slots.slice() : [];
+  if (!slots.length) {
     const resolved = host.dispatchBridge('resolve_compatible_slots', { item_raw: itemRaw });
-    compatibleSlots = Array.isArray(resolved?.compatible_slots) ? resolved.compatible_slots.slice() : [];
+    slots = Array.isArray(resolved?.compatible_slots) ? resolved.compatible_slots.slice() : [];
   }
-  if (!compatibleSlots.length) {
-    const langHit = detectNonEnglishItem(itemRaw);
-    if (langHit) {
-      throw new PobError('UNSUPPORTED_GAME_LANGUAGE', 'Copied item is not in English.', { language: langHit.language });
-    }
-    throw new PobError(
-      'ITEM_UNSUPPORTED',
-      `No compatible PoB2 equipment or jewel slot found for '${parsed?.display_name || parsed?.category || 'item'}'.`,
-      { category: parsed?.category || '', item: parsed?.item || null },
-    );
+  if (slots.length) return slots;
+  const langHit = detectNonEnglishItem(itemRaw);
+  if (langHit) {
+    throw new PobError('UNSUPPORTED_GAME_LANGUAGE', 'Copied item is not in English.', { language: langHit.language });
   }
+  throw new PobError(
+    'ITEM_UNSUPPORTED',
+    `No compatible PoB2 equipment or jewel slot found for '${parsed?.display_name || parsed?.category || 'item'}'.`,
+    { category: parsed?.category || '', item: parsed?.item || null },
+  );
+}
 
-  const evalRes = host.dispatchBridge('evaluate_item_slots', {
-    slots: compatibleSlots,
-    item_raw: itemRaw,
-    context: params.context || buildMeta.context || 'MAP',
-  });
+/** A slot PoB could not evaluate: shown as NOT_EVALUATED and always ranked last. */
+function notEvaluatedEntry({ itemSummary, pobSlot, productSlot, label, slotItem }) {
+  return {
+    pob_slot: pobSlot,
+    product_slot: productSlot,
+    label,
+    is_recommended: false,
+    presentation: {
+      item_name: itemSummary.name && itemSummary.name !== '?' ? itemSummary.name : itemSummary.base_name || 'Item',
+      base_type: itemSummary.base_name || '',
+      rarity: itemSummary.rarity || 'RARE',
+      baseline_line: slotItem?.title || '',
+      rows: [],
+      warnings: [],
+      verdict: 'NOT_EVALUATED',
+      verdict_label: "Couldn't evaluate",
+    },
+    _rankKey: [Infinity],
+  };
+}
 
+/** One entry per slot PoB returned; jewel sockets get "Socket N" labels in the order they appear. */
+function slotEntries(evalRes, itemSummary, itemType, buildMeta) {
   const baselineRaw = evalRes?.baseline?.metrics || {};
-  const itemSummary = parsed?.item || {};
-  const itemType = String(itemSummary.type || parsed?.category || '');
   const jewelSockets = [];
-  const slots = [];
-
-  for (const rawEntry of evalRes?.slots || []) {
+  return (evalRes?.slots || []).map((rawEntry) => {
     const pobSlot = String(rawEntry.slot || '');
     let label = pobSlot;
     if (isJewelSocketSlot(pobSlot)) {
@@ -730,74 +479,67 @@ function evaluateItem(host, buildMeta, params = {}, cache = null) {
       label = `Socket ${jewelSockets.indexOf(pobSlot) + 1}`;
     }
     const productSlot = mapProductSlot(pobSlot, itemType);
-
     if (rawEntry.error || !rawEntry.candidate) {
-      const errMsg = rawEntry.error?.message || 'Could not evaluate item in this slot.';
-      slots.push({
-        pob_slot: pobSlot,
-        product_slot: productSlot,
-        label,
-        is_recommended: false,
-        presentation: {
-          item_name: itemSummary.name && itemSummary.name !== '?' ? itemSummary.name : itemSummary.base_name || 'Item',
-          base_type: itemSummary.base_name || '',
-          rarity: itemSummary.rarity || 'RARE',
-          baseline_line: rawEntry.slot_item?.title || '',
-          baseline_meta: `${label} · ${params.context || buildMeta.context || 'MAP'}`,
-          rows: [],
-          compact_notes: [errMsg],
-          warnings: [],
-          verdict: 'NOT_EVALUATED',
-          verdict_label: "Couldn't evaluate",
-          verdict_explanation: errMsg,
-          why_reasons: [],
-          tradeoff_lines: [],
-        },
-        _rankKey: [Infinity],
-      });
-      continue;
+      return notEvaluatedEntry({ itemSummary, pobSlot, productSlot, label, slotItem: rawEntry.slot_item });
     }
+    return evaluateSlotEntry({
+      parsedItem: itemSummary,
+      pobSlot,
+      productSlot,
+      displayLabel: label,
+      baselineRaw,
+      candidateRaw: rawEntry.candidate.metrics || {},
+      slotItem: rawEntry.slot_item || {},
+      buildInfo: buildMeta.buildInfo || {},
+    });
+  });
+}
 
-    slots.push(
-      evaluateSlotEntry({
-        parsedItem: itemSummary,
-        pobSlot,
-        productSlot,
-        displayLabel: label,
-        baselineRaw,
-        candidateRaw: rawEntry.candidate.metrics || {},
-        slotItem: rawEntry.slot_item || {},
-        buildInfo: buildMeta.buildInfo || {},
-        context: params.context || buildMeta.context || 'MAP',
-      }),
-    );
-  }
-
+/** Marks the best-ranked slot as recommended and drops the internal rank keys (returns new objects). */
+function rankSlots(slots) {
   let bestIdx = 0;
   for (let i = 1; i < slots.length; i++) {
     if (compareRankKeys(slots[i]._rankKey, slots[bestIdx]._rankKey) < 0) bestIdx = i;
   }
-  if (slots[bestIdx]) slots[bestIdx].is_recommended = true;
+  const clean = slots.map(({ _rankKey, ...rest }, i) => ({ ...rest, is_recommended: i === bestIdx }));
+  return { slots: clean, recommended: clean[bestIdx] };
+}
 
-  const cleanSlots = slots.map(({ _rankKey, ...rest }) => rest);
-  const recommended = cleanSlots[bestIdx] || cleanSlots[0];
+function evaluateItem(host, buildMeta, params = {}, cache = null) {
+  const started = Date.now();
+  const itemRaw = String(params.item_raw || '');
+  if (!itemRaw.trim()) {
+    throw new PobError('ITEM_PARSE_FAILED', 'No item text provided for comparison.');
+  }
+  const context = params.context || buildMeta.context || 'MAP';
+  const cacheKey = cache ? `${buildMeta.identityKey}|${params.context || buildMeta.context}|${itemRaw}` : '';
+  if (cache && cacheKey) {
+    const hit = cache.get(cacheKey);
+    if (hit) return hit;
+  }
+
+  const tParse0 = Date.now();
+  const parsed = parseItem(host, itemRaw);
+  const parseMs = Date.now() - tParse0;
+  const compatibleSlots = compatibleSlotsFor(host, parsed, itemRaw);
+  const evalRes = host.dispatchBridge('evaluate_item_slots', { slots: compatibleSlots, item_raw: itemRaw, context });
+  const itemSummary = parsed?.item || {};
+  const itemType = String(itemSummary.type || parsed?.category || '');
+  const { slots, recommended } = rankSlots(slotEntries(evalRes, itemSummary, itemType, buildMeta));
+
   const output = {
     presentation: recommended?.presentation || {},
     recommended_slot: recommended?.pob_slot || '',
-    slots: cleanSlots,
-    timings: {
-      total_ms: Date.now() - started,
-      parse_ms: parseMs,
-    },
+    slots,
+    timings: { total_ms: Date.now() - started, parse_ms: parseMs },
     build: {
       path: buildMeta.buildPath || '',
-      context: params.context || buildMeta.context || 'MAP',
+      context,
       item_set: buildMeta.itemSet || '',
       tree_set: buildMeta.treeSet || '',
       reloaded: !!buildMeta.reloaded,
     },
   };
-
   if (cache && cacheKey) cache.set(cacheKey, output);
   return output;
 }

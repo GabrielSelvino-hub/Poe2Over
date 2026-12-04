@@ -57,8 +57,10 @@ export class PobUpgradeStore {
   readonly minSockets = signal<number | null>(null);
   readonly includeCorrupted = signal(true);
   readonly includeMirrored = signal(false);
-  readonly augmentBehaviour = signal<Behaviour>('Copy Current');
-  readonly anointBehaviour = signal<Behaviour>('Copy Current');
+  // Listings are measured as sold, with their own runes and anoint, like the in-game card and ExileLens
+  // (PoB2's own trade search defaults to copying the equipped item's, which made the two disagree).
+  readonly augmentBehaviour = signal<Behaviour>('Keep');
+  readonly anointBehaviour = signal<Behaviour>('Keep');
   readonly jewelType = signal<'Base' | 'Radius'>('Base');
   readonly requiredMods = signal<PobTraderModConstraint[]>([]);
   readonly blockedMods = signal<PobTraderModConstraint[]>([]);

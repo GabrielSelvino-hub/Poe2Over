@@ -3,7 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
 
-export type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'campaign' | 'regex' | 'item' | 'price' | 'obs' | 'behavior' | 'version' | 'about' | 'support';
+export type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'campaign' | 'regex' | 'item' | 'price' | 'pob' | 'obs' | 'behavior' | 'version' | 'about' | 'support';
 const SECTION_KEY = 'gde.settings.section';
 
 export const SECTIONS: { id: Section; icon: string }[] = [
@@ -15,6 +15,7 @@ export const SECTIONS: { id: Section; icon: string }[] = [
   { id: 'regex', icon: 'code' },
   { id: 'item', icon: 'copy' },
   { id: 'price', icon: 'diamond' },
+  { id: 'pob', icon: 'swords' },
   { id: 'obs', icon: 'broadcast' },
   { id: 'behavior', icon: 'window' },
   { id: 'version', icon: 'download' },

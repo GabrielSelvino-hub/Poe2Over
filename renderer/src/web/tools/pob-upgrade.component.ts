@@ -11,6 +11,7 @@ import {
 import { DataService } from '../background/data.service';
 import { PobService } from '../background/pob.service';
 import { slotLabel } from '../compare/compare-text';
+import { groupPobLines, pobLines } from '../compare/compare-view';
 import { I18n, TPipe } from '../i18n/i18n';
 import { WaystoneTradeService } from '../map-check/waystone-trade.service';
 import { DEFAULT_WEIGHTS, MAX_PAGES, PobUpgradeStore } from './pob-upgrade.store';
@@ -136,7 +137,7 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
   ]);
 
   protected readonly behaviourOptions = computed<SelectOption[]>(() =>
-    (['Copy Current', 'Keep', 'Remove'] as const).map((v) => ({ value: v, label: this.i18n.t('pob.up.beh.' + v.split(' ')[0].toLowerCase()) })),
+    (['Keep', 'Copy Current', 'Remove'] as const).map((v) => ({ value: v, label: this.i18n.t('pob.up.beh.' + v.split(' ')[0].toLowerCase()) })),
   );
 
   protected readonly jewelTypeOptions = computed<SelectOption[]>(() => [
@@ -178,6 +179,20 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
   protected readonly active = computed<PobTraderResultItem | null>(() => {
     const list = this.items();
     return list.find((x) => x.id === this.selectedId()) ?? list[0] ?? null;
+  });
+
+  /** PoB's lines for the selected listing, split into damage, defence and costs. */
+  protected readonly activeGroups = computed(() => {
+    const item = this.active();
+    return item ? groupPobLines(pobLines(item.compare_lines, this.i18n.locale())) : [];
+  });
+
+  /** Verdict tone of the selected listing from its weighted score. */
+  protected readonly activeTone = computed(() => {
+    const s = this.active()?.score_percent ?? 0;
+    if (s > 0.05) return 'good';
+    if (s < -0.05) return 'bad';
+    return 'mid';
   });
 
   protected readonly progressText = computed(() => {

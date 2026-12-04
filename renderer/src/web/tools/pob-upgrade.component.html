@@ -8,7 +8,7 @@
   <section class="panel">
     <header class="p-head">
       <div class="p-title">
-        <h2>{{ 'pob.up.title' | t }}</h2>
+        <h2><app-icon name="search" [size]="20" [stroke]="1.8" /> {{ 'pob.up.title' | t }}</h2>
         <small>{{ 'pob.up.sub' | t }}</small>
       </div>
       <div class="auth" [class.on]="auth().loggedIn">
@@ -228,7 +228,7 @@
     <section class="results">
       <header class="r-head">
         <div class="r-title">
-          <h2><app-icon name="diamond" [size]="17" /> {{ 'pob.up.r.title' | t }}</h2>
+          <h2><app-icon name="diamond" [size]="20" [stroke]="1.8" /> {{ 'pob.up.r.title' | t }}</h2>
           <small>{{ 'pob.up.r.summary' | t: { n: r.evaluatedCount, total: r.total, league: r.league } }}</small>
         </div>
         @if (notice()) {
@@ -367,7 +367,14 @@
                   <small>{{ 'pob.up.c.replacing' | t: { item: r.equippedLabel } }}</small>
                 }
               </div>
-              @if (item.stat_details.length) {
+              <div class="verdict" [class]="'tone-' + activeTone()">
+                <div class="v-main">
+                  <b>{{ 'pob.up.c.verdict.' + activeTone() | t }}</b>
+                  <small>{{ 'pob.up.c.weighted' | t }}</small>
+                </div>
+                <span class="v-num">{{ fmtPct(item.score_percent) }}</span>
+              </div>
+              @if (item.stat_details.length > 1) {
                 <div class="score-box">
                   @for (d of item.stat_details; track d.stat) {
                     <div class="s-row">
@@ -378,9 +385,14 @@
                 </div>
               }
               <div class="c-lines">
-                <span class="lbl">{{ 'pob.up.c.pob' | t }}</span>
-                @for (ln of item.compare_lines; track $index) {
-                  <div class="c-ln" [class]="'t-' + ln.tone">{{ ln.text }}</div>
+                @for (g of activeGroups(); track g.id) {
+                  <span class="lbl">{{ 'pob.up.c.group.' + g.id | t }}</span>
+                  @for (ln of g.lines; track $index) {
+                    <div class="c-ln" [class]="'t-' + ln.tone">
+                      <span class="c-l">{{ ln.label }}</span>
+                      <span class="c-v">{{ ln.pct || ln.value }}</span>
+                    </div>
+                  }
                 } @empty {
                   <div class="muted">{{ 'pob.up.c.noChange' | t }}</div>
                 }

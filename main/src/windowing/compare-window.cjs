@@ -19,6 +19,8 @@ const compareState = {
   engaged: false,
   anchor: { x: 0, y: 0 },
   shownAt: 0,
+  /** When the result was sent; later size changes come from the player (full comparison) and keep the card in place. */
+  readyAt: 0,
   height: 360,
   pending: null,
   lastKey: 0,
@@ -53,7 +55,8 @@ function createCompareWindow() {
   shared.compareWin.on('closed', () => (shared.compareWin = null));
 }
 
-function placeCompareWindow() {
+/** keepTop: the card is already on screen and only changed height (e.g. full comparison opened), so it grows in place. */
+function placeCompareWindow(keepTop = false) {
   if (!shared.compareWin || shared.compareWin.isDestroyed()) return;
   const c = compareState.anchor;
   const { bounds } = screen.getDisplayNearestPoint(c);
@@ -69,6 +72,11 @@ function placeCompareWindow() {
     x = c.x + 28;
     if (x + w > bounds.x + bounds.width - 8) x = c.x - w - 28;
     y = c.y - Math.round(h / 3);
+  }
+  if (keepTop) {
+    const cur = shared.compareWin.getBounds();
+    x = cur.x;
+    y = cur.y;
   }
   x = Math.max(bounds.x + 8, Math.min(x, bounds.x + bounds.width - w - 8));
   y = Math.max(bounds.y + 8, Math.min(y, bounds.y + bounds.height - h - 8));
@@ -99,6 +107,7 @@ async function openCompareCard() {
   itemWindow.hideItem();
   compareState.anchor = screen.getCursorScreenPoint();
   compareState.shownAt = Date.now();
+  compareState.readyAt = 0;
   compareState.visible = true;
   compareState.engaged = false;
   compareClickWasDown = false;
@@ -137,6 +146,7 @@ async function showCompare(text) {
   if (!prof?.xmlPath) return emit({ status: 'no-build', profileName: '', context: 'MAP' });
   const res = await evaluateWithProfile(text, prof);
   if (compareState.seq !== mySeq || !compareState.visible) return;
+  compareState.readyAt = Date.now();
   if (res.ok) emit({ status: 'ready', data: res.data });
   else emit({ status: 'error', error: res.error, code: res.code, details: res.details ?? null });
 }
@@ -215,7 +225,7 @@ function startCompareCheck() {
 function registerCompareIpc() {
   ipcMain.on('compare:size', (_e, height) => {
     compareState.height = Math.max(80, Math.min(1600, Math.round((Number(height) || 340) * compareZoom())));
-    if (compareState.visible) placeCompareWindow();
+    if (compareState.visible) placeCompareWindow(compareState.readyAt > 0 && Date.now() - compareState.readyAt > 400);
   });
   ipcMain.on('compare:close', () => hideCompare());
   ipcMain.on('compare:pin', (_e, pinned) => {

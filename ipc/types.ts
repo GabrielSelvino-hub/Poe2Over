@@ -137,40 +137,36 @@ export interface PobLoadBuildData {
   reloaded: boolean;
 }
 
+/** One before → after row of the PoB2 comparison (main/src/pob/pob-evaluator.cjs). */
 export interface CompareMetricRow {
   key: string;
   label: string;
   absolute_delta: number;
   percent_delta: number | null;
-  delta_text: string;
-  range_text: string;
   cur?: number;
   cand?: number;
+  /** Whether the change is good for the build: 'positive', 'negative' or 'neutral'. */
   direction?: string;
-  importance?: string;
-  emphasis?: string;
+  /** Resistance rows only: CAP_LOST, CAP_REACHED, BELOW_CAP_WORSENED, ... */
   cap_state?: string | null;
-  cap_label?: string;
-  warning?: boolean;
-  delta_kind?: string;
 }
-
 export interface ComparePresentation {
   item_name: string;
   base_type: string;
   rarity: string;
   baseline_line: string;
-  baseline_meta: string;
   compared_against?: {
-    title?: string;
     name?: string;
     base_type?: string;
     slot?: string;
-    item_set?: string;
-    loadout?: string;
   };
   rows: CompareMetricRow[];
-  compact_notes?: string[];
+  /** ExileLens 0-100 score: 50 = same as the equipped item. */
+  score?: number;
+  /** Resistances after the change, all four, for the full view. */
+  resists?: { key: string; cur: number; cand: number; cap: number | null }[];
+  /** PoB's own full stat comparison (its item tooltip lines). */
+  pob_lines?: { text: string; tone: 'positive' | 'negative' | 'neutral' }[];
   warnings?: {
     text?: string;
     detail?: string;
@@ -179,24 +175,9 @@ export interface ComparePresentation {
     metric?: string;
     values?: { cur?: number; cand?: number; cap?: number };
   }[];
-  warning_groups?: { severity?: string; label?: string; items?: { text?: string; detail?: string }[] }[];
+  /** ExileLens public verdict (MEANINGFUL_UPGRADE ... NOT_EVALUATED) and its English fallback name. */
   verdict: string;
   verdict_label: string;
-  verdict_class?: string;
-  verdict_reason?: string;
-  verdict_explanation?: string;
-  verdict_emphasis?: string;
-  why_reasons?: { explanation?: string; severity?: string; code?: string }[];
-  why_not_upgrade?: { explanation?: string; severity?: string; code?: string }[];
-  why_section_title?: string;
-  tradeoff_lines?: { text?: string; detail?: string; explanation?: string }[];
-  tradeoff_title?: string;
-  build_fixes?: string[];
-  best_slot_headline?: string;
-  badges?: { id?: string; label?: string; emphasis?: string }[];
-  confidence?: string;
-  confidence_reasons?: string[];
-  [key: string]: unknown;
 }
 
 export interface CompareSlotEntry {

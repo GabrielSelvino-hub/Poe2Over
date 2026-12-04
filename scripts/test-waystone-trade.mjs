@@ -69,14 +69,27 @@ test('indesejados viram grupo not (sem repetidos)', () => {
   ]);
 });
 
-test('delírio adiciona um grupo and com o encantamento', () => {
-  assert.deepEqual(statsOf({ delirious: true }), [{ type: 'and', filters: [{ id: DELIRIOUS_STAT }] }]);
+test('delírio: sim vira grupo and, não vai para o grupo not, qualquer não filtra', () => {
+  assert.deepEqual(statsOf({ delirious: 'yes' }), [{ type: 'and', filters: [{ id: DELIRIOUS_STAT }] }]);
+  assert.deepEqual(statsOf({ delirious: 'no', avoid: ['explicit.stat_Y'] }), [{ type: 'not', filters: [{ id: 'explicit.stat_Y' }, { id: DELIRIOUS_STAT }] }]);
+  assert.equal(statsOf({ delirious: 'any' }), undefined);
 });
 
 test('corrompido, não corrompido e ambos', () => {
   assert.deepEqual(filtersOf({ corrupted: 'yes' }).misc_filters, { disabled: false, filters: { corrupted: { option: 'true' } } });
   assert.equal(filtersOf({ corrupted: 'no' }).misc_filters.filters.corrupted.option, 'false');
   assert.equal(filtersOf({ corrupted: 'any' }).misc_filters, undefined);
+});
+
+test('sanctified entra nos misc_filters junto com corrompido', () => {
+  assert.deepEqual(filtersOf({ corrupted: 'no', sanctified: 'yes' }).misc_filters.filters, {
+    corrupted: { option: 'false' },
+    sanctified: { option: 'true' },
+  });
+});
+
+test('qualquer moeda do site no preço', () => {
+  assert.deepEqual(filtersOf({ price: { currency: 'chaos', max: 30 } }).trade_filters.filters.price, { option: 'chaos', max: 30 });
 });
 
 test('raridade entra no type_filters', () => {

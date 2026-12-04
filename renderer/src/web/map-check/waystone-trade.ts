@@ -9,8 +9,12 @@ export const TIER_MIN = 1;
 export const TIER_MAX = 16;
 
 export type WaystoneRarity = 'any' | 'normal' | 'magic' | 'rare';
-export type CorruptedState = 'any' | 'yes' | 'no';
-export type PriceCurrency = 'exalted' | 'divine';
+/** Item state filter: any, only with it, only without it. */
+export type FlagState = 'any' | 'yes' | 'no';
+export type CorruptedState = FlagState;
+/** Currency id of the trade site (static "Currency" group, e.g. "chaos", "exalted", "divine"). */
+export type PriceCurrency = string;
+export const DEFAULT_PRICE_CURRENCY = 'chaos';
 export type ListingStatus = 'securable' | 'available' | 'online' | 'any';
 
 export interface WaystoneTradeOptions {
@@ -18,7 +22,9 @@ export interface WaystoneTradeOptions {
   tierMax?: number;
   rarity?: WaystoneRarity;
   corrupted?: CorruptedState;
-  delirious?: boolean;
+  /** "Players in area are #% delirious": yes = must have it, no = must not have it. */
+  delirious?: FlagState;
+  sanctified?: FlagState;
   /** Item rarity (map_iir), pack size (map_packsize) and waystone drop chance (map_bonus): minimums in %. */
   itemRarity?: number;
   packSize?: number;
@@ -58,9 +64,12 @@ export function buildWaystoneTradeQuery(o: WaystoneTradeOptions = {}): Record<st
   if (positive(o.dropChance)) mapFilters['map_bonus'] = { min: o.dropChance };
   if (Object.keys(mapFilters).length) filters['map_filters'] = { disabled: false, filters: mapFilters };
 
-  if (o.corrupted === 'yes' || o.corrupted === 'no') {
-    filters['misc_filters'] = { disabled: false, filters: { corrupted: { option: o.corrupted === 'yes' ? 'true' : 'false' } } };
+  const misc: Record<string, unknown> = {};
+  for (const key of ['corrupted', 'sanctified'] as const) {
+    const v = o[key];
+    if (v === 'yes' || v === 'no') misc[key] = { option: v === 'yes' ? 'true' : 'false' };
   }
+  if (Object.keys(misc).length) filters['misc_filters'] = { disabled: false, filters: misc };
 
   if (o.price && (positive(o.price.min) || positive(o.price.max))) {
     const price: Record<string, unknown> = { option: o.price.currency };
@@ -75,9 +84,9 @@ export function buildWaystoneTradeQuery(o: WaystoneTradeOptions = {}): Record<st
     const f = want.map((id) => ({ id }));
     stats.push(o.wantMode === 'all' ? { type: 'and', filters: f } : { type: 'count', value: { min: 1 }, filters: f });
   }
-  const avoid = unique(o.avoid);
+  const avoid = unique([...(o.avoid ?? []), ...(o.delirious === 'no' ? [DELIRIOUS_STAT] : [])]);
   if (avoid.length) stats.push({ type: 'not', filters: avoid.map((id) => ({ id })) });
-  if (o.delirious) stats.push({ type: 'and', filters: [{ id: DELIRIOUS_STAT }] });
+  if (o.delirious === 'yes') stats.push({ type: 'and', filters: [{ id: DELIRIOUS_STAT }] });
 
   const query: Record<string, unknown> = { status: { option: o.status ?? 'securable' }, filters };
   if (stats.length) query['stats'] = stats;

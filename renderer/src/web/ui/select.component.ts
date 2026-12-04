@@ -1,9 +1,12 @@
 import { TPipe } from '../i18n/i18n';
+import { IconComponent } from './icon.component';
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed, inject, input, output, signal } from '@angular/core';
 
 export interface SelectOption {
   value: string | number;
   label: string;
+  /** Optional small picture before the label (e.g. a currency). */
+  image?: string;
 }
 
 const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true });
@@ -11,14 +14,20 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
 /**
  * App select box (in place of the browser <select>): dark panel in the Guide style,
  * search when the list has more than 4 options, options in alphabetical order (turn off with [sort]="false" for lists with their own order, such as levels),
- * keyboard (arrows, Enter, Esc, letters) and closes on outside click.
+ * keyboard (arrows, Enter, Esc, letters) and closes on outside click. [compact] = small pill (e.g. inside a title), [icon] = app icon before the label.
  */
 @Component({
   selector: 'app-select',
-  imports: [TPipe],
+  imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button type="button" class="sel" [class.open]="open()" [disabled]="disabled()" (click)="toggle()" (keydown)="onKey($event)" [attr.aria-expanded]="open()" aria-haspopup="listbox">
+    <button type="button" class="sel" [class.compact]="compact()" [class.open]="open()" [disabled]="disabled()" (click)="toggle()" (keydown)="onKey($event)" [attr.aria-expanded]="open()" [attr.aria-label]="label() || null" aria-haspopup="listbox">
+      @if (icon()) {
+        <app-icon class="lead" [name]="icon()" [size]="15" />
+      }
+      @if (current()?.image; as img) {
+        <img class="img" [src]="img" alt="" />
+      }
       <span class="lbl">{{ current()?.label ?? placeholder() }}</span>
       <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>
@@ -29,7 +38,12 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
         }
         @for (o of shown(); track o.value; let i = $index) {
           <li role="option" [class.on]="o.value === value()" [class.hl]="i === active()" [attr.aria-selected]="o.value === value()" (mouseenter)="active.set(i)" (mousedown)="$event.preventDefault()" (click)="pick(o)">
-            <span>{{ o.label }}</span>
+            <span class="opt">
+              @if (o.image) {
+                <img class="img" [src]="o.image" alt="" />
+              }
+              {{ o.label }}
+            </span>
             @if (o.value === value()) {
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
             }
@@ -81,6 +95,33 @@ const collator = new Intl.Collator('pt-BR', { sensitivity: 'base', numeric: true
         opacity: 0.5;
         cursor: default;
       }
+    }
+    .sel.compact {
+      min-width: 0;
+      height: 2rem;
+      gap: 8px;
+      padding: 0 10px 0 12px;
+      font-size: var(--fs-sm);
+      border-color: var(--line-2);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.02);
+      color: var(--text-2);
+    }
+    .lead {
+      flex: none;
+      color: var(--copper-2);
+    }
+    .img {
+      flex: none;
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+    }
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
     }
     .lbl {
       flex: 1;
@@ -172,6 +213,12 @@ export class SelectComponent {
   readonly sort = input(true);
   readonly placeholder = input('');
   readonly disabled = input(false);
+  /** Small pill version (for a title bar). */
+  readonly compact = input(false);
+  /** App icon name shown before the label. */
+  readonly icon = input('');
+  /** Accessible name when there is no visible label next to the box (e.g. the compact pill). */
+  readonly label = input('');
   readonly valueChange = output<string | number>();
 
   protected readonly open = signal(false);

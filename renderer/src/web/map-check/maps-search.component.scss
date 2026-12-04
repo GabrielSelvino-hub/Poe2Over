@@ -14,6 +14,24 @@
   gap: 10px;
 }
 
+/* Title row: criterion on the left, its profile picker on the right */
+.crit-box .head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.crit-box .head-row .head {
+  min-width: 0;
+}
+
+.crit-box .prof-pick {
+  flex: 0 1 auto;
+  max-width: 220px;
+}
+
 .crit-box .ico.danger {
   color: var(--skull);
 }

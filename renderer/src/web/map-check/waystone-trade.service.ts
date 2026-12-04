@@ -1,13 +1,18 @@
-// "Search on Trade" of the map quick search: league, trade ids and the URL opened in the browser.
+// Trade tab of Maps: league, trade ids, site currencies and the URL opened in the browser.
 import { Injectable, inject, signal } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
+import { IconsService } from '../background/icons.service';
 import { MapInfoService, rankOfSkulls } from './map-info.service';
 import { SearchOpts } from './maps.state';
 import {
   CorruptedState,
+  DEFAULT_PRICE_CURRENCY,
+  FlagState,
   PriceCurrency,
+  TIER_MAX,
+  TIER_MIN,
   TradeStatGroup,
   WaystoneRarity,
   WaystoneStatMatch,
@@ -17,13 +22,14 @@ import {
   tradeIdsFor,
 } from './waystone-trade';
 
-/** Trade filters that only exist in the quick search (the modifiers come from the criteria). */
+/** Trade filters that only exist in the Trade tab (the modifiers come from the criteria). */
 export interface WaystoneTradeFilters {
   tierMin: number;
   tierMax: number;
   rarity: WaystoneRarity;
   corrupted: CorruptedState;
-  delirious: boolean;
+  delirious: FlagState;
+  sanctified: FlagState;
   priceCurrency: PriceCurrency;
   priceMin: number;
   priceMax: number;
@@ -34,13 +40,29 @@ export const DEFAULT_TRADE_FILTERS: WaystoneTradeFilters = {
   tierMax: 16,
   rarity: 'any',
   corrupted: 'any',
-  delirious: false,
-  priceCurrency: 'exalted',
+  delirious: 'any',
+  sanctified: 'any',
+  priceCurrency: DEFAULT_PRICE_CURRENCY,
   priceMin: 0,
   priceMax: 0,
 };
 
-const FILTERS_KEY = 'gde.waystonetrade.v1';
+/** Trade site currency (id used in the price filter, English name and the site's picture). */
+export interface TradeCurrency {
+  id: string;
+  text: string;
+  /** Site picture (https://web.poecdn.com/...), used when the app has no local icon. */
+  image?: string;
+}
+
+/** Used until the site data loads (or offline). */
+const FALLBACK_CURRENCIES: TradeCurrency[] = [
+  { id: 'chaos', text: 'Chaos Orb' },
+  { id: 'exalted', text: 'Exalted Orb' },
+  { id: 'divine', text: 'Divine Orb' },
+];
+
+const FILTERS_KEY = 'gde.waystonetrade.v2';
 
 /** Starred waystone property → trade minimum filter. The others have no filter on the site. */
 const PROP_FILTER: Record<string, 'itemRarity' | 'packSize' | 'dropChance'> = {
@@ -56,17 +78,23 @@ export interface WaystoneTradeResult {
   skipped: string[];
 }
 
+type StaticGroup = { id: string; entries: { id: string; text: string; image?: string }[] };
+
+const POE_CDN = 'https://web.poecdn.com';
+
 @Injectable({ providedIn: 'root' })
 export class WaystoneTradeService {
   private cfg = inject(ConfigService);
   private data = inject(DataService);
   private maps = inject(MapInfoService);
+  private icons = inject(IconsService);
 
   readonly filters = signal<WaystoneTradeFilters>(this.loadFilters());
   readonly leagues = signal<{ id: string; text: string }[]>([]);
+  readonly currencies = signal<TradeCurrency[]>(FALLBACK_CURRENCIES);
   /** League suggested by the main process (poe.ninja's current league, or the first challenge league). */
   private readonly suggested = signal('');
-  private match: WaystoneStatMatch | null = null;
+  private readonly match = signal<WaystoneStatMatch | null>(null);
   private loading: Promise<string | null> | null = null;
 
   /**
@@ -94,29 +122,39 @@ export class WaystoneTradeService {
     }
   }
 
-  /** Leagues and site ids (the main process caches them); returns the error message or null. */
+  /** Leagues, site ids and currencies (the main process caches them); returns the error message or null. */
   load(): Promise<string | null> {
-    if (this.match && this.leagues().length) return Promise.resolve(null);
+    if (this.match() && this.leagues().length) return Promise.resolve(null);
     this.loading ??= this.doLoad().finally(() => (this.loading = null));
     return this.loading;
   }
 
   private async doLoad(): Promise<string | null> {
-    const [l, d] = await Promise.all([bridge.price.leagues(), this.match ? null : bridge.price.data()]);
+    const [l, d] = await Promise.all([bridge.price.leagues(), this.match() ? null : bridge.price.data()]);
     if (l.ok) {
       this.leagues.set(l.data.list);
       this.suggested.set(l.data.suggested);
     }
     if (d) {
       if (!d.ok) return d.error;
-      this.match = matchWaystoneStats(
+      const match = matchWaystoneStats(
         this.data.mapMods().filter((m) => m.id !== '000' && !m.legacy),
         d.data.stats as TradeStatGroup[],
       );
+      this.match.set(match);
+      const cur = (d.data.static as StaticGroup[]).find((g) => g.id === 'Currency')?.entries ?? [];
+      // "sep" entries (empty text) only separate the groups on the site: left out.
+      const list = cur.filter((e) => e.id !== 'sep' && e.text).map((e) => ({ id: e.id, text: e.text, image: e.image ? POE_CDN + e.image : '' }));
+      if (list.length) this.currencies.set(list);
       // Never silent: modifiers with no id go to debug.log (and show as a warning on screen).
-      if (this.match.missing.length) bridge.price.logUnmatched(this.match.missing);
+      if (match.missing.length) bridge.price.logUnmatched(match.missing);
     }
     return l.ok ? null : l.error;
+  }
+
+  /** Currency picture: the app's own icon (offline, instant) or the trade site's. */
+  currencyImage(c: TradeCurrency): string {
+    return this.icons.get(c.text) || c.image || '';
   }
 
   /** Same modifiers as the quick search regex (MapInfoService.searchBy): skulls to avoid, stars to find. */
@@ -129,9 +167,9 @@ export class WaystoneTradeService {
     };
   }
 
-  /** Trade options from the criteria (modifiers) and the trade filters of the quick search. */
+  /** Trade options from the criteria (modifiers) and the trade filters. Reactive: reads only signals. */
   options(o: SearchOpts, f: WaystoneTradeFilters): { opts: WaystoneTradeOptions; skipped: string[] } {
-    const match = this.match ?? { ids: new Map(), missing: [] };
+    const match = this.match() ?? { ids: new Map(), missing: [] };
     const { avoid, want } = this.modsBy(o);
     const mins = this.cfg.config().mapInfo.mins ?? {};
     const opts: WaystoneTradeOptions = {
@@ -140,6 +178,7 @@ export class WaystoneTradeService {
       rarity: f.rarity,
       corrupted: f.corrupted,
       delirious: f.delirious,
+      sanctified: f.sanctified,
       price: { currency: f.priceCurrency, min: f.priceMin, max: f.priceMax },
       wantMode: o.all ? 'all' : 'any',
       status: this.cfg.config().price.listing,
@@ -147,20 +186,28 @@ export class WaystoneTradeService {
     const skipped: string[] = [];
     if (o.find) {
       const mods: string[] = [];
+      const props: { id: string; prop: string }[] = [];
       for (const id of want) {
         const prop = this.data.mapMods().find((m) => m.id === id)?.prop;
-        if (!prop) mods.push(id);
-        else if (PROP_FILTER[id]) opts[PROP_FILTER[id]] = Math.max(1, mins[prop] ?? 0);
+        if (prop) props.push({ id, prop });
+        else mods.push(id);
+      }
+      // Property minimums are always required on the site; in "any" mode they cannot be OR-ed with other wanted
+      // modifiers, so they only become filters when they are mandatory anyway (search would be narrower than the regex).
+      const propsRequired = o.all || props.length + mods.length === 1;
+      for (const { id, prop } of props) {
+        if (propsRequired && PROP_FILTER[id]) opts[PROP_FILTER[id]] = Math.max(1, mins[prop] ?? 0);
         else skipped.push(id);
       }
       const r = tradeIdsFor(mods, match, 'want');
       opts.want = r.ids;
-      skipped.push(...r.missing);
+      // Before the site data loads every modifier looks unmatched: only report real misses.
+      if (this.match()) skipped.push(...r.missing);
     }
     if (o.avoid) {
       const r = tradeIdsFor(avoid, match, 'avoid');
       opts.avoid = r.ids;
-      skipped.push(...r.missing);
+      if (this.match()) skipped.push(...r.missing);
     }
     return { opts, skipped };
   }
@@ -168,7 +215,7 @@ export class WaystoneTradeService {
   /** Opens the search in the default browser. */
   async open(o: SearchOpts): Promise<WaystoneTradeResult | { error: string }> {
     const err = await this.load();
-    if (err && !this.match) return { error: err };
+    if (err && !this.match()) return { error: err };
     const { opts, skipped } = this.options(o, this.filters());
     const league = this.league();
     const url = buildWaystoneTradeUrl(league, opts);
@@ -176,11 +223,30 @@ export class WaystoneTradeService {
     return { url, league, skipped };
   }
 
+  /** Saved filters, checked field by field (an old or hand-edited value falls back to the default). */
   private loadFilters(): WaystoneTradeFilters {
+    let raw: Record<string, unknown>;
     try {
-      return { ...DEFAULT_TRADE_FILTERS, ...(JSON.parse(localStorage.getItem(FILTERS_KEY) ?? '{}') as Partial<WaystoneTradeFilters>) };
+      const parsed: unknown = JSON.parse(localStorage.getItem(FILTERS_KEY) ?? '{}');
+      raw = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
     } catch {
       return DEFAULT_TRADE_FILTERS;
     }
+    const d = DEFAULT_TRADE_FILTERS;
+    const num = (v: unknown, def: number, min: number, max: number): number =>
+      typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+    const flag = (v: unknown): FlagState => (v === 'yes' || v === 'no' ? v : 'any');
+    const tierMin = Math.round(num(raw['tierMin'], d.tierMin, TIER_MIN, TIER_MAX));
+    return {
+      tierMin,
+      tierMax: Math.max(tierMin, Math.round(num(raw['tierMax'], d.tierMax, TIER_MIN, TIER_MAX))),
+      rarity: (['any', 'normal', 'magic', 'rare'] as const).find((r) => r === raw['rarity']) ?? d.rarity,
+      corrupted: flag(raw['corrupted']),
+      delirious: flag(raw['delirious']),
+      sanctified: flag(raw['sanctified']),
+      priceCurrency: typeof raw['priceCurrency'] === 'string' && raw['priceCurrency'] ? raw['priceCurrency'] : d.priceCurrency,
+      priceMin: num(raw['priceMin'], 0, 0, Number.MAX_SAFE_INTEGER),
+      priceMax: num(raw['priceMax'], 0, 0, Number.MAX_SAFE_INTEGER),
+    };
   }
 }

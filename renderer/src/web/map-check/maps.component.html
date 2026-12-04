@@ -14,13 +14,6 @@
     </div>
   </header>
 
-  @if (state.view() === 'search') {
-    <div class="profbar">
-      <label class="prof"><app-icon name="shield" [size]="17" /> <span>{{ 'mp.build' | t }}:</span> <app-select [options]="state.buildOptions()" [value]="cfg.config().mapInfo.profile || 'Padrão'" (valueChange)="maps.switchProfile($any($event))" /></label>
-      <label class="prof"><app-icon name="coins" [size]="17" /> <span>{{ 'mp.farm' | t }}:</span> <app-select [options]="state.farmOptions()" [value]="cfg.config().mapInfo.farmProfile || 'Currency'" (valueChange)="maps.switchFarm($any($event))" /></label>
-    </div>
-  }
-
   @if (state.toast()) {
     <div class="toast">{{ state.toast() }}</div>
   }
@@ -33,6 +26,11 @@
   <!-- ===================== Quick search ===================== -->
   @if (state.view() === 'search') {
     <app-maps-search />
+  }
+
+  <!-- ===================== Trade ===================== -->
+  @if (state.view() === 'trade') {
+    <app-maps-search mode="trade" />
   }
 
   <!-- ===================== Atlas ===================== -->

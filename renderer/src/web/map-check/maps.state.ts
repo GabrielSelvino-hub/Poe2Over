@@ -7,7 +7,7 @@ import { SelectOption } from '../ui/select.component';
 import { MapInfoService, rankOfSkulls, skullsOf } from './map-info.service';
 import { MapModType } from './map-mods-pt';
 
-export type View = 'criteria' | 'search' | 'atlas' | 'profiles' | 'settings';
+export type View = 'criteria' | 'search' | 'trade' | 'atlas' | 'profiles' | 'settings';
 
 export interface SearchOpts {
   avoid: boolean;
@@ -28,7 +28,7 @@ export class MapsState {
   private cfg = inject(ConfigService);
   private i18n = inject(I18n);
 
-  readonly view = signal<View>((/[?&]tab=(search|atlas|profiles|settings)/.exec(location.hash)?.[1] as View) ?? 'criteria');
+  readonly view = signal<View>((/[?&]tab=(search|trade|atlas|profiles|settings)/.exec(location.hash)?.[1] as View) ?? 'criteria');
   readonly levels = [1, 2, 3];
   readonly toast = signal('');
 

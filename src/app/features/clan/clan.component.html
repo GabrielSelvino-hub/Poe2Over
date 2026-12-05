@@ -11,7 +11,7 @@
       </div>
     }
 
-    @for (t of tabs; track t.id) {
+    @for (t of visibleTabs(); track t.id) {
       <button class="side-item" [class.on]="tab() === t.id" (click)="tab.set(t.id)">
         <app-icon [name]="t.icon" [size]="18" />
         <span>{{ t.title | t }}</span>

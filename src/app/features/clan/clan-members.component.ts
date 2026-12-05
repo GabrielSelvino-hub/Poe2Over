@@ -115,6 +115,17 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
             <p class="muted">{{ api.members().length }} membros</p>
           </div>
           <div class="hero-actions">
+            @if (clan.role === 'owner' || clan.role === 'officer' || clan.inviteVisibleToMembers) {
+              <button
+                class="btn"
+                type="button"
+                [attr.aria-expanded]="invitesShown()"
+                (click)="invitesShown.set(!invitesShown())"
+              >
+                <app-icon [name]="invitesShown() ? 'eyeOff' : 'eye'" [size]="15" />
+                {{ (invitesShown() ? 'clan.invites.hide' : 'clan.invites.reveal') | t }}
+              </button>
+            }
             <button class="btn" (click)="showJoinOrCreate.set(!showJoinOrCreate())">
               <app-icon name="plus" [size]="15" /> Outro Clã
             </button>
@@ -171,9 +182,10 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
 
         <!-- Clan invite: hidden from plain members unless the owner turned the option on (the server enforces it too). -->
         @if (
-          clan.role === 'owner' ||
-          clan.role === 'officer' ||
-          (clan.inviteVisibleToMembers && api.invites().length > 0)
+          invitesShown() &&
+          (clan.role === 'owner' ||
+            clan.role === 'officer' ||
+            (clan.inviteVisibleToMembers && api.invites().length > 0))
         ) {
           <section class="panel invites-bar" aria-labelledby="inv-title">
             <div class="inv-head">
@@ -186,20 +198,8 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
                     <app-icon name="plus" [size]="14" /> {{ 'clan.invites.new' | t }}
                   </button>
                 }
-                <button
-                  class="btn small"
-                  type="button"
-                  [attr.aria-expanded]="invitesShown()"
-                  (click)="invitesShown.set(!invitesShown())"
-                >
-                  <app-icon [name]="invitesShown() ? 'eyeOff' : 'eye'" [size]="14" />
-                  {{ (invitesShown() ? 'clan.invites.hide' : 'clan.invites.reveal') | t }}
-                </button>
               </div>
             </div>
-            @if (!invitesShown()) {
-              <p class="muted small inv-note">{{ 'clan.invites.hiddenNote' | t }}</p>
-            } @else {
               <p class="muted small inv-note">{{ 'clan.invites.distinct' | t }}</p>
               @if (clan.role === 'owner') {
                 <label class="toggle-line">
@@ -268,7 +268,6 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
                   <span class="muted small">{{ 'clan.invites.empty' | t }}</span>
                 }
               </div>
-            }
           </section>
         }
 

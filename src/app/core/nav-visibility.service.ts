@@ -25,6 +25,17 @@ export const TOOL_TABS = [
 ] as const;
 export type ToolTabId = (typeof TOOL_TABS)[number]['id'];
 
+/** Stable ids of the Clan sub-tabs (order = side menu order). */
+export const CLAN_TABS = [
+  { id: 'members', icon: 'users', label: 'clan.tab.members' },
+  { id: 'profile', icon: 'shield', label: 'clan.tab.profile' },
+  { id: 'compare', icon: 'scale', label: 'clan.tab.compare' },
+  { id: 'stash', icon: 'chest', label: 'clan.tab.stash' },
+  { id: 'loans', icon: 'handshake', label: 'clan.tab.loans' },
+  { id: 'inspect', icon: 'key', label: 'clan.tab.inspect' },
+] as const;
+export type ClanTabId = (typeof CLAN_TABS)[number]['id'];
+
 /** Where the user re-enables hidden items. */
 export const NAV_SETTINGS_PATH = '/configuracoes?s=navigation';
 
@@ -55,12 +66,19 @@ export class NavVisibilityService {
     ),
   );
 
+  readonly hiddenClan = computed(() =>
+    ids(
+      this.cfg.config().nav?.hiddenClanTabs,
+      CLAN_TABS.map((t) => t.id),
+    ),
+  );
+
   readonly visibleTabs = computed(() => NAV_TABS.filter((t) => !this.hiddenTabs().includes(t.id)));
   readonly visibleTools = computed(() =>
     TOOL_TABS.filter((t) => !this.hiddenTools().includes(t.id)),
   );
   readonly isCustomized = computed(
-    () => this.hiddenTabs().length > 0 || this.hiddenTools().length > 0,
+    () => this.hiddenTabs().length > 0 || this.hiddenTools().length > 0 || this.hiddenClan().length > 0,
   );
 
   tabVisible(id: string): boolean {
@@ -71,12 +89,28 @@ export class NavVisibilityService {
     return !this.hiddenTools().includes(id as ToolTabId);
   }
 
+  clanVisible(id: string): boolean {
+    return !this.hiddenClan().includes(id as ClanTabId);
+  }
+
+  setClan(id: ClanTabId, visible: boolean): void {
+    this.cfg.update((c) => ({
+      ...c,
+      nav: {
+        hiddenTabs: this.hiddenTabs(),
+        hiddenTools: this.hiddenTools(),
+        hiddenClanTabs: this.toggle(this.hiddenClan(), id, visible),
+      },
+    }));
+  }
+
   setTab(id: NavTabId, visible: boolean): void {
     this.cfg.update((c) => ({
       ...c,
       nav: {
         hiddenTabs: this.toggle(this.hiddenTabs(), id, visible),
         hiddenTools: this.hiddenTools(),
+        hiddenClanTabs: this.hiddenClan(),
       },
     }));
   }
@@ -87,13 +121,14 @@ export class NavVisibilityService {
       nav: {
         hiddenTabs: this.hiddenTabs(),
         hiddenTools: this.toggle(this.hiddenTools(), id, visible),
+        hiddenClanTabs: this.hiddenClan(),
       },
     }));
   }
 
   /** Back to everything visible; other preferences stay as they are. */
   restore(): void {
-    this.cfg.update((c) => ({ ...c, nav: { hiddenTabs: [], hiddenTools: [] } }));
+    this.cfg.update((c) => ({ ...c, nav: { hiddenTabs: [], hiddenTools: [], hiddenClanTabs: [] } }));
   }
 
   /**

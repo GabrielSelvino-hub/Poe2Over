@@ -93,6 +93,20 @@
           </label>
         }
 
+        <header class="set-head">
+          <h2>{{ 'nav.clan' | t }}</h2>
+          <p>{{ 'set.navigation.clan.sub' | t }}</p>
+        </header>
+
+        @for (t of clanTabs; track t.id) {
+          <label class="set-row">
+            <div class="set-label">
+              <span class="t">{{ t.label | t }}</span>
+            </div>
+            <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="navVis.clanVisible(t.id)" (change)="setNavClan(t.id, $event)" /></div>
+          </label>
+        }
+
         <div class="set-row">
           <div class="set-label">
             <span class="t">{{ 'set.navigation.restore' | t }}</span>

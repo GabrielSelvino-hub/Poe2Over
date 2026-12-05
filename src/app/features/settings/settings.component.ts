@@ -10,9 +10,11 @@ import { LogWatcherService } from '../../core/log-watcher.service';
 import { UpdateService } from '../../core/update.service';
 import { SocialApiService } from '../clan/social-api.service';
 import {
+  CLAN_TABS,
   NAV_TABS,
   TOOL_TABS,
   NavVisibilityService,
+  type ClanTabId,
   type NavTabId,
   type ToolTabId,
 } from '../../core/nav-visibility.service';
@@ -87,6 +89,7 @@ export class SettingsComponent {
   protected readonly navVis = inject(NavVisibilityService);
   protected readonly navTabs = NAV_TABS;
   protected readonly toolTabs = TOOL_TABS;
+  protected readonly clanTabs = CLAN_TABS;
 
   protected setNavTab(id: NavTabId, ev: Event): void {
     this.navVis.setTab(id, (ev.target as HTMLInputElement).checked);
@@ -94,6 +97,10 @@ export class SettingsComponent {
 
   protected setNavTool(id: ToolTabId, ev: Event): void {
     this.navVis.setTool(id, (ev.target as HTMLInputElement).checked);
+  }
+
+  protected setNavClan(id: ClanTabId, ev: Event): void {
+    this.navVis.setClan(id, (ev.target as HTMLInputElement).checked);
   }
 
   protected readonly appScale = computed(() => this.cfg.config().ui.appScale ?? 1.1);

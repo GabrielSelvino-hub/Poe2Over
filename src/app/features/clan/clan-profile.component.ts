@@ -129,109 +129,124 @@ import { SocialApiService } from './social-api.service';
         <div class="kpi">
           <span>Mortes Totais</span><strong class="danger">{{ tracker.totalDeaths() }}</strong>
         </div>
-        <div class="kpi">
-          <span>DPS Arma</span
-          ><strong class="copper">{{ tracker.gearSnapshot().summary.weaponDps || '—' }}</strong>
-        </div>
       </section>
       <section class="panel gear-section">
+        <section class="char-profiles" aria-labelledby="gear-profile-label">
+          <label
+            id="gear-profile-label"
+            class="pf-label"
+            for="gear-profile-select"
+            [title]="'clan.gear.profileHint' | t"
+          >
+            {{ 'clan.gear.profiles' | t }}
+          </label>
+          @if (tracker.gearProfiles().length > 0) {
+            <div class="pf-row">
+              <select
+                id="gear-profile-select"
+                [ngModel]="tracker.activeGearProfile()?.id"
+                (ngModelChange)="selectProfile($event)"
+              >
+                @for (p of tracker.gearProfiles(); track p.id) {
+                  <option [value]="p.id">
+                    {{ p.name || ('clan.gear.profileLegacy' | t) }}
+                  </option>
+                }
+              </select>
+              <button class="btn small" type="button" (click)="startRename()">
+                {{ 'clan.gear.profileRename' | t }}
+              </button>
+              <button
+                class="btn small danger-outline"
+                type="button"
+                (click)="confirmRemoveProfile.set(true)"
+              >
+                {{ 'clan.gear.profileRemove' | t }}
+              </button>
+            </div>
+          } @else {
+            <p class="state-note" role="status">{{ 'clan.gear.profileNone' | t }}</p>
+          }
+          @if (renaming()) {
+            <div class="pf-row">
+              <input
+                [(ngModel)]="renameValue"
+                [placeholder]="'clan.gear.profileNamePh' | t"
+                [attr.aria-label]="'clan.gear.profileRename' | t"
+                maxlength="64"
+                (keyup.enter)="saveRename()"
+                (keyup.escape)="renaming.set(false)"
+              />
+              <button class="btn small primary" type="button" (click)="saveRename()">
+                {{ 'clan.gear.profileSave' | t }}
+              </button>
+              <button class="btn small" type="button" (click)="renaming.set(false)">
+                {{ 'clan.gear.profileCancel' | t }}
+              </button>
+            </div>
+          }
+          @if (confirmRemoveProfile()) {
+            <div class="pf-row" role="group" aria-describedby="pf-remove-msg">
+              <span id="pf-remove-msg" class="state-note">{{
+                'clan.gear.profileRemoveAsk' | t
+              }}</span>
+              <button class="btn small danger-outline" type="button" (click)="removeProfile()">
+                {{ 'clan.gear.profileRemove' | t }}
+              </button>
+              <button class="btn small" type="button" (click)="confirmRemoveProfile.set(false)">
+                {{ 'clan.gear.profileCancel' | t }}
+              </button>
+            </div>
+          }
+          <div class="pf-row">
+            <input
+              [(ngModel)]="newProfileName"
+              [placeholder]="'clan.gear.profileNamePh' | t"
+              [attr.aria-label]="'clan.gear.profileNew' | t"
+              maxlength="64"
+              (keyup.enter)="addProfile()"
+            />
+            <button
+              class="btn small primary-outline"
+              type="button"
+              [disabled]="!newProfileName.trim()"
+              (click)="addProfile()"
+            >
+              <app-icon name="plus" [size]="14" /> {{ 'clan.gear.profileAdd' | t }}
+            </button>
+          </div>
+          @if (profileError(); as pe) {
+            <p class="state-note error" role="alert">{{ pe }}</p>
+          }
+        </section>
         <div class="gear-layout">
-          <app-gear-paperdoll
-            [slots]="shownSlots()"
-            [editable]="own().status !== 'cloud'"
-            [(weaponSet)]="tracker.weaponSet"
-            (remove)="tracker.removeGearSlot($event)"
-          />
+          <div class="doll-wrap">
+            <app-gear-paperdoll
+              [slots]="shownSlots()"
+              [editable]="own().status !== 'cloud'"
+              [(weaponSet)]="tracker.weaponSet"
+              (remove)="tracker.removeGearSlot($event)"
+            />
+            <span class="info-tip">
+              <button
+                class="info-btn"
+                type="button"
+                aria-label="Como capturar o gear"
+                aria-describedby="gear-info-pop"
+              >
+                <app-icon name="help" [size]="16" />
+              </button>
+              <span id="gear-info-pop" class="info-pop" role="tooltip">
+                <p>
+                  Ative a captura e aperte <strong>Ctrl+Alt+C</strong> (ou sua Omnikey) com o mouse
+                  sobre cada peça equipada no PoE 2. O app só lê o texto que o próprio jogo copia
+                  nessa hora: não lê memória nem tela, e é uma ação por tecla. Armas vão para o
+                  conjunto (I ou II) que estiver aberto ao lado.
+                </p>
+              </span>
+            </span>
+          </div>
           <div class="gear-side">
-            <h3>
-              <app-icon name="swords" [size]="18" /> Meu Gear & Armas ({{ shownCount() }}/{{
-                slots.length
-              }})
-            </h3>
-            <section class="char-profiles" aria-labelledby="gear-profile-label">
-              <label id="gear-profile-label" class="pf-label" for="gear-profile-select">
-                {{ 'clan.gear.profiles' | t }}
-              </label>
-              @if (tracker.gearProfiles().length > 0) {
-                <div class="pf-row">
-                  <select
-                    id="gear-profile-select"
-                    [ngModel]="tracker.activeGearProfile()?.id"
-                    (ngModelChange)="selectProfile($event)"
-                  >
-                    @for (p of tracker.gearProfiles(); track p.id) {
-                      <option [value]="p.id">
-                        {{ p.name || ('clan.gear.profileLegacy' | t) }}
-                      </option>
-                    }
-                  </select>
-                  <button class="btn small" type="button" (click)="startRename()">
-                    {{ 'clan.gear.profileRename' | t }}
-                  </button>
-                  <button
-                    class="btn small danger-outline"
-                    type="button"
-                    (click)="confirmRemoveProfile.set(true)"
-                  >
-                    {{ 'clan.gear.profileRemove' | t }}
-                  </button>
-                </div>
-              } @else {
-                <p class="state-note" role="status">{{ 'clan.gear.profileNone' | t }}</p>
-              }
-              @if (renaming()) {
-                <div class="pf-row">
-                  <input
-                    [(ngModel)]="renameValue"
-                    [placeholder]="'clan.gear.profileNamePh' | t"
-                    [attr.aria-label]="'clan.gear.profileRename' | t"
-                    maxlength="64"
-                    (keyup.enter)="saveRename()"
-                    (keyup.escape)="renaming.set(false)"
-                  />
-                  <button class="btn small primary" type="button" (click)="saveRename()">
-                    {{ 'clan.gear.profileSave' | t }}
-                  </button>
-                  <button class="btn small" type="button" (click)="renaming.set(false)">
-                    {{ 'clan.gear.profileCancel' | t }}
-                  </button>
-                </div>
-              }
-              @if (confirmRemoveProfile()) {
-                <div class="pf-row" role="group" aria-describedby="pf-remove-msg">
-                  <span id="pf-remove-msg" class="state-note">{{
-                    'clan.gear.profileRemoveAsk' | t
-                  }}</span>
-                  <button class="btn small danger-outline" type="button" (click)="removeProfile()">
-                    {{ 'clan.gear.profileRemove' | t }}
-                  </button>
-                  <button class="btn small" type="button" (click)="confirmRemoveProfile.set(false)">
-                    {{ 'clan.gear.profileCancel' | t }}
-                  </button>
-                </div>
-              }
-              <div class="pf-row">
-                <input
-                  [(ngModel)]="newProfileName"
-                  [placeholder]="'clan.gear.profileNamePh' | t"
-                  [attr.aria-label]="'clan.gear.profileNew' | t"
-                  maxlength="64"
-                  (keyup.enter)="addProfile()"
-                />
-                <button
-                  class="btn small primary-outline"
-                  type="button"
-                  [disabled]="!newProfileName.trim()"
-                  (click)="addProfile()"
-                >
-                  <app-icon name="plus" [size]="14" /> {{ 'clan.gear.profileAdd' | t }}
-                </button>
-              </div>
-              @if (profileError(); as pe) {
-                <p class="state-note error" role="alert">{{ pe }}</p>
-              }
-              <p class="state-note">{{ 'clan.gear.profileHint' | t }}</p>
-            </section>
             @switch (own().status) {
               @case ('loading') {
                 <p class="state-note" role="status">{{ 'clan.gear.loading' | t }}</p>
@@ -290,12 +305,70 @@ import { SocialApiService } from './social-api.service';
             @if (importedMsg(); as msg) {
               <p class="state-note" role="status">{{ msg }}</p>
             }
-            <p class="sub">
-              Ative a captura e aperte <strong>Ctrl+Alt+C</strong> (ou sua Omnikey) com o mouse
-              sobre cada peça equipada no PoE 2. O app só lê o texto que o próprio jogo copia nessa
-              hora: não lê memória nem tela, e é uma ação por tecla. Armas vão para o conjunto (I ou
-              II) que estiver aberto ao lado.
-            </p>
+            <div class="coin-block">
+              <h3><app-icon name="coins" [size]="17" /> Moedas & Personagem</h3>
+              <div class="gold-row">
+                <div class="cur-inputs">
+                  <label
+                    ><span>Divinos</span
+                    ><input
+                      type="number"
+                      min="0"
+                      [(ngModel)]="curDivine"
+                      [placeholder]="tracker.currency().divine.toString()"
+                  /></label>
+                  <label
+                    ><span>Exaltados</span
+                    ><input
+                      type="number"
+                      min="0"
+                      [(ngModel)]="curExalted"
+                      [placeholder]="tracker.currency().exalted.toString()"
+                  /></label>
+                  <label
+                    ><span>Caos</span
+                    ><input
+                      type="number"
+                      min="0"
+                      [(ngModel)]="curChaos"
+                      [placeholder]="tracker.currency().chaos.toString()"
+                  /></label>
+                </div>
+                <div class="gold-record" [title]="wealth.parts(tracker.currency())">
+                  <span>Patrimônio</span>
+                  <strong>{{ wealth.format(tracker.currency()) }}</strong>
+                </div>
+              </div>
+              <button class="btn primary small save-cur" (click)="saveCurrency()">
+                Salvar moedas
+              </button>
+              <p class="sub">
+                Quantos Divinos, Exaltados e Caos você tem. O total é convertido com os preços da
+                aba Economia e aparece para o clã.
+              </p>
+
+              <div class="char-edit">
+                <input [(ngModel)]="charName" [placeholder]="tracker.character()" />
+                <input [(ngModel)]="charClass" [placeholder]="tracker.className() || 'Classe'" />
+                <input
+                  type="number"
+                  min="1"
+                  max="100"
+                  [(ngModel)]="charLevel"
+                  style="max-width:74px"
+                  [placeholder]="tracker.level().toString()"
+                />
+                <input [(ngModel)]="charLeague" [placeholder]="tracker.league()" />
+                <button class="btn small" (click)="saveChar()">Atualizar</button>
+              </div>
+              <p class="tip">
+                Dica: use <code>/played</code> e <code>/deaths</code> no chat do PoE 2 (ou pela aba
+                Macros) — o app lê a resposta do <code>Client.txt</code> automaticamente!
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="gear-tools">
             <button
               class="btn capture-btn"
               [class.capture-on]="api.captureMode() === 'gear'"
@@ -306,9 +379,10 @@ import { SocialApiService } from './social-api.service';
                 (api.captureMode() === 'gear' ? 'clan.gear.captureOn' : 'clan.gear.captureOff') | t
               }}
             </button>
-            <div class="paste-box">
+            <details class="paste-box">
+              <summary>{{ 'clan.gear.pasteBtn' | t }}</summary>
               <textarea
-                rows="4"
+                rows="2"
                 [(ngModel)]="pasteText"
                 [placeholder]="'clan.gear.pastePlaceholder' | t"
               ></textarea>
@@ -327,83 +401,14 @@ import { SocialApiService } from './social-api.service';
                   <app-icon name="plus" [size]="14" /> {{ 'clan.gear.pasteBtn' | t }}
                 </button>
               </div>
-            </div>
-          </div>
+            </details>
         </div>
       </section>
-
-      <div class="top-grid">
-        <section class="panel">
-          <h3><app-icon name="coins" [size]="17" /> Moedas & Personagem</h3>
-          <div class="gold-row">
-            <div class="cur-inputs">
-              <label
-                ><span>Divinos</span
-                ><input
-                  type="number"
-                  min="0"
-                  [(ngModel)]="curDivine"
-                  [placeholder]="tracker.currency().divine.toString()"
-              /></label>
-              <label
-                ><span>Exaltados</span
-                ><input
-                  type="number"
-                  min="0"
-                  [(ngModel)]="curExalted"
-                  [placeholder]="tracker.currency().exalted.toString()"
-              /></label>
-              <label
-                ><span>Caos</span
-                ><input
-                  type="number"
-                  min="0"
-                  [(ngModel)]="curChaos"
-                  [placeholder]="tracker.currency().chaos.toString()"
-              /></label>
-              <button class="btn primary small" (click)="saveCurrency()">Salvar</button>
-            </div>
-            <div class="gold-record" [title]="wealth.parts(tracker.currency())">
-              <span>Patrimônio</span>
-              <strong>{{ wealth.format(tracker.currency()) }}</strong>
-            </div>
-          </div>
-          <p class="sub">
-            Quantos Divinos, Exaltados e Caos você tem. O total é convertido com os preços da aba
-            Economia e aparece para o clã.
-          </p>
-
-          <div class="char-edit">
-            <input [(ngModel)]="charName" [placeholder]="tracker.character()" />
-            <input [(ngModel)]="charClass" [placeholder]="tracker.className() || 'Classe'" />
-            <input
-              type="number"
-              min="1"
-              max="100"
-              [(ngModel)]="charLevel"
-              style="max-width:74px"
-              [placeholder]="tracker.level().toString()"
-            />
-            <input [(ngModel)]="charLeague" [placeholder]="tracker.league()" />
-            <button class="btn small" (click)="saveChar()">Atualizar</button>
-          </div>
-          <p class="tip">
-            Dica: use <code>/played</code> e <code>/deaths</code> no chat do PoE 2 (ou pela aba
-            Macros) — o app lê a resposta do <code>Client.txt</code> automaticamente!
-          </p>
-        </section>
-      </div>
 
       <app-loot-filters-panel />
     }
   `,
   styles: `
-    .top-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-      gap: 16px;
-      margin-bottom: 16px;
-    }
     .panel {
       background: var(--panel);
       border: 1px solid var(--line-2);
@@ -639,28 +644,147 @@ import { SocialApiService } from './social-api.service';
       display: flex;
       gap: 22px;
       align-items: flex-start;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
     }
     .gear-side {
-      flex: 1;
-      min-width: 300px;
+      flex: 1 1 0;
+      min-width: 240px;
       display: flex;
       flex-direction: column;
       gap: 10px;
     }
+    .doll-wrap {
+      position: relative;
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .info-tip {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      z-index: 5;
+    }
+    .info-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1px solid var(--copper-dim);
+      background: rgba(0, 0, 0, 0.45);
+      color: var(--copper-2);
+      cursor: help;
+    }
+    .info-btn:hover,
+    .info-btn:focus-visible {
+      color: var(--text);
+      border-color: var(--copper-2);
+      outline: none;
+    }
+    /* Notification-style popover: opens on hover or keyboard focus, never blocks the paper doll when closed. */
+    .info-pop {
+      position: absolute;
+      top: 36px;
+      right: 0;
+      width: min(340px, 72vw);
+      padding: 10px 12px;
+      border: 1px solid var(--copper-dim);
+      border-radius: 10px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      color: var(--text-2);
+      font-size: var(--fs-xs);
+      line-height: 1.5;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s;
+    }
+    .info-pop p {
+      margin: 0;
+    }
+    .info-tip:hover .info-pop,
+    .info-tip:focus-within .info-pop {
+      visibility: visible;
+      opacity: 1;
+    }
+    .coin-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line-2);
+    }
+    .coin-block h3 {
+      margin: 0;
+    }
+    .coin-block .gold-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-bottom: 0;
+    }
+    .coin-block .cur-inputs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .coin-block .cur-inputs input {
+      width: 100%;
+      min-width: 0;
+    }
+    .coin-block .gold-record {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+    }
+    .coin-block .save-cur {
+      align-self: flex-end;
+    }
+    .coin-block .char-edit {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 0;
+    }
+    .coin-block .char-edit input {
+      min-width: 0;
+      max-width: none !important;
+      width: 100%;
+    }
+    .coin-block .char-edit button {
+      grid-column: 1 / -1;
+      justify-self: end;
+    }
     .gear-side .sub {
       margin: 0;
+    }
+    .gear-tools {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 14px;
     }
     .capture-btn {
       align-self: flex-start;
     }
+    /* One compact toolbar above the paper doll: label, character picker and the new-character field on one row. */
     .char-profiles {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding: 8px 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin-bottom: 12px;
+      padding: 6px 10px;
       border: 1px solid var(--line-2);
       border-radius: 8px;
+    }
+    .char-profiles > .state-note {
+      flex-basis: 100%;
+      margin: 0;
     }
     .pf-label {
       font-size: var(--fs-xs);
@@ -672,10 +796,16 @@ import { SocialApiService } from './social-api.service';
       align-items: center;
       flex-wrap: wrap;
     }
+    .char-profiles .pf-row {
+      flex-wrap: nowrap;
+    }
+    .char-profiles .btn {
+      white-space: nowrap;
+    }
     .pf-row select,
     .pf-row input {
-      flex: 1;
-      min-width: 140px;
+      flex: 0 1 170px;
+      min-width: 110px;
       padding: 6px 9px;
       font-size: var(--fs-xs);
     }
@@ -688,6 +818,12 @@ import { SocialApiService } from './social-api.service';
       display: flex;
       flex-direction: column;
       gap: 8px;
+    }
+    .paste-box summary {
+      cursor: pointer;
+      font-size: var(--fs-xs);
+      color: var(--text-2);
+      margin-bottom: 8px;
     }
     .paste-box textarea {
       width: 100%;

@@ -1034,6 +1034,7 @@ export const EN: Record<string, string> = {
     'Choose which tabs appear in the top bar. Visibility only: nothing is deleted and alarms, HUD and hotkeys keep working.',
   'set.navigation.settingsFixed': 'Always visible, so you can re-enable the rest.',
   'set.navigation.tools.sub': 'Sub-tabs of the Tools tab.',
+  'set.navigation.clan.sub': 'Sub-tabs of the Clan tab.',
   'set.navigation.toolsHidden':
     'The Tools tab is hidden: your choices below are kept for when it comes back.',
   'set.navigation.placeholder': 'Still in development ("Coming soon").',

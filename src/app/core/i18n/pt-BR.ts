@@ -1036,6 +1036,7 @@ export const PT_BR: Record<string, string> = {
     'Escolha quais abas aparecem na barra superior. Só muda a visibilidade: nada é apagado e alarmes, HUD e atalhos continuam funcionando.',
   'set.navigation.settingsFixed': 'Sempre visível, para você conseguir reativar o resto.',
   'set.navigation.tools.sub': 'Subabas da aba Ferramentas.',
+  'set.navigation.clan.sub': 'Subabas da aba Clã.',
   'set.navigation.toolsHidden':
     'A aba Ferramentas está oculta: suas escolhas abaixo ficam guardadas para quando ela voltar.',
   'set.navigation.placeholder': 'Ainda em desenvolvimento ("Em breve").',

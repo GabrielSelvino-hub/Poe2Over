@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { bridge } from '../../core/bridge';
+import { NavVisibilityService } from '../../core/nav-visibility.service';
 import { TPipe } from '../../core/i18n/i18n';
 import { IconComponent } from '../../shared/icon.component';
 import { ClanCompareComponent } from './clan-compare.component';
@@ -35,6 +36,7 @@ const TAB_IDS: ClanTab[] = ['members', 'profile', 'compare', 'stash', 'loans', '
 })
 export class ClanComponent {
   protected api = inject(SocialApiService);
+  protected navVis = inject(NavVisibilityService);
 
   protected readonly tab = signal<ClanTab>('members');
   protected readonly compareTargetId = signal<string | null>(null);
@@ -53,6 +55,10 @@ export class ClanComponent {
     { id: 'loans', icon: 'handshake', title: 'clan.tab.loans' },
     { id: 'inspect', icon: 'key', title: 'clan.tab.inspect' },
   ];
+
+  protected readonly visibleTabs = computed(() =>
+    this.tabs.filter((t) => this.navVis.clanVisible(t.id)),
+  );
 
   constructor() {
     void this.api.init();

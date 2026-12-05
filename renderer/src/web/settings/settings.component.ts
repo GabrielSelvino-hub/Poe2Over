@@ -9,15 +9,12 @@ import { IconComponent } from '../ui/icon.component';
 import { CampaignSettingsComponent } from '../leveling/campaign-settings.component';
 import { MapsSettingsComponent } from '../map-check/maps-settings.component';
 import { RegexSettingsComponent } from '../stash-search/regex-settings.component';
-import { SECTIONS, SUPPORT_SECTION, type Section, SettingsState } from './settings.state';
-import { SettingsAppearanceComponent } from './settings-appearance.component';
+import { SECTIONS, SUPPORT_SECTION, SettingsState, sectionAlias } from './settings.state';
 import { SettingsGameComponent } from './settings-game.component';
 import { SettingsHotkeysComponent } from './settings-hotkeys.component';
 import { SettingsOverlaysComponent } from './settings-overlays.component';
 import { SettingsPriceComponent } from './settings-price.component';
-import { SettingsPobComponent } from './settings-pob.component';
 import { SettingsObsComponent } from './settings-obs.component';
-import { SettingsBehaviorComponent } from './settings-behavior.component';
 import { SettingsVersionComponent } from './settings-version.component';
 import { SettingsAboutComponent } from './settings-about.component';
 import { SettingsSupportComponent } from './settings-support.component';
@@ -30,14 +27,11 @@ import { SettingsSupportComponent } from './settings-support.component';
     CampaignSettingsComponent,
     RegexSettingsComponent,
     MapsSettingsComponent,
-    SettingsAppearanceComponent,
     SettingsGameComponent,
     SettingsHotkeysComponent,
     SettingsOverlaysComponent,
     SettingsPriceComponent,
-    SettingsPobComponent,
     SettingsObsComponent,
-    SettingsBehaviorComponent,
     SettingsVersionComponent,
     SettingsAboutComponent,
     SettingsSupportComponent,
@@ -56,8 +50,8 @@ export class SettingsComponent {
   constructor() {
     // Links like the red (!) button (?s=hotkeys) or the PoB2 tab (?s=pob) open their section, even with Settings already open.
     this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
-      const s = /[?&]s=([a-z]+)/.exec(location.hash)?.[1];
-      if (s && SECTIONS.some((x) => x.id === s)) this.state.section.set(s as Section);
+      const s = sectionAlias(/[?&]s=([a-z]+)/.exec(location.hash)?.[1]);
+      if (s && SECTIONS.some((x) => x.id === s)) this.state.section.set(s);
     });
   }
 }

@@ -84,8 +84,10 @@ async function clipboardTickInner() {
     const isItem = looksLikeItem(text);
     // The game did not copy an item (cursor on an empty spot): do not let a price/compare request pick up some later copy.
     if (!isItem) {
-      priceWindow.takePendingPrice();
-      compareWindow.takePendingCompare();
+      const pricePend = priceWindow.takePendingPrice();
+      const comparePend = compareWindow.takePendingCompare();
+      // Only the fact is logged, never the copied text.
+      if (pricePend || comparePend) dlog('cópia sem item (cursor fora do item?)', { preco: !!pricePend, comparar: !!comparePend });
     }
     if (isItem) {
       // Focus measured now (not the last second's): the player has just copied in the game.

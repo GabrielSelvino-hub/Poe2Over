@@ -1,6 +1,6 @@
 'use strict';
 /**
- * ESC with the game focused.
+ * ESC (held) and Shift+Space with the game focused: open the Guide over the game.
  */
 const { isKeyDown, sendKeyTap } = require('../app/win32.cjs');
 const { globalShortcut } = require('electron');
@@ -19,6 +19,20 @@ const regexMenu = require('../windowing/regex-menu.cjs');
  */
 let escWatch = null;
 
+/** Puts the Guide over the game, closing our small overlays first (they would sit on top of it). */
+function openGuideOverGame() {
+  itemWindow.hideItem();
+  priceWindow.hidePrice();
+  if (macroMenu.isMacroOpen()) macroMenu.closeMacroMenu();
+  if (regexMenu.isRegexOpen()) regexMenu.closeRegexMenu();
+  mainWindow.showMainOverGame();
+}
+
+/** Shift+Space with PoE2 focused: opens the Guide right away (same as holding ESC, one key = one action). */
+function onOpenHotkey() {
+  openGuideOverGame();
+}
+
 function onEscHotkey() {
   if (escWatch) return; // auto-repeat while the key is held down
   const started = Date.now();
@@ -29,11 +43,7 @@ function onEscHotkey() {
     const down = isKeyDown(0x1b);
     if (down && !opened && Date.now() - started >= holdMs) {
       opened = true;
-      itemWindow.hideItem();
-      priceWindow.hidePrice();
-      if (macroMenu.isMacroOpen()) macroMenu.closeMacroMenu();
-      if (regexMenu.isRegexOpen()) regexMenu.closeRegexMenu();
-      mainWindow.showMainOverGame();
+      openGuideOverGame();
     }
     if (!down || Date.now() - started > 10000) {
       clearInterval(escWatch);
@@ -68,4 +78,4 @@ function passEscToGame() {
   }, 60);
 }
 
-Object.assign(exports, { onEscHotkey });
+Object.assign(exports, { onEscHotkey, onOpenHotkey });

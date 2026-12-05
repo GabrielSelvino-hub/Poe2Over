@@ -15,7 +15,6 @@ export class LogWatcherService {
   readonly character = signal<string>('');
   readonly className = signal<string>('');
   readonly level = signal<number | null>(null);
-  readonly onLoginScreen = signal(false);
   readonly file = signal<string | null>(null);
   readonly status = signal<'waiting' | 'ok' | 'not-found' | 'error'>('waiting');
   readonly env = signal<EnvInfo>({ focusDetection: false, poeFocused: true, appFocused: true, idleSec: 0 });
@@ -54,7 +53,6 @@ export class LogWatcherService {
       case 'area':
         this.areaId.set(ev.areaId);
         this.areaLevel.set(ev.areaLevel);
-        this.onLoginScreen.set(false);
         this.area$.next(ev);
         if (!ev.initial) this.areaEntered$.next(ev);
         break;
@@ -72,7 +70,6 @@ export class LogWatcherService {
         if (!ev.initial && (!this.character() || ev.character === this.character())) this.death$.next();
         break;
       case 'login':
-        this.onLoginScreen.set(true);
         this.login$.next();
         break;
     }

@@ -15,6 +15,9 @@ const compareWindow = require('../windowing/compare-window.cjs');
 const priceWindow = require('../windowing/price-window.cjs');
 const regexMenu = require('../windowing/regex-menu.cjs');
 
+/** Second way to open the Guide over the game, next to holding ESC (author's request). */
+const OPEN_GUIDE_KEY = 'Shift+Space';
+
 function tryRegister(accel, fn) {
   try {
     // register() returns false (without an error) when another program already uses the combination.
@@ -39,9 +42,23 @@ function registerHotkeys() {
     if (accel) tryRegister(accel, fn);
   };
   bindFn(hk.hideout, () => chat.sendChatCommand('/hideout', hk.hideout).catch((err) => dlog('hideout: erro', { msg: err.message })));
-  if (shared.config?.window?.escMenu !== false) bindFn('Escape', escapeKey.onEscHotkey);
-  bindFn(hk.macroMenu, () => (macroMenu.isMacroOpen() ? macroMenu.closeMacroMenu() : macroMenu.openMacroMenu()));
-  bindFn(hk.regexMenu, () => (regexMenu.isRegexOpen() ? regexMenu.closeRegexMenu() : regexMenu.openRegexMenu()));
+  if (shared.config?.window?.escMenu !== false) {
+    bindFn('Escape', escapeKey.onEscHotkey);
+    // A player key already set to Shift+Space wins: not a conflict with another program, so nothing to warn about.
+    const ownKeys = Object.values(hk).map((k) => String(k || '').toLowerCase());
+    if (!ownKeys.includes(OPEN_GUIDE_KEY.toLowerCase())) bindFn(OPEN_GUIDE_KEY, escapeKey.onOpenHotkey);
+  }
+  // Same key toggles the menu: a press that closes it is logged, so "pressed and nothing opened" can be explained.
+  bindFn(hk.macroMenu, () => {
+    if (!macroMenu.isMacroOpen()) return void macroMenu.openMacroMenu();
+    dlog('macros: menu fechado pela tecla');
+    macroMenu.closeMacroMenu();
+  });
+  bindFn(hk.regexMenu, () => {
+    if (!regexMenu.isRegexOpen()) return void regexMenu.openRegexMenu();
+    dlog('regex rapida: menu fechado pela tecla');
+    regexMenu.closeRegexMenu();
+  });
   if (shared.config?.price?.enabled !== false) {
     if (hk.priceLocked && hk.priceLocked === hk.priceCheck) dlog('atalhos de preço iguais: só o primeiro vale', { key: hk.priceLocked });
     bindFn(hk.priceLocked, () => priceWindow.startPriceCheck(true));

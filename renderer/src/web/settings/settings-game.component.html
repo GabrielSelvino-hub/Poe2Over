@@ -3,6 +3,8 @@
   <p>{{ 'set.game.sub' | t }}</p>
 </header>
 
+<h3 class="set-group">Path of Exile 2</h3>
+
 <div class="set-row">
   <div class="set-label">
     <span class="t">{{ 'set.log' | t }}</span>
@@ -61,3 +63,5 @@
     <input class="text" [ngModel]="state.c().window.gameTitle ?? ''" (change)="setGameTitle($any($event.target).value)" [placeholder]="'set.gameTitle.ph' | t" />
   </div>
 </div>
+
+<app-settings-pob />

@@ -452,6 +452,9 @@ export interface ExiladoCompareApi {
   size(height: number): void;
   close(): void;
   pin(pinned: boolean): void;
+  /** Drags the card by the top bar (follows the cursor until the button is released). */
+  dragStart(): void;
+  dragEnd(): void;
   openFromItem(text: string): void;
 }
 

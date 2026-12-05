@@ -23,6 +23,8 @@
 
 /* Top bar: build name and context, pin and close. */
 .topbar {
+  cursor: grab;
+  user-select: none;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -57,6 +59,10 @@
   border-radius: 999px;
   color: var(--copper-2);
   letter-spacing: 0.08em;
+}
+
+.topbar.dragging {
+  cursor: grabbing;
 }
 
 .tb-btn {

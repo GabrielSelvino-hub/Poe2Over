@@ -34,6 +34,8 @@ export class CompareOverlayComponent implements AfterViewInit, OnDestroy {
   protected readonly selectedSlot = signal('');
   /** Full comparison open; kept from one item to the next. */
   protected readonly expanded = signal(false);
+  /** Top bar held down to move the card. */
+  protected readonly dragging = signal(false);
 
   private readonly errorCode = computed(() => {
     const code = String(this.state()?.code || '');
@@ -79,5 +81,28 @@ export class CompareOverlayComponent implements AfterViewInit, OnDestroy {
 
   protected close(): void {
     bridge.compare.close();
+  }
+
+  /** Drag the card by the top bar, like the price window (pinned or not). A click without moving is still a click. */
+  protected barDown(e: MouseEvent): void {
+    const t = e.target as HTMLElement | null;
+    if (e.button !== 0 || t?.closest('.tb-btn')) return;
+    e.preventDefault();
+    const onUp = () => {
+      window.removeEventListener('mouseup', onUp, true);
+      window.removeEventListener('mousemove', onMove, true);
+      window.removeEventListener('blur', onUp);
+      this.dragging.set(false);
+      bridge.compare.dragEnd();
+    };
+    // A release the card did not see (button already up on the next move, or the window lost the mouse) also ends it.
+    const onMove = (m: MouseEvent) => {
+      if ((m.buttons & 1) === 0) onUp();
+    };
+    window.addEventListener('mouseup', onUp, true);
+    window.addEventListener('mousemove', onMove, true);
+    window.addEventListener('blur', onUp);
+    this.dragging.set(true);
+    bridge.compare.dragStart();
   }
 }

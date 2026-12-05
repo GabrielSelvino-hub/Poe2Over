@@ -5,7 +5,8 @@
 const { BrowserWindow, screen, ipcMain } = require('electron');
 const { foregroundInfo, copyItemForPrice, isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
-const { PRELOAD } = require('../app/constants.cjs');
+const { dlog } = require('../app/debug-log.cjs');
+const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { tr } = require('../app/lang.cjs');
 const { compareWidth, compareZoom, applyZoom } = require('./zoom.cjs');
 const obsMirror = require('../server/obs-mirror.cjs');
@@ -26,11 +27,15 @@ const compareState = {
   lastKey: 0,
   seq: 0,
   lastPayload: null,
+  /** Where the player dragged the card to: it stays there (only the height changes) until the next item. */
+  moved: null,
 };
 
 let compareWatch = null;
 let comparePoll = null;
 let compareClickWasDown = false;
+/** Dragging the card by the top bar: it follows the cursor until the button is released. */
+let compareDragTimer = null;
 
 function createCompareWindow() {
   shared.compareWin = new BrowserWindow({
@@ -73,7 +78,10 @@ function placeCompareWindow(keepTop = false) {
     if (x + w > bounds.x + bounds.width - 8) x = c.x - w - 28;
     y = c.y - Math.round(h / 3);
   }
-  if (keepTop) {
+  if (compareState.moved) {
+    x = compareState.moved.x;
+    y = compareState.moved.y;
+  } else if (keepTop) {
     const cur = shared.compareWin.getBounds();
     x = cur.x;
     y = cur.y;
@@ -110,6 +118,7 @@ async function openCompareCard() {
   compareState.readyAt = 0;
   compareState.visible = true;
   compareState.engaged = false;
+  compareState.moved = null;
   compareClickWasDown = false;
   return true;
 }
@@ -151,8 +160,42 @@ async function showCompare(text) {
   else emit({ status: 'error', error: res.error, code: res.code, details: res.details ?? null });
 }
 
+function endCompareDrag() {
+  if (!compareDragTimer) return;
+  clearInterval(compareDragTimer);
+  compareDragTimer = null;
+}
+
+/** Same drag as the price window: follows the cursor; a plain click (no movement) does not move the card. */
+function startCompareDrag() {
+  if (!shared.compareWin || shared.compareWin.isDestroyed() || !compareState.visible) return;
+  endCompareDrag();
+  const cur = screen.getCursorScreenPoint();
+  const b0 = shared.compareWin.getBounds();
+  const off = { x: cur.x - b0.x, y: cur.y - b0.y };
+  let lx = null;
+  let ly = null;
+  const t0 = Date.now();
+  compareDragTimer = setInterval(() => {
+    if (!shared.compareWin || shared.compareWin.isDestroyed() || !compareState.visible) return endCompareDrag();
+    if (Date.now() - t0 > 250 && !isKeyDown(0x01)) return endCompareDrag();
+    const p = screen.getCursorScreenPoint();
+    const x = p.x - off.x;
+    const y = p.y - off.y;
+    if (x === lx && y === ly) return;
+    lx = x;
+    ly = y;
+    if (!compareState.moved && Math.hypot(p.x - cur.x, p.y - cur.y) < 4) return;
+    compareState.moved = { x, y };
+    compareState.engaged = true;
+    const w = shared.compareWin.getBounds();
+    shared.compareWin.setBounds({ x: Math.round(x), y: Math.round(y), width: w.width, height: w.height });
+  }, DRAG_MS);
+}
+
 function hideCompare() {
   if (!shared.compareWin || !compareState.visible) return;
+  endCompareDrag();
   compareState.visible = false;
   compareState.pinned = false;
   compareState.engaged = false;
@@ -204,17 +247,27 @@ function startCompareCheck() {
   const now = Date.now();
   // Auto-repeat is ignored; a new press while still waiting for the item copies again and restarts the wait (like
   // Exiled Exchange 2), so pressing again after a missed copy works right away.
-  if (now - compareState.lastKey < 350) return;
+  // Logged so a "nothing happened" report can be told apart from a key that never reached the app.
+  if (now - compareState.lastKey < 350) {
+    dlog('comparar: tecla ignorada', { motivo: 'repetida' });
+    return;
+  }
+  dlog('comparar: tecla', { deNovo: !!compareState.pending });
   compareState.lastKey = now;
   const fg = foregroundInfo();
-  if (!fg.poeFocused) return;
+  if (!fg.poeFocused) {
+    dlog('comparar: atalho ignorado (jogo sem foco)', { cls: fg.className || '' });
+    return;
+  }
   const accel = shared.config?.hotkeys?.pobCompare || 'Ctrl+Shift+C';
   compareState.pending = { until: now + 1500 };
   // Same single Ctrl+Alt+C the price check sends (one key from the player = one action).
-  copyItemForPrice(accel, false);
+  copyItemForPrice(accel);
   if (comparePoll) clearInterval(comparePoll);
   comparePoll = setInterval(() => {
     if (!compareState.pending || Date.now() > compareState.pending.until) {
+      // The game did not answer the item copy in time (no item under the cursor, or the keys did not reach it).
+      if (compareState.pending) dlog('comparar: o jogo não copiou o item a tempo');
       clearInterval(comparePoll);
       comparePoll = null;
       compareState.pending = null;
@@ -230,6 +283,8 @@ function registerCompareIpc() {
     if (compareState.visible) placeCompareWindow(compareState.readyAt > 0 && Date.now() - compareState.readyAt > 400);
   });
   ipcMain.on('compare:close', () => hideCompare());
+  ipcMain.on('compare:drag-start', () => startCompareDrag());
+  ipcMain.on('compare:drag-end', () => endCompareDrag());
   ipcMain.on('compare:pin', (_e, pinned) => {
     compareState.pinned = !!pinned;
     if (compareState.lastPayload) emitCompareState({ ...compareState.lastPayload, pinned: compareState.pinned });

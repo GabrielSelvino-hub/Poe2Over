@@ -6,11 +6,13 @@ import { LogWatcherService } from '../background/log-watcher.service';
 import { IconComponent } from '../ui/icon.component';
 import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { TPipe } from '../i18n/i18n';
+import { SettingsPobComponent } from './settings-pob.component';
 import { SettingsState } from './settings.state';
+import { shortPath } from './short-path';
 
 @Component({
   selector: 'app-settings-game',
-  imports: [TPipe, IconComponent, SelectComponent, FormsModule],
+  imports: [TPipe, IconComponent, SelectComponent, FormsModule, SettingsPobComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './settings-game.component.html',
@@ -66,10 +68,5 @@ export class SettingsGameComponent {
     }
   }
 
-  /** Shows only the end of the path (without the user folder). */
-  protected shortPath(file: string | null | undefined): string {
-    if (!file) return '';
-    const parts = file.split(/[\\/]/);
-    return parts.length > 3 ? '…\\' + parts.slice(-3).join('\\') : file;
-  }
+  protected readonly shortPath = shortPath;
 }

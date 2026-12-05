@@ -6,61 +6,80 @@
 <label class="set-row">
   <div class="set-label">
     <span class="t">{{ 'set.obs.enable' | t }}</span>
+    @if (obs().enabled && obsStatus()) {
+      <span class="d obs-state" [class.ok]="obsStatus()?.running" [class.warn]="!obsStatus()?.running">
+        <span class="dot"></span>{{ (obsStatus()?.running ? 'set.obs.on' : 'set.obs.off') | t }}
+      </span>
+      @if (obsStatus()?.error) {
+        <span class="d warn">{{ obsStatus()?.error }}</span>
+      }
+    }
   </div>
   <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="obs().enabled" (change)="obsToggle($event)" /></div>
 </label>
 
 @if (obs().enabled) {
-  <div class="set-row stack">
-    <div class="obs-status">
-      <span class="status-dot" [class.ok]="obsStatus()?.running" [class.bad]="obsStatus() && !obsStatus()?.running">
-        {{ (obsStatus()?.running ? 'set.obs.on' : 'set.obs.off') | t }}
-      </span>
-      @if (obsStatus()?.error) {
-        <span class="set-note warn">{{ obsStatus()?.error }}</span>
-      }
+  <!-- One Browser source per overlay (recommended) -->
+  <h3 class="set-group gap">{{ 'set.obs.g.single' | t }}</h3>
+  <p class="set-intro">{{ 'set.obs.single.d' | t }}</p>
+  <div class="obs-table">
+    <div class="obs-tr obs-th">
+      <span>{{ 'set.obs.col.source' | t }}</span>
+      <span>{{ 'set.obs.col.size' | t }}</span>
+      <span>{{ 'set.obs.col.action' | t }}</span>
     </div>
-    <p class="set-note">{{ 'set.obs.hudOnly.d' | t }}</p>
-    @for (o of ['hud', 'alarm', 'note', 'main']; track o) {
-      <div class="obs-link">
-        <b class="obs-name">{{ 'set.obs.link.' + o | t }}</b>
-        <code>{{ obsUrl(true, o) }}</code>
-        <button class="btn small" (click)="obsCopy(o)">
-          <app-icon [name]="obsCopied() ? 'check' : 'copy'" [size]="16" />
-          {{ (obsCopied() ? 'set.obs.copied' : 'set.obs.copy') | t }}
-        </button>
+    @for (s of sources; track s.id) {
+      <div class="obs-tr">
+        <span class="obs-src">
+          <app-icon [name]="s.icon" [size]="18" />
+          <span class="obs-txt">
+            <b>{{ 'set.obs.src.' + s.id | t }}</b>
+            <small>{{ 'set.obs.src.' + s.id + '.d' | t }}</small>
+          </span>
+        </span>
+        <span class="obs-size">{{ s.size ?? ('set.obs.size.custom' | t) }}</span>
+        <span class="obs-act">
+          <button class="btn small" (click)="obsCopy(s.id)">
+            <app-icon [name]="copied() === s.id ? 'check' : 'copy'" [size]="15" />
+            {{ (copied() === s.id ? 'set.obs.copied' : 'set.obs.copy') | t }}
+          </button>
+        </span>
       </div>
     }
-    <p class="set-note">{{ 'set.obs.app.d' | t }}</p>
-    <p class="set-note">{{ 'set.obs.all.d' | t }}</p>
-    <div class="obs-link">
-      <code>{{ obsUrl(true) }}</code>
-      <button class="btn small" (click)="obsCopy()">
-        <app-icon [name]="obsCopied() ? 'check' : 'copy'" [size]="16" />
-        {{ (obsCopied() ? 'set.obs.copied' : 'set.obs.copy') | t }}
+  </div>
+
+  <!-- Everything in a single full-screen source -->
+  <h3 class="set-group gap">{{ 'set.obs.g.all' | t }}</h3>
+  <div class="obs-card">
+    <div class="obs-card-top">
+      <span class="obs-src">
+        <app-icon name="layers" [size]="18" />
+        <span class="obs-txt">
+          <b>{{ 'set.obs.src.all' | t }}</b>
+          <small>{{ 'set.obs.src.all.d' | t }}</small>
+        </span>
+      </span>
+      <button class="btn small" (click)="obsCopy('')">
+        <app-icon [name]="copied() === 'all' ? 'check' : 'copy'" [size]="15" />
+        {{ (copied() === 'all' ? 'set.obs.copied' : 'set.obs.copy') | t }}
       </button>
     </div>
+    <p class="obs-meta">{{ 'set.obs.all.size' | t }}</p>
+    <p class="obs-warn"><app-icon name="info" [size]="14" /> {{ 'set.obs.all.warn' | t }}</p>
   </div>
 
-  <div class="set-row stack">
-    <h3 class="set-group">{{ 'set.obs.how' | t }}</h3>
-    <ol class="steps">
-      <li>{{ 'set.obs.step1' | t }}</li>
-      <li>{{ 'set.obs.step2' | t }}</li>
-      <li>{{ 'set.obs.step3' | t }}</li>
-      <li>{{ 'set.obs.step4' | t }}</li>
-    </ol>
-    <p class="set-note">{{ 'set.obs.transparent' | t }}</p>
-  </div>
+  <!-- How to set it up -->
+  <h3 class="set-group gap obs-sep">{{ 'set.obs.how' | t }}</h3>
+  <ol class="obs-steps">
+    @for (n of [1, 2, 3, 4]; track n) {
+      <li><span class="num">{{ n }}</span> {{ 'set.obs.step' + n | t }}</li>
+    }
+  </ol>
+  <p class="set-note">{{ 'set.obs.transparent' | t }}</p>
 
-  <div class="set-row stack">
-    <div class="callout">
-      <app-icon name="shield" [size]="20" />
-      <div>
-        <b>{{ 'set.obs.private' | t }}</b>
-        <p>{{ 'set.obs.private.d' | t }}</p>
-      </div>
-    </div>
+  <div class="callout obs-private">
+    <div class="callout-head"><app-icon name="shield" [size]="17" /> <b>{{ 'set.obs.private' | t }}</b></div>
+    <p>{{ 'set.obs.private.d' | t }}</p>
     <button class="link-btn end" (click)="obsRegenerate()"><app-icon name="reset" [size]="15" /> {{ 'set.obs.regen' | t }}</button>
   </div>
 }

@@ -6,8 +6,9 @@ import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { SettingsState } from './settings.state';
+import { shortPath } from './short-path';
 
-/** Settings › PoB2 comparer: where Path of Building 2 is installed (the card is in Settings › Overlays, its key in Settings › Hotkeys). */
+/** Path of Building 2 block of Settings › Integrations: where PoB2 is installed (the card is in Settings › General and interface, its key in Settings › Hotkeys). */
 @Component({
   selector: 'app-settings-pob',
   imports: [TPipe, IconComponent, SelectComponent],
@@ -32,6 +33,8 @@ export class SettingsPobComponent {
   constructor() {
     if (this.pob.pobConfig().pobPath && !this.pob.validation()) void this.pob.validatePath();
   }
+
+  protected readonly shortPath = shortPath;
 
   protected openTool(): void {
     void this.router.navigate(['/ferramentas'], { queryParams: { tab: 'pob' } });

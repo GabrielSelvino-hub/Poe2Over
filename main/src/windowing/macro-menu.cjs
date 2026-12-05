@@ -9,6 +9,7 @@ const { dlog } = require('../app/debug-log.cjs');
 const { PRELOAD } = require('../app/constants.cjs');
 const { macroWidth, applyZoom, overlayZoom } = require('./zoom.cjs');
 const chat = require('../shortcuts/chat.cjs');
+const { watchClickOutside } = require('./click-outside.cjs');
 const overlays = require('./overlays.cjs');
 const regexMenu = require('./regex-menu.cjs');
 
@@ -53,11 +54,15 @@ function placeMacroWindow() {
 let macroBooting = false;
 /** Esc registered by this menu (only with the app's ESC turned off; otherwise the global ESC closes the menu). */
 let escBound = false;
+/** Stops the click-outside watch of the open menu. */
+let stopOutsideWatch = null;
 
 async function openMacroMenu() {
-  if (macroBooting || !foregroundInfo().poeFocused) return;
+  // Logged so a "nothing happened" report can be told apart from a key that never reached the app.
+  if (macroBooting) return dlog('macros: tecla ignorada', { motivo: 'abrindo' });
+  if (!foregroundInfo().poeFocused) return dlog('macros: tecla ignorada', { motivo: 'jogo sem foco' });
   const items = macroItems();
-  if (!items.length) return;
+  if (!items.length) return dlog('macros: tecla ignorada', { motivo: 'nenhuma macro' });
   if (!shared.macroWin || !shared.macroWin.__ready) {
     macroBooting = true;
     let ok = false;
@@ -67,15 +72,24 @@ async function openMacroMenu() {
     } finally {
       macroBooting = false;
     }
-    if (!ok || !shared.macroWin || !foregroundInfo().poeFocused) return;
+    if (!ok || !shared.macroWin || !foregroundInfo().poeFocused) return dlog('macros: menu não abriu', { pronto: ok });
   }
   // Both menus use the number keys: only one can be open.
   regexMenu.closeRegexMenu();
   overlays.send(shared.macroWin, 'macros:show', items);
   placeMacroWindow();
   shared.macroWin.showInactive();
+  dlog('macros: menu aberto', { itens: items.length });
   macroState.visible = true;
   macroState.shownAt = Date.now();
+  stopOutsideWatch?.();
+  stopOutsideWatch = watchClickOutside(
+    () => shared.macroWin,
+    () => {
+      dlog('macros: menu fechou sozinho', { motivo: 'clique fora' });
+      closeMacroMenu();
+    },
+  );
   // While the menu is open, 1–9 choose and Esc closes.
   MACRO_KEYS.forEach((k, i) => {
     try {
@@ -96,6 +110,8 @@ async function openMacroMenu() {
 function closeMacroMenu() {
   if (!macroState.visible) return;
   macroState.visible = false;
+  stopOutsideWatch?.();
+  stopOutsideWatch = null;
   const keys = escBound ? [...MACRO_KEYS, 'Escape'] : MACRO_KEYS;
   escBound = false;
   for (const k of keys) {

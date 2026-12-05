@@ -1,7 +1,5 @@
-<header class="set-head">
-  <h2>{{ 'set.nav.appearance' | t }}</h2>
-  <p>{{ 'set.appearance.sub' | t }}</p>
-</header>
+<!-- App interface group of Settings › Interface and overlays -->
+<h3 class="set-group gap">{{ 'set.ui.g.app' | t }}</h3>
 
 <div class="set-row">
   <div class="set-label">
@@ -15,7 +13,6 @@
 <div class="set-row">
   <div class="set-label">
     <span class="t">{{ 'set.gameLang' | t }}</span>
-    <span class="d">{{ 'set.gameLang.d' | t }}</span>
   </div>
   <div class="set-ctrl">
     <app-select [options]="gameNameOptions()" [value]="state.c().ui.gameNames" (valueChange)="cfg.patch('ui', { gameNames: $any($event), gameNamesManual: true })" />

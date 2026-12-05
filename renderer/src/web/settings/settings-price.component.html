@@ -1,7 +1,10 @@
 <header class="set-head">
-  <h2>{{ 'set.nav.price' | t }}</h2>
+  <h2>{{ 'set.price.title' | t }}</h2>
   <p>{{ 'set.price.sub' | t }}</p>
 </header>
+
+<!-- General: on/off, trade site account and the player's own account name -->
+<h3 class="set-group">{{ 'set.price.g.general' | t }}</h3>
 
 <label class="set-row">
   <div class="set-label">
@@ -14,21 +17,18 @@
 <div class="set-row">
   <div class="set-label">
     <span class="t">{{ 'set.price.login' | t }}</span>
-    <span class="d">
-      @if (authError()) {
-        {{ authError() }}
-      } @else if (authBusy() && !auth()?.loggedIn) {
-        {{ 'set.price.login.waiting' | t }}
-      } @else if (auth()?.loggedIn) {
-        @if (auth()?.account) {
-          {{ 'set.price.login.onAs' | t: { name: auth()!.account } }}
-        } @else {
-          {{ 'set.price.login.on' | t }}
-        }
-      } @else {
-        {{ 'set.price.login.d' | t }}
-      }
-    </span>
+    @if (authError()) {
+      <span class="d warn">{{ authError() }}</span>
+    } @else if (authBusy() && !auth()?.loggedIn) {
+      <span class="d">{{ 'set.price.login.waiting' | t }}</span>
+    } @else if (auth()?.loggedIn) {
+      <span class="d ok login-ok">
+        <app-icon name="check" [size]="15" />
+        {{ auth()?.account ? ('set.price.login.onAs' | t: { name: auth()!.account }) : ('set.price.login.on' | t) }}
+      </span>
+    } @else {
+      <span class="d">{{ 'set.price.login.d' | t }}</span>
+    }
   </div>
   <div class="set-ctrl">
     @if (auth()?.loggedIn) {
@@ -38,6 +38,19 @@
     }
   </div>
 </div>
+
+<div class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.account' | t }}</span>
+    <span class="d">{{ 'set.price.account.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <input class="text" [ngModel]="state.c().price.accountName" (change)="patchPrice({ accountName: $any($event.target).value.trim() })" [placeholder]="'set.price.account.ph' | t" />
+  </div>
+</div>
+
+<!-- Search preferences -->
+<h3 class="set-group gap">{{ 'set.price.g.search' | t }}</h3>
 
 <div class="set-row">
   <div class="set-label">
@@ -51,6 +64,16 @@
 
 <div class="set-row">
   <div class="set-label">
+    <span class="t">{{ 'set.price.private' | t }}</span>
+    <span class="d">{{ 'set.price.private.d' | t }}</span>
+  </div>
+  <div class="set-ctrl">
+    <input class="text" [ngModel]="privateLeague()" (change)="patchPrice({ league: $any($event.target).value.trim() })" placeholder="My League (PL12345)" />
+  </div>
+</div>
+
+<div class="set-row">
+  <div class="set-label">
     <span class="t">{{ 'set.price.listing' | t }}</span>
     <span class="d">{{ 'set.price.listing.d' | t }}</span>
   </div>
@@ -59,13 +82,24 @@
   </div>
 </div>
 
+<label class="set-row">
+  <div class="set-label">
+    <span class="t">{{ 'set.price.all' | t }}</span>
+    <span class="d">{{ 'set.price.all.d' | t }}</span>
+  </div>
+  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.defaultAll" (change)="state.patchBool('price', 'defaultAll', $event)" /></div>
+</label>
+
+<!-- How results are shown -->
+<h3 class="set-group gap">{{ 'set.price.g.results' | t }}</h3>
+
 <div class="set-row">
   <div class="set-label">
     <span class="t">{{ 'set.price.core' | t }}</span>
     <span class="d">{{ 'set.price.core.d' | t }}</span>
   </div>
   <div class="set-ctrl">
-    <app-select [options]="coreOptions" [value]="state.c().price.coreCurrency" (valueChange)="patchPrice({ coreCurrency: $any($event) })" />
+    <app-select [options]="coreOptions()" [value]="state.c().price.coreCurrency" (valueChange)="patchPrice({ coreCurrency: $any($event) })" [sort]="false" />
   </div>
 </div>
 
@@ -75,30 +109,4 @@
     <span class="d">{{ 'set.price.seller.d' | t }}</span>
   </div>
   <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.showSeller" (change)="state.patchBool('price', 'showSeller', $event)" /></div>
-</label>
-
-<div class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'set.price.account' | t }}</span>
-    <span class="d">{{ 'set.price.account.d' | t }}</span>
-  </div>
-  <div class="set-ctrl">
-    <input class="text" [ngModel]="state.c().price.accountName" (change)="patchPrice({ accountName: $any($event.target).value.trim() })" [placeholder]="'set.price.account.ph' | t" />
-  </div>
-</div>
-<div class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'set.price.private' | t }}</span>
-    <span class="d">{{ 'set.price.private.d' | t }}</span>
-  </div>
-  <div class="set-ctrl">
-    <input class="text" [ngModel]="state.c().price.league" (change)="patchPrice({ league: $any($event.target).value.trim() })" placeholder="My League (PL12345)" />
-  </div>
-</div>
-<label class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'set.price.all' | t }}</span>
-    <span class="d">{{ 'set.price.all.d' | t }}</span>
-  </div>
-  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.defaultAll" (change)="state.patchBool('price', 'defaultAll', $event)" /></div>
 </label>

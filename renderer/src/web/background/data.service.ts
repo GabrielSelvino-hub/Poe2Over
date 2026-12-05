@@ -200,8 +200,4 @@ export class DataService {
   isTown(areaId: string | null | undefined): boolean {
     return !!areaId && (/_town$/.test(areaId) || /^hideout/.test(areaId));
   }
-
-  isHideout(areaId: string | null | undefined): boolean {
-    return !!areaId && /^hideout/i.test(areaId);
-  }
 }

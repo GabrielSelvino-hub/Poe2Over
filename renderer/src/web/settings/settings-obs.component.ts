@@ -18,7 +18,15 @@ export class SettingsObsComponent {
   private cfg = inject(ConfigService);
 
   protected readonly obsStatus = signal<ObsStatus | null>(null);
-  protected readonly obsCopied = signal(false);
+  /** Link just copied ('all' = the full-screen one), to show "Copied" on that button only. */
+  protected readonly copied = signal('');
+  /** One OBS Browser source per overlay; size = recommended source size (null = whatever the player likes). */
+  protected readonly sources: { id: 'hud' | 'alarm' | 'note' | 'main'; icon: string; size: string | null }[] = [
+    { id: 'hud', icon: 'map', size: '440 × 300' },
+    { id: 'alarm', icon: 'bell', size: null },
+    { id: 'note', icon: 'scroll', size: null },
+    { id: 'main', icon: 'window', size: '1320 × 822' },
+  ];
 
   constructor() {
     void this.refreshObs();
@@ -54,8 +62,9 @@ export class SettingsObsComponent {
 
   protected async obsCopy(only = ''): Promise<void> {
     if (!(await bridge.clipboard.write(this.obsUrl(false, only)).catch(() => false))) return;
-    this.obsCopied.set(true);
-    setTimeout(() => this.obsCopied.set(false), 2000);
+    const id = only || 'all';
+    this.copied.set(id);
+    setTimeout(() => this.copied.update((c) => (c === id ? '' : c)), 2000);
   }
 
   private async refreshObs(): Promise<void> {

@@ -77,9 +77,9 @@ function priceWidth() {
   return Math.round((441 / PRICE_FONT_BOOST) * priceZoom());
 }
 
-/** PoB2 comparison card: slightly smaller than the other overlays. */
+/** PoB2 comparison card: slightly smaller than the other overlays, times its own size (Settings › Overlays). */
 function compareZoom() {
-  return overlayZoom() * 0.9;
+  return kindZoom('compare') * 0.9;
 }
 
 function compareWidth() {

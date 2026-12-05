@@ -11,6 +11,7 @@ const { regexWidth, applyZoom } = require('./zoom.cjs');
 const chat = require('../shortcuts/chat.cjs');
 const itemWindow = require('./item-window.cjs');
 const macroMenu = require('./macro-menu.cjs');
+const { watchClickOutside } = require('./click-outside.cjs');
 const overlays = require('./overlays.cjs');
 
 const regexState = { visible: false, shownAt: 0, height: 400 };
@@ -18,6 +19,8 @@ const regexState = { visible: false, shownAt: 0, height: 400 };
 const REGEX_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'Up', 'Down', 'Return'];
 /** Esc registered by this menu (only with the app's ESC turned off; otherwise the global ESC closes the menu). */
 let escBound = false;
+/** Stops the click-outside watch of the open menu. */
+let stopOutsideWatch = null;
 
 function regexItems() {
   const q = shared.config?.regex?.quick || {};
@@ -73,7 +76,9 @@ function placeRegexWindow() {
 let regexBooting = false;
 
 async function openRegexMenu() {
-  if (regexBooting || !foregroundInfo().poeFocused) return;
+  // Logged so a "nothing happened" report can be told apart from a key that never reached the app.
+  if (regexBooting) return dlog('regex rapida: tecla ignorada', { motivo: 'abrindo' });
+  if (!foregroundInfo().poeFocused) return dlog('regex rapida: tecla ignorada', { motivo: 'jogo sem foco' });
   if (!shared.regexWin || !shared.regexWin.__ready) {
     regexBooting = true;
     let ok = false;
@@ -83,7 +88,7 @@ async function openRegexMenu() {
     } finally {
       regexBooting = false;
     }
-    if (!ok || !shared.regexWin || !foregroundInfo().poeFocused) return;
+    if (!ok || !shared.regexWin || !foregroundInfo().poeFocused) return dlog('regex rapida: menu não abriu', { pronto: ok });
   }
   const items = regexItems();
   const q = shared.config?.regex?.quick || {};
@@ -92,8 +97,17 @@ async function openRegexMenu() {
   overlays.send(shared.regexWin, 'regex:show', { items, last: q.remember !== false ? q.lastId || null : null });
   placeRegexWindow();
   shared.regexWin.showInactive();
+  dlog('regex rapida: menu aberto', { itens: items.length });
   regexState.visible = true;
   regexState.shownAt = Date.now();
+  stopOutsideWatch?.();
+  stopOutsideWatch = watchClickOutside(
+    () => shared.regexWin,
+    () => {
+      dlog('regex rapida: menu fechou sozinho', { motivo: 'clique fora' });
+      closeRegexMenu();
+    },
+  );
   // While the menu is open, 1–9, arrows and Enter choose; Esc closes.
   for (const k of REGEX_KEYS) {
     try {
@@ -114,6 +128,8 @@ async function openRegexMenu() {
 function closeRegexMenu() {
   if (!regexState.visible) return;
   regexState.visible = false;
+  stopOutsideWatch?.();
+  stopOutsideWatch = null;
   const keys = escBound ? [...REGEX_KEYS, 'Escape'] : REGEX_KEYS;
   escBound = false;
   for (const k of keys) {

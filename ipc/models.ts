@@ -93,10 +93,6 @@ export interface AppConfig {
   timer: {
     enabled: boolean;
     autoStart: boolean;
-    pauseOnFocusLoss: boolean;
-    pauseAfk: boolean;
-    afkSeconds: number;
-    pauseInHideout: boolean;
   };
   hud: {
     enabled: boolean;
@@ -271,5 +267,5 @@ export interface PersistedState {
 }
 
 /** Overlays that have their own size slider (Settings › Overlays). */
-export type OverlaySizeKind = 'hud' | 'alarm' | 'note' | 'price';
+export type OverlaySizeKind = 'hud' | 'alarm' | 'note' | 'price' | 'compare';
 export type OverlaySizes = Record<OverlaySizeKind, number>;

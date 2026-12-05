@@ -75,6 +75,8 @@ contextBridge.exposeInMainWorld('exilado', {
     onState: on('compare:state'),
     size: (h) => ipcRenderer.send('compare:size', h),
     close: () => ipcRenderer.send('compare:close'),
+    dragStart: () => ipcRenderer.send('compare:drag-start'),
+    dragEnd: () => ipcRenderer.send('compare:drag-end'),
     pin: (pinned) => ipcRenderer.send('compare:pin', !!pinned),
     openFromItem: (text) => ipcRenderer.send('compare:open-from-item', String(text ?? '')),
   },

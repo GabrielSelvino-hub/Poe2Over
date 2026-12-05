@@ -179,7 +179,7 @@ function startPriceCheck(locked) {
   if (fg.poeFocused) priceState.gameHwnd = foregroundHandle();
   const accel = locked ? shared.config?.hotkeys?.priceLocked : shared.config?.hotkeys?.priceCheck;
   priceState.pending = { locked, until: now + 1500 };
-  copyItemForPrice(accel || '', !locked);
+  copyItemForPrice(accel || '');
   // Checks the clipboard every 40 ms while waiting for the item (like Exiled Exchange 2: 48 ms).
   if (pricePoll) clearInterval(pricePoll);
   pricePoll = setInterval(() => {

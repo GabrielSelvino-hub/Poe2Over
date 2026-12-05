@@ -16,10 +16,9 @@
 
   <div class="body">
     @switch (state.section()) {
-      @case ('appearance') { <app-settings-appearance /> }
+      @case ('interface') { <app-settings-overlays /> }
       @case ('game') { <app-settings-game /> }
       @case ('hotkeys') { <app-settings-hotkeys /> }
-      @case ('overlays') { <app-settings-overlays /> }
       @case ('campaign') {
         <header class="set-head">
           <h2>{{ 'set.nav.campaign' | t }}</h2>
@@ -36,9 +35,7 @@
         <app-maps-settings />
       }
       @case ('price') { <app-settings-price /> }
-      @case ('pob') { <app-settings-pob /> }
       @case ('obs') { <app-settings-obs /> }
-      @case ('behavior') { <app-settings-behavior /> }
       @case ('version') { <app-settings-version /> }
       @case ('about') { <app-settings-about /> }
       @case ('support') { <app-settings-support /> }

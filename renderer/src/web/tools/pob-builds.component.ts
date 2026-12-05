@@ -158,7 +158,7 @@ export class PobBuildsComponent implements OnInit {
 
   /** PoB2 folder, hotkey and card position live in Settings › PoB2 comparer. */
   protected openSettings(): void {
-    void this.router.navigateByUrl('/configuracoes?s=pob');
+    void this.router.navigateByUrl('/configuracoes?s=game');
   }
 
   protected async submitCode(): Promise<void> {

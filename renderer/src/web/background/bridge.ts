@@ -66,7 +66,7 @@ function browserFallback(): ExiladoBridge {
       interactive: () => {},
       craftOfExile: () => {},
     },
-    compare: { onState: noop, size: () => {}, close: () => {}, pin: () => {}, openFromItem: () => {} },
+    compare: { onState: noop, size: () => {}, close: () => {}, pin: () => {}, dragStart: () => {}, dragEnd: () => {}, openFromItem: () => {} },
     pob: {
       status: async () => ({ state: 'idle', running: false, pid: null, pobPath: '', buildPath: '', lastError: '' }),
       onStatus: noop,

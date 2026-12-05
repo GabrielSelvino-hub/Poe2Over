@@ -1,8 +1,12 @@
 <header class="set-head">
-  <h2>{{ 'set.nav.overlays' | t }}</h2>
-  <p>{{ 'set.overlays.sub' | t }}</p>
+  <h2>{{ 'set.nav.interface' | t }}</h2>
+  <p>{{ 'set.interface.sub' | t }}</p>
 </header>
 
+<app-settings-appearance />
+<app-settings-behavior />
+
+<h3 class="set-group gap">{{ 'set.ui.g.overlays' | t }}</h3>
 <div class="set-row">
   <div class="set-label">
     <span class="t">{{ 'set.ovScale' | t }}</span>
@@ -20,7 +24,6 @@
   <div class="set-row">
     <div class="set-label">
       <span class="t">{{ 'set.ov.size' | t }}</span>
-      <span class="d">{{ 'set.ov.size.d' | t }}</span>
     </div>
     <div class="set-ctrl">
       <input type="range" [min]="sizeMin" [max]="sizeMax" step="0.05" [value]="size(k)" [attr.aria-label]="'set.ov.size' | t" (change)="setSize(k, $any($event.target).value)" />
@@ -35,108 +38,154 @@
   <div class="set-row">
     <div class="set-label">
       <span class="t">{{ 'set.ov.pos' | t }}</span>
-      <span class="d">{{ (k === 'hud' ? 'fs.hudPos.d' : 'set.ov.pos.d') | t }}</span>
     </div>
     <div class="set-ctrl"><button class="btn small" (click)="resetPosition(k)">{{ (restored() === k ? 'set.ov.pos.done' : 'fs.hudPos.btn') | t }}</button></div>
   </div>
 </ng-template>
 
+<!-- Expandable block: one per overlay -->
+<ng-template #blockHead let-b>
+  <button class="ov-head" [attr.aria-expanded]="isOpen(b.id)" (click)="toggle(b.id)">
+    <app-icon class="ov-ic" [name]="b.icon" [size]="18" />
+    <span class="ov-title">{{ b.title | t }}</span>
+    <app-icon class="ov-chev" [name]="isOpen(b.id) ? 'chevronUp' : 'chevronDown'" [size]="16" />
+  </button>
+</ng-template>
+
 <!-- Campaign HUD -->
-<h3 class="set-group gap">{{ 'set.ov.hud' | t }}</h3>
-<label class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'settings.hudEnabled' | t }}</span>
-    <span class="d">{{ 'fs.hud.d' | t }}</span>
-  </div>
-  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.enabled" (change)="state.patchBool('hud', 'enabled', $event)" /></div>
-</label>
-<div class="sub" [class.off]="!state.c().hud.enabled">
-  <label class="set-row">
-    <div class="set-label"><span class="t">{{ 'settings.hudOnlyGame' | t }}</span></div>
-    <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.onlyWithGame" (change)="state.patchBool('hud', 'onlyWithGame', $event)" /></div>
-  </label>
-  <label class="set-row">
-    <div class="set-label">
-      <span class="t">{{ 'settings.hudCampaignOnly' | t }}</span>
-      <span class="d">{{ 'fs.hudCampaignOnly.d' | t }}</span>
+<section class="ov-block" [class.open]="isOpen('hud')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.hud }" />
+  @if (isOpen('hud')) {
+    <div class="ov-body">
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.hudEnabled' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.enabled" (change)="state.patchBool('hud', 'enabled', $event)" /></div>
+      </label>
+      <div class="sub" [class.off]="!state.c().hud.enabled">
+        <label class="set-row">
+          <div class="set-label"><span class="t">{{ 'settings.hudOnlyGame' | t }}</span></div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.onlyWithGame" (change)="state.patchBool('hud', 'onlyWithGame', $event)" /></div>
+        </label>
+        <label class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'settings.hudCampaignOnly' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.hideOutsideCampaign" (change)="state.patchBool('hud', 'hideOutsideCampaign', $event)" /></div>
+        </label>
+        <label class="set-row">
+          <div class="set-label"><span class="t">{{ 'settings.hudTimers' | t }}</span></div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.showTimers" (change)="state.patchBool('hud', 'showTimers', $event)" /></div>
+        </label>
+        <div class="set-row">
+          <div class="set-label"><span class="t">{{ 'settings.hudOpacity' | t }}</span></div>
+          <div class="set-ctrl">
+            <input type="range" min="0.4" max="1" step="0.02" [value]="state.c().hud.opacity" [attr.aria-label]="'settings.hudOpacity' | t" (input)="setOpacity($any($event.target).value)" />
+            <span class="val">{{ (state.c().hud.opacity * 100).toFixed(0) }}%</span>
+          </div>
+        </div>
+        <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'hud' }" />
+        <ng-container *ngTemplateOutlet="posRow; context: { $implicit: 'hud' }" />
+      </div>
     </div>
-    <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.hideOutsideCampaign" (change)="state.patchBool('hud', 'hideOutsideCampaign', $event)" /></div>
-  </label>
-  <label class="set-row">
-    <div class="set-label"><span class="t">{{ 'settings.hudTimers' | t }}</span></div>
-    <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.showTimers" (change)="state.patchBool('hud', 'showTimers', $event)" /></div>
-  </label>
-  <div class="set-row">
-    <div class="set-label"><span class="t">{{ 'settings.hudOpacity' | t }}</span></div>
-    <div class="set-ctrl">
-      <input type="range" min="0.4" max="1" step="0.02" [value]="state.c().hud.opacity" [attr.aria-label]="'settings.hudOpacity' | t" (input)="setOpacity($any($event.target).value)" />
-      <span class="val">{{ (state.c().hud.opacity * 100).toFixed(0) }}%</span>
-    </div>
-  </div>
-  <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'hud' }" />
-  <ng-container *ngTemplateOutlet="posRow; context: { $implicit: 'hud' }" />
-</div>
+  }
+</section>
 
 <!-- Item info -->
-<h3 class="set-group gap">{{ 'set.ov.item' | t }}</h3>
-<label class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'settings.itemInfoEnabled' | t }}</span>
-    <span class="d">{{ 'fs.itemInfo.d' | t }}</span>
-  </div>
-  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().itemInfo.enabled" (change)="state.patchBool('itemInfo', 'enabled', $event)" /></div>
-</label>
+<section class="ov-block" [class.open]="isOpen('item')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.item }" />
+  @if (isOpen('item')) {
+    <div class="ov-body">
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'settings.itemInfoEnabled' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().itemInfo.enabled" (change)="state.patchBool('itemInfo', 'enabled', $event)" /></div>
+      </label>
+    </div>
+  }
+</section>
 
 <!-- Waystone -->
-<h3 class="set-group gap">{{ 'set.ov.map' | t }}</h3>
-<label class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'map.enabled' | t }}</span>
-    <span class="d">{{ 'set.ov.map.d' | t }}</span>
-  </div>
-  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().mapInfo.enabled" (change)="state.patchBool('mapInfo', 'enabled', $event)" /></div>
-</label>
+<section class="ov-block" [class.open]="isOpen('map')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.map }" />
+  @if (isOpen('map')) {
+    <div class="ov-body">
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'map.enabled' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().mapInfo.enabled" (change)="state.patchBool('mapInfo', 'enabled', $event)" /></div>
+      </label>
+    </div>
+  }
+</section>
 
 <!-- PoB2 card -->
-<h3 class="set-group gap">{{ 'set.ov.compare' | t }}</h3>
-<label class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'set.ov.compareShow' | t }}</span>
-    <span class="d">{{ 'set.ov.compare.d' | t }}</span>
-  </div>
-  <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().pob.enabled" (change)="state.patchBool('pob', 'enabled', $event)" /></div>
-</label>
-<div class="set-row" [class.off]="!state.c().pob.enabled">
-  <div class="set-label">
-    <span class="t">{{ 'set.ov.comparePos' | t }}</span>
-    <span class="d">{{ 'pob.pos.sub' | t }}</span>
-  </div>
-  <div class="set-ctrl">
-    <app-select [options]="posOptions()" [value]="state.c().pob.overlayPosition" (valueChange)="setComparePos($any($event))" [sort]="false" />
-  </div>
-</div>
+<section class="ov-block" [class.open]="isOpen('compare')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.compare }" />
+  @if (isOpen('compare')) {
+    <div class="ov-body">
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'set.ov.compareShow' | t }}</span>
+        </div>
+        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().pob.enabled" (change)="state.patchBool('pob', 'enabled', $event)" /></div>
+      </label>
+      <div class="sub" [class.off]="!state.c().pob.enabled">
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.ov.comparePos' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <app-select [options]="posOptions()" [value]="state.c().pob.overlayPosition" (valueChange)="setComparePos($any($event))" [sort]="false" />
+          </div>
+        </div>
+        <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'compare' }" />
+      </div>
+    </div>
+  }
+</section>
 
 <!-- Price check -->
-<h3 class="set-group gap">{{ 'set.ovSize.price' | t }}</h3>
-<ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'price' }" />
+<section class="ov-block" [class.open]="isOpen('price')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.price }" />
+  @if (isOpen('price')) {
+    <div class="ov-body">
+      <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'price' }" />
+    </div>
+  }
+</section>
 
 <!-- Alarms -->
-<h3 class="set-group gap" id="alarms">{{ 'set.ovAlarm' | t }}</h3>
-<label class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'tools.overlay' | t }}</span>
-    <span class="d">{{ 'tools.overlayHint' | t }}</span>
-  </div>
-  <div class="set-ctrl">
-    <input type="checkbox" class="toggle" [checked]="tools.overlay() && !tools.overlayClosed()" (change)="setAlarmOverlay($event)" />
-  </div>
-</label>
-<ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'alarm' }" />
-<ng-container *ngTemplateOutlet="posRow; context: { $implicit: 'alarm' }" />
+<section class="ov-block" [class.open]="isOpen('alarm')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.alarm }" />
+  @if (isOpen('alarm')) {
+    <div class="ov-body">
+      <label class="set-row">
+        <div class="set-label">
+          <span class="t">{{ 'tools.overlay' | t }}</span>
+        </div>
+        <div class="set-ctrl">
+          <input type="checkbox" class="toggle" [checked]="tools.overlay() && !tools.overlayClosed()" (change)="setAlarmOverlay($event)" />
+        </div>
+      </label>
+      <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'alarm' }" />
+      <ng-container *ngTemplateOutlet="posRow; context: { $implicit: 'alarm' }" />
+    </div>
+  }
+</section>
 
 <!-- Notes -->
-<h3 class="set-group gap">{{ 'set.ovSize.note' | t }}</h3>
-<ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'note' }" />
-<ng-container *ngTemplateOutlet="posRow; context: { $implicit: 'note' }" />
+<section class="ov-block" [class.open]="isOpen('note')">
+  <ng-container *ngTemplateOutlet="blockHead; context: { $implicit: blocks.note }" />
+  @if (isOpen('note')) {
+    <div class="ov-body">
+      <ng-container *ngTemplateOutlet="sizeRow; context: { $implicit: 'note' }" />
+      <ng-container *ngTemplateOutlet="posRow; context: { $implicit: 'note' }" />
+    </div>
+  }
+</section>
 
-<p class="set-note foot">{{ 'set.overlays.menus' | t }}</p>
+<p class="set-note foot">{{ 'set.overlays.menus' | t: { regex: keyName('regexMenu'), macros: keyName('macroMenu') } }}</p>

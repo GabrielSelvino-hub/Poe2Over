@@ -298,29 +298,28 @@ function modifiersOf(accelerator) {
 }
 
 /**
- * COPY THE ITEM for the price check (once per player key), like Exiled Exchange 2:
- *  1. releases the hotkey keys (the game does not see "Ctrl+D" or keep a key stuck);
- *  2. presses Ctrl+Alt (only the ones the player is not already holding, if `keep`) and taps C;
- *  3. 10 ms later releases what it pressed (the game sometimes ignores an immediate release).
+ * COPY THE ITEM for the price check / PoB2 comparison (once per player key), like Exiled Exchange 2:
+ *  1. releases the hotkey's letter (the game never saw it go down: the hotkey took it);
+ *  2. presses only the Ctrl/Alt the player is not holding right now and taps C;
+ *  3. 10 ms later releases only what it pressed (the game sometimes ignores an immediate release).
+ * Modifiers the player is still holding (Ctrl, Alt, Shift) are never released: releasing them made Windows think
+ * they were up, so a second press of the letter (Ctrl+Shift held) reached the game as a plain "C" and the hotkey
+ * did not fire.
  * @param accelerator hotkey used by the player (e.g. "Ctrl+Alt+D")
- * @param keep if true, keeps the modifiers the player holds ("auto-close" mode: holding Ctrl keeps the window)
  */
-function copyItemForPrice(accelerator, keep) {
+function copyItemForPrice(accelerator) {
   const a = load();
   if (!a) return false;
   const KEYUP = 0x0002;
-  const held = new Set(modifiersOf(accelerator));
   const tokens = String(accelerator || '').split('+').map((x) => x.trim()).filter(Boolean);
-  // 1) release the hotkey keys (the letter always; the modifiers only if they are not to be kept)
-  for (const t of [...tokens].reverse()) {
+  // 1) release the hotkey's non-modifier keys
+  for (const t of tokens) {
+    if (MOD_VK[t.toLowerCase()]) continue;
     const vk = vkOf(t);
-    if (!vk) continue;
-    const isMod = !!MOD_VK[t.toLowerCase()];
-    if (isMod && keep) continue;
-    kb(a, vk, KEYUP);
+    if (vk) kb(a, vk, KEYUP);
   }
-  // 2) modifiers needed for the advanced text (Ctrl+Alt)
-  const need = [0x11, 0x12].filter((vk) => !(keep && ((vk === 0x11 && held.has('ctrl')) || (vk === 0x12 && held.has('alt')))));
+  // 2) modifiers needed for the advanced text (Ctrl+Alt), only the ones not already down
+  const need = [0x11, 0x12].filter((vk) => !isKeyDown(vk));
   for (const vk of need) kb(a, vk, 0);
   kb(a, 0x43, 0);
   kb(a, 0x43, KEYUP);

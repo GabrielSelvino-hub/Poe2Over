@@ -8,15 +8,25 @@ import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { I18n, TPipe } from '../i18n/i18n';
 import { SettingsState } from './settings.state';
 import { ToolsService } from '../tools/tools.service';
+import { SettingsAppearanceComponent } from './settings-appearance.component';
+import { SettingsBehaviorComponent } from './settings-behavior.component';
+
+/** Overlay blocks that open and close (one per overlay shown over the game). */
+type BlockId = 'hud' | 'item' | 'map' | 'compare' | 'price' | 'alarm' | 'note';
+interface Block {
+  id: BlockId;
+  icon: string;
+  title: string;
+}
 
 const SIZE_MIN = 0.6;
 const SIZE_MAX = 1.6;
 const RESTORED_MS = 1800;
 
-/** Settings › Overlays: everything shown over the game, one block per overlay (on/off, size, position and its look). */
+/** Settings › General and interface: language and scale, app behavior, then everything shown over the game in one expandable block per overlay. */
 @Component({
   selector: 'app-settings-overlays',
-  imports: [TPipe, IconComponent, SelectComponent, NgTemplateOutlet],
+  imports: [TPipe, IconComponent, SelectComponent, NgTemplateOutlet, SettingsAppearanceComponent, SettingsBehaviorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { style: 'display: contents' },
   templateUrl: './settings-overlays.component.html',
@@ -33,6 +43,36 @@ export class SettingsOverlaysComponent {
   protected readonly scaleMax = OVERLAY_SCALE_MAX;
   protected readonly sizeMin = SIZE_MIN;
   protected readonly sizeMax = SIZE_MAX;
+
+  protected readonly blocks: Record<BlockId, Block> = {
+    hud: { id: 'hud', icon: 'map', title: 'set.ov.hud' },
+    item: { id: 'item', icon: 'info', title: 'set.ov.item' },
+    map: { id: 'map', icon: 'compass', title: 'set.ov.map' },
+    compare: { id: 'compare', icon: 'swords', title: 'set.ov.compare' },
+    price: { id: 'price', icon: 'coins', title: 'set.ovSize.price' },
+    alarm: { id: 'alarm', icon: 'bell', title: 'set.ovAlarm' },
+    note: { id: 'note', icon: 'scroll', title: 'set.ovSize.note' },
+  };
+  /** Open blocks (all start closed; the player opens the ones they want to change). */
+  private readonly open = signal<ReadonlySet<BlockId>>(new Set());
+
+  protected isOpen(id: BlockId): boolean {
+    return this.open().has(id);
+  }
+
+  protected toggle(id: BlockId): void {
+    this.open.update((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  /** Key that opens a quick menu (Settings › Hotkeys), or a dash when it is turned off. */
+  protected keyName(k: 'regexMenu' | 'macroMenu'): string {
+    return this.state.c().hotkeys[k] || '—';
+  }
 
   /** Overlay whose Restore button shows the confirmation for a moment. */
   protected readonly restored = signal<string>('');

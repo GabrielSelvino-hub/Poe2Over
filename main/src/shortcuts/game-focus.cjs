@@ -13,6 +13,16 @@ const overlayLifecycle = require('../windowing/overlay-lifecycle.cjs');
 const regexMenu = require('../windowing/regex-menu.cjs');
 const widgets = require('../windowing/widgets.cjs');
 
+/** Which of our windows has the keyboard focus (by role, never by title): finds what takes focus away from the game. */
+function focusedOwnWindow() {
+  const win = BrowserWindow.getFocusedWindow();
+  if (!win) return '';
+  const roles = { mainWin: 'principal', hudWin: 'hud', itemWin: 'item', macroWin: 'macros', regexWin: 'regex', priceWin: 'preço', priceTipWin: 'preço-dica', compareWin: 'comparar' };
+  for (const [key, role] of Object.entries(roles)) if (shared[key] === win) return role;
+  if (Object.values(shared.widgetWins || {}).includes(win)) return 'widget';
+  return 'outra';
+}
+
 /** Turns global hotkeys on/off depending on whether the game (or the price window) is in the foreground. */
 function syncHotkeys(fg = stableForeground()) {
   const priceFocused = !!shared.priceWin && !shared.priceWin.isDestroyed() && shared.priceWin.isFocused();
@@ -20,7 +30,8 @@ function syncHotkeys(fg = stableForeground()) {
   const want = fg.poeFocused || priceFocused;
   if (want !== shared.hotkeysActive) {
     // Only the window class (never the title, which may hold personal data): used to find what steals focus from the game.
-    dlog('foco', { jogo: want, via: fg.via || '', classe: fg.className || '(nenhuma)', nossa: BrowserWindow.getFocusedWindow() !== null });
+    const own = focusedOwnWindow();
+    dlog('foco', { jogo: want, via: fg.via || '', classe: fg.className || '(nenhuma)', nossa: own !== '', ...(own ? { janela: own } : {}) });
     // Recognized by a tolerant strategy: logs how (never the window title, which may hold personal data).
     if (fg.via && fg.via !== 'classe+título') dlog('jogo reconhecido por estratégia alternativa', { via: fg.via, classe: fg.className });
     shared.hotkeysActive = want;
@@ -111,8 +122,14 @@ function pollEnv() {
     lastPoeHwnd = foregroundHandle();
     lastPoeAt = Date.now();
   }
-  if (macroMenu.isMacroOpen() && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || macroMenu.macroOpenMs() > 15000)) macroMenu.closeMacroMenu();
-  if (regexMenu.isRegexOpen() && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || regexMenu.regexOpenMs() > 30000)) regexMenu.closeRegexMenu();
+  if (macroMenu.isMacroOpen() && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || macroMenu.macroOpenMs() > 15000)) {
+    dlog('macros: menu fechou sozinho', { motivo: fg.poeFocused ? 'tempo' : 'jogo sem foco' });
+    macroMenu.closeMacroMenu();
+  }
+  if (regexMenu.isRegexOpen() && !process.env.GDE_SNAPSHOT_DIR && (!fg.poeFocused || regexMenu.regexOpenMs() > 30000)) {
+    dlog('regex rapida: menu fechou sozinho', { motivo: fg.poeFocused ? 'tempo' : 'jogo sem foco' });
+    regexMenu.closeRegexMenu();
+  }
   // Game running as administrator and the Guide not: Windows does not deliver global keys (only when the window really is the game).
   // Time without focus is not enough: the player may be reading the Guide with the game open.
   if (!fg.poeFocused && gameElevated && Date.now() - lastPoeAt > 10000 && !process.env.GDE_FAKE_ELEVATED && gameWindowExists() === false) {

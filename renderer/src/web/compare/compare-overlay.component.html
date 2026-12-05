@@ -1,6 +1,6 @@
 @if (state(); as st) {
   <div class="card" [class.pinned]="st.pinned">
-    <div class="topbar">
+    <div class="topbar" [class.dragging]="dragging()" (mousedown)="barDown($event)">
       <span class="tb-title">
         <app-icon name="swords" [size]="13" />
         <span class="tb-name">{{ st.profileName || ('compare.title' | t) }}</span>

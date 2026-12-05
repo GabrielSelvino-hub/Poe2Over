@@ -37,11 +37,16 @@ export function formatSeconds(total: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-export type TimerReason = '' | 'off' | 'manual' | 'focus' | 'afk' | 'hideout' | 'login';
+export type TimerReason = '' | 'off' | 'manual' | 'nogame' | 'afk';
+
+/** No keyboard/mouse input for this long counts as away (AFK), like Exile-UI (A_TimeIdle >= 10000). */
+const AFK_SECONDS = 10;
 
 /**
- * TimerService — campaign Total/Act timer.
- * Pauses on: manual pause, game focus loss, inactivity (AFK) and hideout (optional).
+ * TimerService — campaign Total/Act timer, same rules as Exile-UI's leveling tracker timer: it counts while the game is
+ * open and only stops on a manual pause, when the player is away (10 s without input) or when the campaign ends.
+ * Losing focus (alt-tab, the Guide opened over the game), the hideout and the login screen do not pause it: in a
+ * campaign run that time counts too.
  */
 @Injectable({ providedIn: 'root' })
 export class TimerService {
@@ -69,10 +74,9 @@ export class TimerService {
     const env = this.log.env();
     if (!t.enabled) return 'off';
     if (this.manualPause()) return 'manual';
-    if (this.log.onLoginScreen()) return 'login';
-    if (t.pauseInHideout && this.data.isHideout(this.log.areaId())) return 'hideout';
-    if (t.pauseOnFocusLoss && env.focusDetection && !env.poeFocused) return 'focus';
-    if (t.pauseAfk && env.idleSec >= t.afkSeconds) return 'afk';
+    // Game closed (Exile-UI only counts while its overlay exists, i.e. while the game runs).
+    if (env.focusDetection && env.gameMissing) return 'nogame';
+    if (env.idleSec >= AFK_SECONDS) return 'afk';
     return '';
   });
 

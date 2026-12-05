@@ -3,23 +3,28 @@ import { Injectable, inject, signal } from '@angular/core';
 import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
 
-export type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'campaign' | 'regex' | 'price' | 'pob' | 'obs' | 'behavior' | 'version' | 'about' | 'support';
+export type Section = 'interface' | 'game' | 'hotkeys' | 'campaign' | 'regex' | 'price' | 'obs' | 'version' | 'about' | 'support';
 const SECTION_KEY = 'gde.settings.section';
 
 export const SECTIONS: { id: Section; icon: string }[] = [
-  { id: 'appearance', icon: 'globe' },
+  { id: 'interface', icon: 'layers' },
   { id: 'game', icon: 'gamepad' },
   { id: 'hotkeys', icon: 'keyboard' },
-  { id: 'overlays', icon: 'layers' },
   { id: 'campaign', icon: 'route' },
   { id: 'regex', icon: 'code' },
   { id: 'price', icon: 'diamond' },
-  { id: 'pob', icon: 'swords' },
   { id: 'obs', icon: 'broadcast' },
-  { id: 'behavior', icon: 'window' },
   { id: 'version', icon: 'download' },
   { id: 'about', icon: 'info' },
 ];
+
+/** Sections that moved: the PoB2 folder now lives in Integrations, Appearance, Overlays and Behavior became General and interface (old links and the remembered section still work). */
+export function sectionAlias(id: string | null | undefined): Section | null {
+  if (!id) return null;
+  if (id === 'pob') return 'game';
+  if (id === 'appearance' || id === 'overlays' || id === 'behavior') return 'interface';
+  return id as Section;
+}
 
 /** "Support the project" sits apart from the other sections, at the bottom of the menu. */
 export const SUPPORT_SECTION: { id: Section; icon: string } = { id: 'support', icon: 'coffee' };
@@ -53,11 +58,11 @@ export class SettingsState {
 
   private savedSection(): Section {
     try {
-      const v = (/[?&]s=([a-z]+)/.exec(location.hash)?.[1] ?? localStorage.getItem(SECTION_KEY)) as Section | null;
+      const v = sectionAlias(/[?&]s=([a-z]+)/.exec(location.hash)?.[1] ?? localStorage.getItem(SECTION_KEY));
       if (v && (v === SUPPORT_SECTION.id || SECTIONS.some((s) => s.id === v))) return v;
     } catch {
       /* ignore */
     }
-    return 'appearance';
+    return 'interface';
   }
 }

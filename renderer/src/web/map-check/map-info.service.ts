@@ -21,6 +21,9 @@ export function rankOfSkulls(skulls: number): number {
 }
 
 /** Map modifier ratings (default + player adjustments) and waystone reading. */
+/** Stored name (config key) of the built-in risk profile. */
+const DEFAULT_RISK_PROFILE = 'Padrão';
+
 @Injectable({ providedIn: 'root' })
 export class MapInfoService {
   private cfg = inject(ConfigService);
@@ -66,6 +69,12 @@ export class MapInfoService {
   }
 
   /* ---------------- Profiles (ratings per build) ---------------- */
+
+  /** Active risk profile as shown on screen (the built-in one is stored as DEFAULT_RISK_PROFILE, shown in the interface language). */
+  readonly activeProfileLabel = computed(() => {
+    const name = this.cfg.config().mapInfo.profile || DEFAULT_RISK_PROFILE;
+    return name === DEFAULT_RISK_PROFILE ? this.i18n.t('map.profile.default') : name;
+  });
 
   readonly profileNames = computed(() => {
     const mi = this.cfg.config().mapInfo;

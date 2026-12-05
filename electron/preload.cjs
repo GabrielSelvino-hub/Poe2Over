@@ -115,6 +115,15 @@ contextBridge.exposeInMainWorld('exilado', {
     dragEnd: () => ipcRenderer.send('hud:drag-end'),
     resetPosition: () => ipcRenderer.send('hud:reset-position'),
   },
+  // Clan loot filters: six narrow calls, none takes a path. The main process picks every location.
+  filters: {
+    list: () => ipcRenderer.invoke('filters:list'),
+    read: (name) => ipcRenderer.invoke('filters:read', String(name ?? '')),
+    pick: () => ipcRenderer.invoke('filters:pick'),
+    chooseFolder: () => ipcRenderer.invoke('filters:choose-folder'),
+    install: (rev) => ipcRenderer.invoke('filters:install', rev),
+    saveAs: (rev) => ipcRenderer.invoke('filters:save-as', rev),
+  },
   social: {
     getSession: () => ipcRenderer.invoke('social:session-get'),
     setSession: (s) => ipcRenderer.invoke('social:session-set', s),

@@ -1,11 +1,26 @@
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
-import { generateRecoveryCode, generateShortCode, generateToken, hashSecret, normalizeShortCode, normCurrency } from './codes.js';
+import {
+  generateRecoveryCode,
+  generateShortCode,
+  generateToken,
+  hashSecret,
+  normalizeShortCode,
+  normCurrency,
+} from './codes.js';
+import {
+  MAX_FILTERS_PER_USER,
+  MAX_REVISIONS_PER_FILTER,
+  LootFilterError,
+  assertCanPublish,
+  assertFilterContent,
+} from './loot-filter-policy.js';
 import type {
   CharacterSummary,
   ClanInfo,
   ClanInvite,
   ClanLoan,
   ClanLoanPayment,
+  ClanLootFilter,
   ClanRole,
   GearItemData,
   GearSnapshot,
@@ -14,7 +29,11 @@ import type {
   GuildStashLog,
   GuildWishlistItem,
   LoanKind,
+  LootFilterRevisionInfo,
+  LootFilterRevisionInput,
+  MemberCharacterGear,
   MemberStatsView,
+  OwnLootFilter,
   SocialStore,
   StashRule,
   SyncPayload,
@@ -112,7 +131,15 @@ export class NeonSocialStore implements SocialStore {
     return rows.length ? this.mapUser(rows[0]) : null;
   }
 
-  async updateProfile(userId: string, patch: { displayName?: string; poeAccount?: string; shareEnabled?: boolean; regenerateShareCode?: boolean }) {
+  async updateProfile(
+    userId: string,
+    patch: {
+      displayName?: string;
+      poeAccount?: string;
+      shareEnabled?: boolean;
+      regenerateShareCode?: boolean;
+    },
+  ) {
     const newCode = patch.regenerateShareCode ? await this.uniqueShortCode() : null;
     const rows = await this.sql`
       UPDATE users
@@ -129,10 +156,52 @@ export class NeonSocialStore implements SocialStore {
     return this.mapUser(rows[0]);
   }
 
+  /**
+   * Name/league the row of this stable profile id should have. A rename is applied to the row owned by the id,
+   * unless another row of the same user already uses the new name+league (then the old name is kept: no merge).
+   */
+  private async resolveProfileTarget(
+    userId: string,
+    profileId: string,
+    name: string,
+    league: string,
+  ) {
+    const own = await this
+      .sql`SELECT id, name, league FROM characters WHERE user_id = ${userId} AND profile_id = ${profileId}`;
+    if (!own.length) {
+      // Legacy row (no id yet) with the same name+league: the conflict clause below adopts it.
+      return { name, league };
+    }
+    const row = own[0];
+    if (String(row.name) === name && String(row.league) === league) return { name, league };
+    const clash = await this.sql`
+      SELECT 1 FROM characters WHERE user_id = ${userId} AND name = ${name} AND league = ${league} AND id <> ${String(row.id)}
+    `;
+    if (clash.length) return { name: String(row.name), league: String(row.league) };
+    await this
+      .sql`UPDATE characters SET name = ${name}, league = ${league} WHERE id = ${String(row.id)}`;
+    return { name, league };
+  }
+
+  /** Appends a snapshot unless this exact capture is already stored (a repeated sync never duplicates). */
+  private async addGearSnapshot(characterId: string, gear: GearSnapshot): Promise<void> {
+    await this.sql`
+      INSERT INTO gear_snapshots (character_id, slots, summary, captured_at)
+      SELECT ${characterId}, ${JSON.stringify(gear.slots)}::jsonb, ${JSON.stringify(gear.summary)}::jsonb, ${gear.capturedAt}::timestamptz
+      WHERE NOT EXISTS (
+        SELECT 1 FROM gear_snapshots WHERE character_id = ${characterId} AND captured_at = ${gear.capturedAt}::timestamptz
+      )
+    `;
+  }
+
   async syncUserData(userId: string, payload: SyncPayload) {
     let characterId: string | null = null;
     if (payload.character) {
       const c = payload.character;
+      // With a stable profile id a rename updates the same row; without it the legacy (name, league) key is used.
+      const target = c.profileId
+        ? await this.resolveProfileTarget(userId, c.profileId, c.name, c.league)
+        : { name: c.name, league: c.league };
       const rows = await this.sql`
         INSERT INTO characters (
           user_id, name, class_name, level, league,
@@ -140,7 +209,7 @@ export class NeonSocialStore implements SocialStore {
           current_gold, max_gold, weapon_dps, currency, is_active, updated_at
         )
         VALUES (
-          ${userId}, ${c.name}, ${c.className}, ${c.level}, ${c.league},
+          ${userId}, ${target.name}, ${c.className}, ${c.level}, ${target.league},
           ${c.playedSecsTotal}, ${c.playedSecsCmd ?? null}, ${c.deathsTotal}, ${c.deathsCmd ?? null},
           ${c.currentGold}, ${Math.max(c.currentGold, c.maxGold)}, ${c.weaponDps ?? 0}, ${JSON.stringify(normCurrency(c.currency))}::jsonb, TRUE, NOW()
         )
@@ -160,19 +229,38 @@ export class NeonSocialStore implements SocialStore {
         RETURNING id
       `;
       characterId = String(rows[0].id);
+      if (c.profileId) {
+        await this
+          .sql`UPDATE characters SET profile_id = ${c.profileId} WHERE id = ${characterId} AND profile_id IS NULL`;
+      }
       if (c.currentGold > 0) {
-        await this.sql`INSERT INTO gold_records (character_id, gold_amount) VALUES (${characterId}, ${c.currentGold})`;
+        await this
+          .sql`INSERT INTO gold_records (character_id, gold_amount) VALUES (${characterId}, ${c.currentGold})`;
       }
     }
 
     if (payload.gear && characterId) {
-      await this.sql`
-        INSERT INTO gear_snapshots (character_id, slots, summary, captured_at)
-        VALUES (${characterId}, ${JSON.stringify(payload.gear.slots)}::jsonb, ${JSON.stringify(payload.gear.summary)}::jsonb, ${payload.gear.capturedAt})
-      `;
+      await this.addGearSnapshot(characterId, payload.gear);
       if (payload.gear.summary.weaponDps > 0) {
-        await this.sql`UPDATE characters SET weapon_dps = ${payload.gear.summary.weaponDps} WHERE id = ${characterId}`;
+        await this
+          .sql`UPDATE characters SET weapon_dps = ${payload.gear.summary.weaponDps} WHERE id = ${characterId}`;
       }
+    }
+
+    // Other character profiles: identity + gear only (stats stay with the live character). Needs the profile_id column.
+    for (const p of payload.gearProfiles ?? []) {
+      const target = await this.resolveProfileTarget(userId, p.profileId, p.name, p.league);
+      const rows = await this.sql`
+        INSERT INTO characters (user_id, name, class_name, level, league, weapon_dps, profile_id, is_active, updated_at)
+        VALUES (${userId}, ${target.name}, ${p.className}, ${p.level}, ${target.league}, ${p.gear.summary.weaponDps}, ${p.profileId}, FALSE, ${p.gear.capturedAt}::timestamptz)
+        ON CONFLICT (user_id, name, league) DO UPDATE SET
+          class_name = CASE WHEN EXCLUDED.class_name <> '' THEN EXCLUDED.class_name ELSE characters.class_name END,
+          level = GREATEST(characters.level, EXCLUDED.level),
+          weapon_dps = CASE WHEN EXCLUDED.weapon_dps > 0 THEN EXCLUDED.weapon_dps ELSE characters.weapon_dps END,
+          profile_id = COALESCE(characters.profile_id, EXCLUDED.profile_id)
+        RETURNING id
+      `;
+      await this.addGearSnapshot(String(rows[0].id), p.gear);
     }
 
     if (payload.sessions?.length) {
@@ -216,7 +304,17 @@ export class NeonSocialStore implements SocialStore {
     return rows.map((r) => this.mapClan(r));
   }
 
-  async createClan(ownerId: string, input: { name: string; tag: string; description?: string; gggGuildName?: string; gggGuildTag?: string; gggGuildUrl?: string }) {
+  async createClan(
+    ownerId: string,
+    input: {
+      name: string;
+      tag: string;
+      description?: string;
+      gggGuildName?: string;
+      gggGuildTag?: string;
+      gggGuildUrl?: string;
+    },
+  ) {
     const rows = await this.sql`
       INSERT INTO clans (name, tag, description, ggg_guild_name, ggg_guild_tag, ggg_guild_url, owner_id)
       VALUES (
@@ -231,12 +329,24 @@ export class NeonSocialStore implements SocialStore {
       RETURNING *
     `;
     const clanId = String(rows[0].id);
-    await this.sql`INSERT INTO clan_members (clan_id, user_id, role) VALUES (${clanId}, ${ownerId}, 'owner')`;
+    await this
+      .sql`INSERT INTO clan_members (clan_id, user_id, role) VALUES (${clanId}, ${ownerId}, 'owner')`;
     const invite = await this.createInvite(clanId, ownerId, {});
     return { clan: this.mapClan({ ...rows[0], role: 'owner', member_count: 1 }), invite };
   }
 
-  async updateClan(clanId: string, userId: string, patch: { name?: string; tag?: string; description?: string; gggGuildName?: string; gggGuildTag?: string; gggGuildUrl?: string }) {
+  async updateClan(
+    clanId: string,
+    userId: string,
+    patch: {
+      name?: string;
+      tag?: string;
+      description?: string;
+      gggGuildName?: string;
+      gggGuildTag?: string;
+      gggGuildUrl?: string;
+    },
+  ) {
     const role = await this.getClanRole(clanId, userId);
     if (role !== 'owner' && role !== 'officer') throw new Error('Sem permissão para editar o clã');
     const rows = await this.sql`
@@ -257,21 +367,26 @@ export class NeonSocialStore implements SocialStore {
 
   async joinClanByCode(userId: string, rawCode: string) {
     const code = normalizeShortCode(rawCode);
-    const invRows = await this.sql`SELECT * FROM clan_invites WHERE code = ${code} AND revoked = FALSE`;
+    const invRows = await this
+      .sql`SELECT * FROM clan_invites WHERE code = ${code} AND revoked = FALSE`;
     if (!invRows.length) throw new Error('Código de convite inválido ou revogado');
     const inv = invRows[0];
-    if (inv.expires_at && Date.parse(String(inv.expires_at)) < Date.now()) throw new Error('Código de convite expirado');
-    if (inv.max_uses !== null && Number(inv.uses_count) >= Number(inv.max_uses)) throw new Error('Código de convite atingiu o limite de usos');
+    if (inv.expires_at && Date.parse(String(inv.expires_at)) < Date.now())
+      throw new Error('Código de convite expirado');
+    if (inv.max_uses !== null && Number(inv.uses_count) >= Number(inv.max_uses))
+      throw new Error('Código de convite atingiu o limite de usos');
 
     const clanId = String(inv.clan_id);
-    const existing = await this.sql`SELECT role FROM clan_members WHERE clan_id = ${clanId} AND user_id = ${userId}`;
+    const existing = await this
+      .sql`SELECT role FROM clan_members WHERE clan_id = ${clanId} AND user_id = ${userId}`;
     let alreadyMember = false;
     let role: ClanRole = 'member';
     if (existing.length) {
       alreadyMember = true;
       role = existing[0].role as ClanRole;
     } else {
-      await this.sql`INSERT INTO clan_members (clan_id, user_id, role) VALUES (${clanId}, ${userId}, 'member')`;
+      await this
+        .sql`INSERT INTO clan_members (clan_id, user_id, role) VALUES (${clanId}, ${userId}, 'member')`;
       await this.sql`UPDATE clan_invites SET uses_count = uses_count + 1 WHERE code = ${code}`;
     }
     const clanRows = await this.sql`
@@ -285,37 +400,58 @@ export class NeonSocialStore implements SocialStore {
     const role = await this.getClanRole(clanId, userId);
     if (!role) return { deletedClan: false };
     await this.sql`DELETE FROM clan_members WHERE clan_id = ${clanId} AND user_id = ${userId}`;
-    const remaining = await this.sql`SELECT user_id FROM clan_members WHERE clan_id = ${clanId} ORDER BY joined_at ASC LIMIT 1`;
+    // Leaving a clan ends the member's filter publications there; they are not restored if the member rejoins.
+    await this.sql`
+      DELETE FROM loot_filter_publications p
+      USING loot_filters f
+      WHERE p.filter_id = f.id AND p.clan_id = ${clanId} AND f.owner_id = ${userId}
+    `;
+    const remaining = await this
+      .sql`SELECT user_id FROM clan_members WHERE clan_id = ${clanId} ORDER BY joined_at ASC LIMIT 1`;
     if (!remaining.length) {
       await this.sql`DELETE FROM clans WHERE id = ${clanId}`;
       return { deletedClan: true };
     }
     if (role === 'owner') {
       const nextOwner = String(remaining[0].user_id);
-      await this.sql`UPDATE clan_members SET role = 'owner' WHERE clan_id = ${clanId} AND user_id = ${nextOwner}`;
+      await this
+        .sql`UPDATE clan_members SET role = 'owner' WHERE clan_id = ${clanId} AND user_id = ${nextOwner}`;
       await this.sql`UPDATE clans SET owner_id = ${nextOwner} WHERE id = ${clanId}`;
     }
     return { deletedClan: false };
   }
 
   async getClanRole(clanId: string, userId: string) {
-    const rows = await this.sql`SELECT role FROM clan_members WHERE clan_id = ${clanId} AND user_id = ${userId}`;
+    const rows = await this
+      .sql`SELECT role FROM clan_members WHERE clan_id = ${clanId} AND user_id = ${userId}`;
     return rows.length ? (rows[0].role as ClanRole) : null;
   }
 
-  private async buildMemberStats(userRow: Record<string, unknown>, role: ClanRole, joinedAt: string, clanId: string | null, league?: string, range: '7d' | '30d' | 'all' = 'all'): Promise<MemberStatsView> {
+  private async buildMemberStats(
+    userRow: Record<string, unknown>,
+    role: ClanRole,
+    joinedAt: string,
+    clanId: string | null,
+    league?: string,
+    range: '7d' | '30d' | 'all' = 'all',
+  ): Promise<MemberStatsView> {
     const userId = String(userRow.id);
     const leagueFilter = league && league !== 'all' ? league : null;
     const interval = rangeInterval(range);
 
     const charRows = leagueFilter
-      ? await this.sql`SELECT * FROM characters WHERE user_id = ${userId} AND league = ${leagueFilter} ORDER BY updated_at DESC LIMIT 1`
-      : await this.sql`SELECT * FROM characters WHERE user_id = ${userId} ORDER BY updated_at DESC LIMIT 1`;
-    const character: CharacterSummary | null = charRows.length ? this.mapCharacter(charRows[0]) : null;
+      ? await this
+          .sql`SELECT * FROM characters WHERE user_id = ${userId} AND league = ${leagueFilter} ORDER BY updated_at DESC LIMIT 1`
+      : await this
+          .sql`SELECT * FROM characters WHERE user_id = ${userId} ORDER BY updated_at DESC LIMIT 1`;
+    const character: CharacterSummary | null = charRows.length
+      ? this.mapCharacter(charRows[0])
+      : null;
 
     let gear: GearSnapshot | null = null;
     if (character) {
-      const gRows = await this.sql`SELECT slots, summary, captured_at FROM gear_snapshots WHERE character_id = ${character.id} ORDER BY captured_at DESC LIMIT 1`;
+      const gRows = await this
+        .sql`SELECT slots, summary, captured_at FROM gear_snapshots WHERE character_id = ${character.id} ORDER BY captured_at DESC LIMIT 1`;
       if (gRows.length) {
         gear = {
           slots: gRows[0].slots as GearSnapshot['slots'],
@@ -324,6 +460,27 @@ export class NeonSocialStore implements SocialStore {
         };
       }
     }
+
+    // Every character with a shared gear snapshot (same visibility as `gear` above), newest first.
+    const chRows = await this.sql`
+      SELECT c.*, g.slots AS g_slots, g.summary AS g_summary, g.captured_at AS g_captured_at
+      FROM characters c
+      JOIN LATERAL (
+        SELECT slots, summary, captured_at FROM gear_snapshots
+        WHERE character_id = c.id ORDER BY captured_at DESC LIMIT 1
+      ) g ON TRUE
+      WHERE c.user_id = ${userId} AND (${leagueFilter}::text IS NULL OR c.league = ${leagueFilter})
+      ORDER BY c.updated_at DESC
+      LIMIT 12
+    `;
+    const characters: MemberCharacterGear[] = chRows.map((r) => ({
+      character: this.mapCharacter(r),
+      gear: {
+        slots: r.g_slots as GearSnapshot['slots'],
+        summary: r.g_summary as GearSnapshot['summary'],
+        capturedAt: toIso(r.g_captured_at),
+      },
+    }));
 
     const sessRows = await this.sql`
       SELECT
@@ -394,6 +551,7 @@ export class NeonSocialStore implements SocialStore {
       lastSeenAt: toIso(userRow.last_seen_at),
       character,
       gear,
+      characters,
       metrics: {
         playedSecsTotal,
         sessionsCount: Number(s.cnt ?? 0),
@@ -437,7 +595,9 @@ export class NeonSocialStore implements SocialStore {
       ORDER BY ch.league ASC
     `;
     const members = await Promise.all(
-      memberRows.map((m) => this.buildMemberStats(m, m.role as ClanRole, toIso(m.joined_at), clanId, league, range)),
+      memberRows.map((m) =>
+        this.buildMemberStats(m, m.role as ClanRole, toIso(m.joined_at), clanId, league, range),
+      ),
     );
     return {
       clan: this.mapClan({ ...clanRows[0], role: 'member' }),
@@ -453,9 +613,15 @@ export class NeonSocialStore implements SocialStore {
     return rows.map((r) => this.mapInvite(r));
   }
 
-  async createInvite(clanId: string, userId: string, opts: { maxUses?: number | null; expiresInHours?: number | null }) {
+  async createInvite(
+    clanId: string,
+    userId: string,
+    opts: { maxUses?: number | null; expiresInHours?: number | null },
+  ) {
     const code = await this.uniqueShortCode();
-    const expiresAt = opts.expiresInHours ? new Date(Date.now() + opts.expiresInHours * 3600 * 1000).toISOString() : null;
+    const expiresAt = opts.expiresInHours
+      ? new Date(Date.now() + opts.expiresInHours * 3600 * 1000).toISOString()
+      : null;
     const rows = await this.sql`
       INSERT INTO clan_invites (code, clan_id, created_by, max_uses, expires_at)
       VALUES (${code}, ${clanId}, ${userId}, ${opts.maxUses ?? null}, ${expiresAt})
@@ -468,6 +634,28 @@ export class NeonSocialStore implements SocialStore {
     const code = normalizeShortCode(rawCode);
     const rows = await this.sql`
       UPDATE clan_invites SET revoked = TRUE WHERE clan_id = ${clanId} AND code = ${code} RETURNING code
+    `;
+    return rows.length > 0;
+  }
+
+  async getInviteVisibility(clanId: string) {
+    // SELECT * on purpose: before the additive migration the column is simply absent and reads as false.
+    const rows = await this.sql`SELECT * FROM clans WHERE id = ${clanId}`;
+    return rows.length > 0 && Boolean(rows[0].invite_visible_to_members);
+  }
+
+  async setInviteVisibility(clanId: string, visible: boolean) {
+    const rows = await this
+      .sql`UPDATE clans SET invite_visible_to_members = ${visible} WHERE id = ${clanId} RETURNING id`;
+    return rows.length > 0;
+  }
+
+  async setMemberRole(clanId: string, userId: string, role: 'officer' | 'member') {
+    // The owner row is excluded: designating officers never transfers or removes ownership.
+    const rows = await this.sql`
+      UPDATE clan_members SET role = ${role}
+      WHERE clan_id = ${clanId} AND user_id = ${userId} AND role <> 'owner'
+      RETURNING user_id
     `;
     return rows.length > 0;
   }
@@ -500,7 +688,8 @@ export class NeonSocialStore implements SocialStore {
 
   async getSharedProfile(rawCode: string, league?: string) {
     const code = normalizeShortCode(rawCode);
-    const rows = await this.sql`SELECT * FROM users WHERE share_code = ${code} AND share_enabled = TRUE LIMIT 1`;
+    const rows = await this
+      .sql`SELECT * FROM users WHERE share_code = ${code} AND share_enabled = TRUE LIMIT 1`;
     if (!rows.length) return null;
     return this.buildMemberStats(rows[0], 'member', toIso(rows[0].created_at), null, league, 'all');
   }
@@ -543,7 +732,18 @@ export class NeonSocialStore implements SocialStore {
     };
   }
 
-  async addStashItem(clanId: string, userId: string, input: { league: string; tabName: string; rule: StashRule; note?: string; estValueDiv?: number | null; item: GearItemData }) {
+  async addStashItem(
+    clanId: string,
+    userId: string,
+    input: {
+      league: string;
+      tabName: string;
+      rule: StashRule;
+      note?: string;
+      estValueDiv?: number | null;
+      item: GearItemData;
+    },
+  ) {
     const searchText = buildSearchText(input.item, input.note);
     const rows = await this.sql`
       INSERT INTO guild_stash_items (
@@ -563,7 +763,12 @@ export class NeonSocialStore implements SocialStore {
       VALUES (${clanId}, ${userId}, 'deposit', ${input.item.name}, ${`${input.tabName} (${input.rule})`})
     `;
     const uRows = await this.sql`SELECT display_name FROM users WHERE id = ${userId}`;
-    return this.mapStashItem({ ...rows[0], dep_name: uRows[0]?.display_name ?? 'Exilado', res_name: null, tak_name: null });
+    return this.mapStashItem({
+      ...rows[0],
+      dep_name: uRows[0]?.display_name ?? 'Exilado',
+      res_name: null,
+      tak_name: null,
+    });
   }
 
   async updateStashItem(
@@ -577,7 +782,8 @@ export class NeonSocialStore implements SocialStore {
       | { type: 'take'; createLoan?: boolean }
       | { type: 'return' },
   ) {
-    const existing = await this.sql`SELECT * FROM guild_stash_items WHERE clan_id = ${clanId} AND id = ${itemId}`;
+    const existing = await this
+      .sql`SELECT * FROM guild_stash_items WHERE clan_id = ${clanId} AND id = ${itemId}`;
     if (!existing.length) throw new Error('Item não encontrado no baú');
     const row = existing[0];
     let createdLoanId: string | undefined;
@@ -600,17 +806,20 @@ export class NeonSocialStore implements SocialStore {
       await this.sql`
         UPDATE guild_stash_items SET status = 'reserved', reserved_by = ${userId}, reserved_until = ${until}, updated_at = NOW() WHERE id = ${itemId}
       `;
-      await this.sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'reserve', ${String(row.item_name)}, ${`${hours}h`})`;
+      await this
+        .sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'reserve', ${String(row.item_name)}, ${`${hours}h`})`;
     } else if (action.type === 'unreserve') {
       await this.sql`
         UPDATE guild_stash_items SET status = 'available', reserved_by = NULL, reserved_until = NULL, updated_at = NOW() WHERE id = ${itemId}
       `;
-      await this.sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'unreserve', ${String(row.item_name)}, '')`;
+      await this
+        .sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'unreserve', ${String(row.item_name)}, '')`;
     } else if (action.type === 'take') {
       await this.sql`
         UPDATE guild_stash_items SET status = 'taken', taken_by = ${userId}, reserved_by = NULL, reserved_until = NULL, updated_at = NOW() WHERE id = ${itemId}
       `;
-      await this.sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'take', ${String(row.item_name)}, ${String(row.tab_name)})`;
+      await this
+        .sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'take', ${String(row.item_name)}, ${String(row.tab_name)})`;
       if (action.createLoan && String(row.deposited_by) !== userId) {
         const loan = await this.createLoan(clanId, userId, {
           league: String(row.league),
@@ -628,7 +837,8 @@ export class NeonSocialStore implements SocialStore {
       await this.sql`
         UPDATE guild_stash_items SET status = 'available', taken_by = NULL, reserved_by = NULL, reserved_until = NULL, updated_at = NOW() WHERE id = ${itemId}
       `;
-      await this.sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'return', ${String(row.item_name)}, ${String(row.tab_name)})`;
+      await this
+        .sql`INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail) VALUES (${clanId}, ${userId}, 'return', ${String(row.item_name)}, ${String(row.tab_name)})`;
     }
 
     const updated = await this.sql`
@@ -643,7 +853,8 @@ export class NeonSocialStore implements SocialStore {
   }
 
   async deleteStashItem(clanId: string, itemId: string, userId: string) {
-    const rows = await this.sql`DELETE FROM guild_stash_items WHERE clan_id = ${clanId} AND id = ${itemId} RETURNING item_name, tab_name`;
+    const rows = await this
+      .sql`DELETE FROM guild_stash_items WHERE clan_id = ${clanId} AND id = ${itemId} RETURNING item_name, tab_name`;
     if (!rows.length) return false;
     await this.sql`
       INSERT INTO guild_stash_logs (clan_id, user_id, action, item_label, detail)
@@ -678,7 +889,11 @@ export class NeonSocialStore implements SocialStore {
     }));
   }
 
-  async addWishlistItem(clanId: string, userId: string, input: { league: string; title: string; category?: string; details?: string }) {
+  async addWishlistItem(
+    clanId: string,
+    userId: string,
+    input: { league: string; title: string; category?: string; details?: string },
+  ) {
     const rows = await this.sql`
       INSERT INTO guild_wishlist (clan_id, user_id, league, title, category, details)
       VALUES (${clanId}, ${userId}, ${input.league || 'Standard'}, ${input.title.trim()}, ${input.category?.trim() || 'gear'}, ${input.details?.trim() || ''})
@@ -717,7 +932,8 @@ export class NeonSocialStore implements SocialStore {
   }
 
   async deleteWishlistItem(clanId: string, wishId: string) {
-    const rows = await this.sql`DELETE FROM guild_wishlist WHERE clan_id = ${clanId} AND id = ${wishId} RETURNING id`;
+    const rows = await this
+      .sql`DELETE FROM guild_wishlist WHERE clan_id = ${clanId} AND id = ${wishId} RETURNING id`;
     return rows.length > 0;
   }
 
@@ -737,10 +953,24 @@ export class NeonSocialStore implements SocialStore {
     }));
   }
 
-  async adjustCurrency(clanId: string, userId: string, input: { league: string; currencyId: string; delta?: number; setQuantity?: number; note?: string }) {
-    const curRows = await this.sql`SELECT quantity FROM guild_currencies WHERE clan_id = ${clanId} AND league = ${input.league} AND currency_id = ${input.currencyId}`;
+  async adjustCurrency(
+    clanId: string,
+    userId: string,
+    input: {
+      league: string;
+      currencyId: string;
+      delta?: number;
+      setQuantity?: number;
+      note?: string;
+    },
+  ) {
+    const curRows = await this
+      .sql`SELECT quantity FROM guild_currencies WHERE clan_id = ${clanId} AND league = ${input.league} AND currency_id = ${input.currencyId}`;
     const prev = curRows.length ? Number(curRows[0].quantity) : 0;
-    const next = Math.max(0, input.setQuantity !== undefined ? input.setQuantity : prev + (input.delta ?? 0));
+    const next = Math.max(
+      0,
+      input.setQuantity !== undefined ? input.setQuantity : prev + (input.delta ?? 0),
+    );
     const rows = await this.sql`
       INSERT INTO guild_currencies (clan_id, league, currency_id, quantity, updated_by, updated_at)
       VALUES (${clanId}, ${input.league}, ${input.currencyId}, ${next}, ${userId}, NOW())
@@ -818,7 +1048,8 @@ export class NeonSocialStore implements SocialStore {
       dueDate?: string | null;
     },
   ) {
-    if (input.lenderId === input.borrowerId) throw new Error('Credor e devedor não podem ser a mesma pessoa');
+    if (input.lenderId === input.borrowerId)
+      throw new Error('Credor e devedor não podem ser a mesma pessoa');
     const rows = await this.sql`
       INSERT INTO clan_loans (
         clan_id, league, lender_id, borrower_id, created_by, kind,
@@ -842,16 +1073,27 @@ export class NeonSocialStore implements SocialStore {
     return created;
   }
 
-  async updateLoanStatus(clanId: string, loanId: string, userId: string, action: 'confirm' | 'cancel' | 'mark_returned', returnToStash = false) {
-    const rows = await this.sql`SELECT * FROM clan_loans WHERE clan_id = ${clanId} AND id = ${loanId}`;
+  async updateLoanStatus(
+    clanId: string,
+    loanId: string,
+    userId: string,
+    action: 'confirm' | 'cancel' | 'mark_returned',
+    returnToStash = false,
+  ) {
+    const rows = await this
+      .sql`SELECT * FROM clan_loans WHERE clan_id = ${clanId} AND id = ${loanId}`;
     if (!rows.length) throw new Error('Empréstimo não encontrado');
     const loan = rows[0];
-    if (userId !== String(loan.lender_id) && userId !== String(loan.borrower_id)) throw new Error('Sem permissão');
+    if (userId !== String(loan.lender_id) && userId !== String(loan.borrower_id))
+      throw new Error('Sem permissão');
 
     if (action === 'confirm') {
-      if (loan.status !== 'pending_confirm') throw new Error('Empréstimo não está aguardando confirmação');
-      if (userId === String(loan.created_by)) throw new Error('A outra parte do empréstimo precisa confirmar');
-      await this.sql`UPDATE clan_loans SET status = 'active', confirmed_at = NOW() WHERE id = ${loanId}`;
+      if (loan.status !== 'pending_confirm')
+        throw new Error('Empréstimo não está aguardando confirmação');
+      if (userId === String(loan.created_by))
+        throw new Error('A outra parte do empréstimo precisa confirmar');
+      await this
+        .sql`UPDATE clan_loans SET status = 'active', confirmed_at = NOW() WHERE id = ${loanId}`;
     } else if (action === 'cancel') {
       if (loan.status === 'paid') throw new Error('Empréstimo já quitado não pode ser cancelado');
       await this.sql`UPDATE clan_loans SET status = 'cancelled' WHERE id = ${loanId}`;
@@ -882,18 +1124,25 @@ export class NeonSocialStore implements SocialStore {
   }
 
   async addLoanPayment(clanId: string, loanId: string, userId: string, amount: number, note = '') {
-    const rows = await this.sql`SELECT * FROM clan_loans WHERE clan_id = ${clanId} AND id = ${loanId}`;
+    const rows = await this
+      .sql`SELECT * FROM clan_loans WHERE clan_id = ${clanId} AND id = ${loanId}`;
     if (!rows.length) throw new Error('Empréstimo não encontrado');
     const loan = rows[0];
-    if (loan.kind !== 'currency' || loan.amount_total == null) throw new Error('Pagamento parcial só vale para moedas');
-    if (loan.status !== 'active' && loan.status !== 'pending_confirm') throw new Error('Empréstimo não está ativo');
-    if (userId !== String(loan.lender_id) && userId !== String(loan.borrower_id)) throw new Error('Sem permissão');
+    if (loan.kind !== 'currency' || loan.amount_total == null)
+      throw new Error('Pagamento parcial só vale para moedas');
+    if (loan.status !== 'active' && loan.status !== 'pending_confirm')
+      throw new Error('Empréstimo não está ativo');
+    if (userId !== String(loan.lender_id) && userId !== String(loan.borrower_id))
+      throw new Error('Sem permissão');
 
     await this.sql`
       INSERT INTO clan_loan_payments (loan_id, recorded_by, amount, note)
       VALUES (${loanId}, ${userId}, ${amount}, ${note.trim()})
     `;
-    const nextPaid = Math.min(Number(loan.amount_total), Math.round((Number(loan.amount_paid) + amount) * 100) / 100);
+    const nextPaid = Math.min(
+      Number(loan.amount_total),
+      Math.round((Number(loan.amount_paid) + amount) * 100) / 100,
+    );
     const done = nextPaid >= Number(loan.amount_total);
     await this.sql`
       UPDATE clan_loans
@@ -907,6 +1156,226 @@ export class NeonSocialStore implements SocialStore {
     const updated = list.find((l) => l.id === loanId);
     if (!updated) throw new Error('Empréstimo não encontrado');
     return updated;
+  }
+
+  // --- Loot filters ---
+  private mapRevision(r: Record<string, unknown>): LootFilterRevisionInfo {
+    return {
+      id: String(r.id),
+      revision: Number(r.revision),
+      filterVersion: String(r.filter_version),
+      league: String(r.league ?? ''),
+      patch: String(r.patch ?? ''),
+      credits: String(r.credits ?? ''),
+      thirdParty: Boolean(r.third_party),
+      sizeBytes: Number(r.size_bytes),
+      sha256: String(r.sha256),
+      createdAt: toIso(r.created_at),
+    };
+  }
+
+  /** Library of one user (metadata only: the text column is never selected here). */
+  private async loadOwnFilters(userId: string, onlyId: string | null): Promise<OwnLootFilter[]> {
+    const filters = onlyId
+      ? await this.sql`
+          SELECT id, title, description, created_at, updated_at FROM loot_filters
+          WHERE owner_id = ${userId} AND id = ${onlyId}`
+      : await this.sql`
+          SELECT id, title, description, created_at, updated_at FROM loot_filters
+          WHERE owner_id = ${userId} ORDER BY updated_at DESC`;
+    if (!filters.length) return [];
+    const ids = filters.map((f) => String(f.id));
+    const revs = await this.sql`
+      SELECT id, filter_id, revision, filter_version, league, patch, credits, third_party,
+             size_bytes, sha256, created_at
+      FROM loot_filter_revisions WHERE filter_id = ANY(${ids}::uuid[]) ORDER BY revision DESC`;
+    const pubs = await this.sql`
+      SELECT clan_id, filter_id, revision_id, published_at
+      FROM loot_filter_publications WHERE filter_id = ANY(${ids}::uuid[])`;
+    return filters.map((f) => ({
+      id: String(f.id),
+      title: String(f.title),
+      description: String(f.description ?? ''),
+      createdAt: toIso(f.created_at),
+      updatedAt: toIso(f.updated_at),
+      revisions: revs.filter((r) => String(r.filter_id) === String(f.id)).map((r) => this.mapRevision(r)),
+      publications: pubs
+        .filter((p) => String(p.filter_id) === String(f.id))
+        .map((p) => ({
+          clanId: String(p.clan_id),
+          revisionId: String(p.revision_id),
+          publishedAt: toIso(p.published_at),
+        })),
+    }));
+  }
+
+  private async insertRevisionIfNew(filterId: string, input: LootFilterRevisionInput): Promise<void> {
+    const { sizeBytes, sha256 } = assertFilterContent(input.content);
+    const latest = await this.sql`
+      SELECT sha256, filter_version, league, patch, credits, third_party
+      FROM loot_filter_revisions WHERE filter_id = ${filterId} ORDER BY revision DESC LIMIT 1`;
+    const l = latest[0];
+    // Same text and same metadata as the latest revision: recognised by hash, nothing is duplicated.
+    if (
+      l &&
+      String(l.sha256) === sha256 &&
+      String(l.filter_version) === input.filterVersion &&
+      String(l.league) === input.league &&
+      String(l.patch) === input.patch &&
+      String(l.credits) === input.credits &&
+      Boolean(l.third_party) === input.thirdParty
+    ) {
+      return;
+    }
+    const cnt = await this
+      .sql`SELECT COUNT(*)::int AS n FROM loot_filter_revisions WHERE filter_id = ${filterId}`;
+    if (Number(cnt[0].n) >= MAX_REVISIONS_PER_FILTER) {
+      throw new LootFilterError(
+        409,
+        `Limite de ${MAX_REVISIONS_PER_FILTER} revisões por filtro atingido. Apague o filtro e envie de novo.`,
+      );
+    }
+    // The unique (filter_id, revision) constraint rejects a concurrent insert of the same number.
+    await this.sql`
+      INSERT INTO loot_filter_revisions
+        (filter_id, revision, filter_version, league, patch, credits, third_party, size_bytes, sha256, content)
+      SELECT ${filterId}::uuid, COALESCE(MAX(revision), 0) + 1, ${input.filterVersion}::text,
+             ${input.league}::text, ${input.patch}::text, ${input.credits}::text,
+             ${input.thirdParty}::boolean, ${sizeBytes}::int, ${sha256}::text, ${input.content}::text
+      FROM loot_filter_revisions WHERE filter_id = ${filterId}`;
+    await this.sql`UPDATE loot_filters SET updated_at = NOW() WHERE id = ${filterId}`;
+  }
+
+  async createLootFilter(
+    userId: string,
+    input: { title: string; description: string } & LootFilterRevisionInput,
+  ) {
+    const cnt = await this
+      .sql`SELECT COUNT(*)::int AS n FROM loot_filters WHERE owner_id = ${userId}`;
+    if (Number(cnt[0].n) >= MAX_FILTERS_PER_USER) {
+      throw new LootFilterError(
+        409,
+        `Limite de ${MAX_FILTERS_PER_USER} filtros por usuário atingido. Apague algum para enviar outro.`,
+      );
+    }
+    assertFilterContent(input.content);
+    const rows = await this.sql`
+      INSERT INTO loot_filters (owner_id, title, description)
+      VALUES (${userId}, ${input.title}, ${input.description}) RETURNING id`;
+    const id = String(rows[0].id);
+    try {
+      await this.insertRevisionIfNew(id, input);
+    } catch (err) {
+      await this.sql`DELETE FROM loot_filters WHERE id = ${id}`;
+      throw err;
+    }
+    return (await this.loadOwnFilters(userId, id))[0];
+  }
+
+  async addLootFilterRevision(userId: string, filterId: string, input: LootFilterRevisionInput) {
+    const own = await this
+      .sql`SELECT 1 FROM loot_filters WHERE id = ${filterId} AND owner_id = ${userId}`;
+    if (!own.length) return null;
+    await this.insertRevisionIfNew(filterId, input);
+    return (await this.loadOwnFilters(userId, filterId))[0] ?? null;
+  }
+
+  async listOwnLootFilters(userId: string) {
+    return this.loadOwnFilters(userId, null);
+  }
+
+  async deleteLootFilter(userId: string, filterId: string) {
+    const rows = await this
+      .sql`DELETE FROM loot_filters WHERE id = ${filterId} AND owner_id = ${userId} RETURNING id`;
+    return rows.length > 0;
+  }
+
+  async publishLootFilter(
+    userId: string,
+    filterId: string,
+    clanId: string,
+    revisionId: string | null,
+    redistributionConfirmed: boolean,
+  ) {
+    const own = await this
+      .sql`SELECT 1 FROM loot_filters WHERE id = ${filterId} AND owner_id = ${userId}`;
+    if (!own.length) return null;
+    const member = await this
+      .sql`SELECT 1 FROM clan_members WHERE clan_id = ${clanId} AND user_id = ${userId}`;
+    if (!member.length) return null;
+    const revRows = revisionId
+      ? await this.sql`
+          SELECT id, third_party, credits FROM loot_filter_revisions
+          WHERE id = ${revisionId} AND filter_id = ${filterId}`
+      : await this.sql`
+          SELECT id, third_party, credits FROM loot_filter_revisions
+          WHERE filter_id = ${filterId} ORDER BY revision DESC LIMIT 1`;
+    if (!revRows.length) return null;
+    assertCanPublish(
+      { thirdParty: Boolean(revRows[0].third_party), credits: String(revRows[0].credits ?? '') },
+      redistributionConfirmed,
+    );
+    await this.sql`
+      INSERT INTO loot_filter_publications (clan_id, filter_id, revision_id)
+      VALUES (${clanId}, ${filterId}, ${String(revRows[0].id)})
+      ON CONFLICT (clan_id, filter_id)
+      DO UPDATE SET revision_id = EXCLUDED.revision_id, published_at = NOW()`;
+    return (await this.loadOwnFilters(userId, filterId))[0] ?? null;
+  }
+
+  async unpublishLootFilter(userId: string, filterId: string, clanId: string) {
+    const rows = await this.sql`
+      DELETE FROM loot_filter_publications p
+      USING loot_filters f
+      WHERE p.filter_id = f.id AND f.id = ${filterId} AND f.owner_id = ${userId}
+        AND p.clan_id = ${clanId}
+      RETURNING p.filter_id`;
+    return rows.length > 0;
+  }
+
+  private mapClanFilter(r: Record<string, unknown>): ClanLootFilter {
+    return {
+      filterId: String(r.filter_id),
+      ownerId: String(r.owner_id),
+      ownerName: String(r.owner_name),
+      title: String(r.title),
+      description: String(r.description ?? ''),
+      publishedAt: toIso(r.published_at),
+      revision: this.mapRevision({ ...r, id: r.rev_id, created_at: r.rev_created_at }),
+    };
+  }
+
+  async listClanMemberLootFilters(clanId: string, memberId: string) {
+    // The join on clan_members hides a publication as soon as its author is no longer in the clan.
+    const rows = await this.sql`
+      SELECT p.filter_id, p.published_at, f.owner_id, f.title, f.description,
+             u.display_name AS owner_name,
+             r.id AS rev_id, r.revision, r.filter_version, r.league, r.patch, r.credits,
+             r.third_party, r.size_bytes, r.sha256, r.created_at AS rev_created_at
+      FROM loot_filter_publications p
+      JOIN loot_filters f ON f.id = p.filter_id
+      JOIN loot_filter_revisions r ON r.id = p.revision_id AND r.filter_id = f.id
+      JOIN users u ON u.id = f.owner_id
+      JOIN clan_members cm ON cm.clan_id = p.clan_id AND cm.user_id = f.owner_id
+      WHERE p.clan_id = ${clanId} AND f.owner_id = ${memberId}
+      ORDER BY p.published_at DESC`;
+    return rows.map((r) => this.mapClanFilter(r));
+  }
+
+  async getClanLootFilterDownload(clanId: string, filterId: string) {
+    const rows = await this.sql`
+      SELECT p.filter_id, p.published_at, f.owner_id, f.title, f.description,
+             u.display_name AS owner_name,
+             r.id AS rev_id, r.revision, r.filter_version, r.league, r.patch, r.credits,
+             r.third_party, r.size_bytes, r.sha256, r.created_at AS rev_created_at, r.content
+      FROM loot_filter_publications p
+      JOIN loot_filters f ON f.id = p.filter_id
+      JOIN loot_filter_revisions r ON r.id = p.revision_id AND r.filter_id = f.id
+      JOIN users u ON u.id = f.owner_id
+      JOIN clan_members cm ON cm.clan_id = p.clan_id AND cm.user_id = f.owner_id
+      WHERE p.clan_id = ${clanId} AND p.filter_id = ${filterId}`;
+    if (!rows.length) return null;
+    return { filter: this.mapClanFilter(rows[0]), content: String(rows[0].content) };
   }
 
   private mapUser(r: Record<string, unknown>): UserProfile {
@@ -934,6 +1403,8 @@ export class NeonSocialStore implements SocialStore {
       createdAt: toIso(r.created_at),
       role: (r.role as ClanRole) || 'member',
       memberCount: Number(r.member_count ?? 1),
+      // Column added by an additive migration; absent/false = code hidden from plain members.
+      inviteVisibleToMembers: Boolean(r.invite_visible_to_members),
     };
   }
 
@@ -966,6 +1437,7 @@ export class NeonSocialStore implements SocialStore {
       maxGold: Number(r.max_gold ?? 0),
       weaponDps: Number(r.weapon_dps ?? 0),
       currency: normCurrency(r.currency),
+      profileId: r.profile_id ? String(r.profile_id) : null,
       isActive: Boolean(r.is_active),
       updatedAt: toIso(r.updated_at),
     };

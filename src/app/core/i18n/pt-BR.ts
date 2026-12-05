@@ -8,7 +8,8 @@ export const PT_BR: Record<string, string> = {
   'soon.badge': 'Em desenvolvimento',
   'soon.hint': 'Esta aba está reservada para uma função que vem nas próximas versões.',
   'soon.profit.title': 'Profit Calculator',
-  'soon.profit.desc': 'Calculadora de lucro: some o valor do que você farmou e compare estratégias.',
+  'soon.profit.desc':
+    'Calculadora de lucro: some o valor do que você farmou e compare estratégias.',
   'soon.craft.title': 'Craft',
   'soon.craft.desc': 'Ferramentas de craft: acompanhe os passos e as chances do seu craft.',
   'channel.discordTip': 'Entrar no Discord',
@@ -16,8 +17,10 @@ export const PT_BR: Record<string, string> = {
   'channel.supportTip': 'Apoiar o projeto',
   'channel.supportTitle': 'Apoie o projeto',
   'channel.supportTag': 'Gratuito hoje. Gratuito sempre.',
-  'channel.supportP1': 'O Guia do Exilado nasceu com a ideia de ajudar a comunidade e sempre será completamente gratuito, sem assinaturas ou funcionalidades pagas.',
-  'channel.supportP2': 'Você não precisa contribuir com nada para utilizar a ferramenta. Mas, se ela tem te ajudado e você quiser dar uma forcinha para o projeto, pode me pagar um café!',
+  'channel.supportP1':
+    'O Guia do Exilado nasceu com a ideia de ajudar a comunidade e sempre será completamente gratuito, sem assinaturas ou funcionalidades pagas.',
+  'channel.supportP2':
+    'Você não precisa contribuir com nada para utilizar a ferramenta. Mas, se ela tem te ajudado e você quiser dar uma forcinha para o projeto, pode me pagar um café!',
   'channel.supportBtn': 'Pagar um café',
   'channel.supportThanks': 'Obrigado pela força!',
   'channel.supportClose': 'Fechar',
@@ -63,8 +66,10 @@ export const PT_BR: Record<string, string> = {
   'atlas.best': 'Melhor tempo',
   'atlas.deathRate': 'Passadas com morte',
   'atlas.areaLevel': 'Nível',
-  'atlas.noRuns': 'Ainda não há registros neste mapa. O Guia anota o tempo e as mortes sozinho quando você entra no mapa.',
-  'atlas.note': 'Lista de mapas e chefes derivada do Exile-UI. O tempo conta só dentro do mapa, somando as idas e voltas pelo portal.',
+  'atlas.noRuns':
+    'Ainda não há registros neste mapa. O Guia anota o tempo e as mortes sozinho quando você entra no mapa.',
+  'atlas.note':
+    'Lista de mapas e chefes derivada do Exile-UI. O tempo conta só dentro do mapa, somando as idas e voltas pelo portal.',
   'atlas.clear': 'Apagar histórico de passadas',
   'tools.prices': 'Preços',
   'tools.trades': 'Trocas',
@@ -73,9 +78,11 @@ export const PT_BR: Record<string, string> = {
   'prices.loading': 'Carregando do poe.ninja...',
   'prices.name': 'Item',
   'prices.week': '7 dias',
-  'prices.note': 'Preços do poe.ninja (atualizados a cada ~30 min), na liga atual. Só consulta o site; nada é lido da tela do jogo.',
+  'prices.note':
+    'Preços do poe.ninja (atualizados a cada ~30 min), na liga atual. Só consulta o site; nada é lido da tela do jogo.',
   'trades.ratio': 'Calculadora de razão',
-  'trades.ratioHint': 'Compare a sua oferta com o preço de referência (por exemplo, o do poe.ninja ou do Exchange).',
+  'trades.ratioHint':
+    'Compare a sua oferta com o preço de referência (por exemplo, o do poe.ninja ou do Exchange).',
   'trades.give': 'Eu dou',
   'trades.get': 'Eu recebo',
   'trades.perOne': 'recebo por 1 que dou',
@@ -90,10 +97,12 @@ export const PT_BR: Record<string, string> = {
   'trades.what': 'O quê (ex.: Mageblood)',
   'trades.add': 'Anotar',
   'trades.balance': 'Saldo',
-  'trades.empty': 'Nenhuma troca anotada. Anote à mão as suas compras e vendas para acompanhar o saldo.',
+  'trades.empty':
+    'Nenhuma troca anotada. Anote à mão as suas compras e vendas para acompanhar o saldo.',
   'trades.clear': 'Apagar diário',
   'tools.overlay': 'Mostrar o alarme por cima do jogo',
-  'tools.overlayHint': 'Uma janelinha com o nome e o tempo, que você arrasta, pausa ou fecha no X. Fechada, ela volta no próximo alarme.',
+  'tools.overlayHint':
+    'Uma janelinha com o nome e o tempo, que você arrasta, pausa ou fecha no X. Fechada, ela volta no próximo alarme.',
   'tools.pin': 'Fixar no jogo',
   'tools.unpin': 'Soltar do jogo',
   'tools.pinHint': 'Use o alfinete para mostrar esta nota por cima do jogo.',
@@ -217,7 +226,8 @@ export const PT_BR: Record<string, string> = {
   'mp.q.min': 'Interesse mínimo',
   'mp.q.any': 'Pelo menos um modificador procurado',
   'mp.q.all': 'Todos os modificadores procurados',
-  'mp.q.none.avoid': 'Nenhum modificador com essa quantidade de caveiras. Marque em Meus critérios.',
+  'mp.q.none.avoid':
+    'Nenhum modificador com essa quantidade de caveiras. Marque em Meus critérios.',
   'mp.q.none.want': 'Nenhum modificador com essa quantidade de estrelas. Marque em Meus critérios.',
   'mp.q.result': 'Resumo da busca',
   'mp.q.r.none': 'Ative pelo menos um critério acima.',
@@ -238,9 +248,11 @@ export const PT_BR: Record<string, string> = {
   'mp.preset.rares.d': 'Quantidade de {g:rarity.rare:pl:l} e modificadores adicionais.',
   'mp.preset.custom.d': 'Configure seus próprios critérios.',
   'help.btn': 'Ajuda',
-  'alert.admin': 'Atenção: o jogo está como administrador e os atalhos não funcionam. Clique para ver como resolver.',
+  'alert.admin':
+    'Atenção: o jogo está como administrador e os atalhos não funcionam. Clique para ver como resolver.',
   'alert.hotkeys': 'Atenção: o Windows recusou alguns atalhos. Clique para ver quais.',
-  'alert.nogame': 'Jogo não encontrado. Abra o Path of Exile 2 (clique para ver o que fazer se ele já está aberto).',
+  'alert.nogame':
+    'Jogo não encontrado. Abra o Path of Exile 2 (clique para ver o que fazer se ele já está aberto).',
   'help.title': 'Central de ajuda',
   'help.close': 'Fechar a ajuda',
   'help.shortcuts': 'Atalhos rápidos',
@@ -256,7 +268,8 @@ export const PT_BR: Record<string, string> = {
   'help.idea.d': 'No Discord, no canal #sugestoes',
   'help.docs': 'Documentação',
   'help.github': 'GitHub do projeto',
-  'help.supportNote': 'O suporte do Guia do Exilado é feito pelo Discord: entre no servidor e use os canais #bugs (problemas) e #sugestoes (ideias).',
+  'help.supportNote':
+    'O suporte do Guia do Exilado é feito pelo Discord: entre no servidor e use os canais #bugs (problemas) e #sugestoes (ideias).',
   'help.version': 'Versão {v}',
   'help.esc': 'ESC para fechar',
   'help.g.general': 'Geral',
@@ -290,7 +303,8 @@ export const PT_BR: Record<string, string> = {
   'builds.addFav': 'Favoritar',
   'builds.delFav': 'Remover dos favoritos',
   'builds.empty': 'Nenhuma build encontrada. Tente outra busca ou limpe os filtros.',
-  'builds.emptyFavs': 'Você ainda não tem favoritas. Marque a estrela de uma build para ela aparecer aqui.',
+  'builds.emptyFavs':
+    'Você ainda não tem favoritas. Marque a estrela de uma build para ela aparecer aqui.',
   'builds.loading': 'Carregando as builds…',
   'builds.back': 'Voltar às builds',
   'builds.links': 'Links da build',
@@ -340,7 +354,8 @@ export const PT_BR: Record<string, string> = {
   'guides.inGuide': 'Neste guia',
   'guides.about': 'Sobre',
   'guides.copy': 'Copiar',
-  'guides.noPtPattern': 'Esta busca ainda não tem versão para o cliente em português: a busca compara com o texto do jogo, e o exemplo está em inglês.',
+  'guides.noPtPattern':
+    'Esta busca ainda não tem versão para o cliente em português: a busca compara com o texto do jogo, e o exemplo está em inglês.',
   'guides.copied': 'Copiado',
   'guides.continue': 'Continuar',
   'guides.done': 'Lido',
@@ -362,7 +377,8 @@ export const PT_BR: Record<string, string> = {
   'tools.alarm': 'Alarme e cronômetro',
   'tools.notes': 'Notas',
   'tools.newAlarm': 'Novo alarme',
-  'tools.alarmHint': 'Contagem regressiva com som. O aviso toca mesmo com o jogo em foco e aparece no rodapé do HUD.',
+  'tools.alarmHint':
+    'Contagem regressiva com som. O aviso toca mesmo com o jogo em foco e aparece no rodapé do HUD.',
   'tools.labelPh': 'Nome (opcional), ex.: Pizza',
   'tools.start': 'Iniciar alarme',
   'tools.startShort': 'Iniciar',
@@ -569,10 +585,12 @@ export const PT_BR: Record<string, string> = {
   'macros.hintClose': 'Esc Fechar',
   'camp.view.settings': 'Ajustes',
   'regex.tab.settings': 'Ajustes',
-  'settings.hotkeysCampaignHint': 'Atalhos globais (só com o PoE 2 em primeiro plano). Clique no campo e aperte a tecla; Esc limpa.',
+  'settings.hotkeysCampaignHint':
+    'Atalhos globais (só com o PoE 2 em primeiro plano). Clique no campo e aperte a tecla; Esc limpa.',
   'settings.hk.hint': 'Clique e aperte a tecla (Esc limpa)',
   'regex.title': 'Regex',
-  'regex.subtitle': 'Monte buscas de vendedor para a campanha e cole no jogo (Ctrl+F → Ctrl+V). As buscas só funcionam com o cliente do jogo em inglês.',
+  'regex.subtitle':
+    'Monte buscas de vendedor para a campanha e cole no jogo (Ctrl+F → Ctrl+V). As buscas só funcionam com o cliente do jogo em inglês.',
   'regex.tab.vendor': 'Vendedor',
   'regex.vendor.classes': 'Tipo de item (base)',
   'regex.vendor.mods': 'Propriedades e modificadores',
@@ -583,7 +601,8 @@ export const PT_BR: Record<string, string> = {
   'regex.vendor.minIlvl': 'Nível do item mínimo',
   'regex.vendor.maxReq': 'Nível exigido máximo',
   'regex.vendor.empty': 'Escolha um tipo de item ou um modificador.',
-  'regex.vendor.hint': 'Dentro de cada grupo vale qualquer opção marcada; entre grupos, o item precisa ter todos. "Qualquer um/Todos" muda isso só para os modificadores ({g:resistance:pl:l}, vida, dano, habilidades...). Funciona com o cliente do jogo em inglês.',
+  'regex.vendor.hint':
+    'Dentro de cada grupo vale qualquer opção marcada; entre grupos, o item precisa ter todos. "Qualquer um/Todos" muda isso só para os modificadores ({g:resistance:pl:l}, vida, dano, habilidades...). Funciona com o cliente do jogo em inglês.',
   'regex.vendor.category': 'Vendedor',
   'regex.vendor.savedOk': 'Busca salva em Strings salvas.',
   'regex.tab.gems': '{g:gem:pl}',
@@ -600,7 +619,8 @@ export const PT_BR: Record<string, string> = {
   'regex.selected': 'Selecionadas',
   'regex.clear': 'Limpar',
   'regex.output': 'Busca gerada',
-  'regex.outputHint': 'O jogo aceita até 250 caracteres por busca; listas grandes são divididas em partes.',
+  'regex.outputHint':
+    'O jogo aceita até 250 caracteres por busca; listas grandes são divididas em partes.',
   'regex.exact': 'Nome exato (^…$)',
   'regex.copy': 'Copiar',
   'regex.eyebrow': 'Vendedor',
@@ -622,7 +642,8 @@ export const PT_BR: Record<string, string> = {
   'regex.lib.class': 'Por classe de arma',
   'regex.lib.save': 'Guardar em Salvos',
   'regex.lib.savedOk': 'Guardado em Salvos (favorito).',
-  'regex.lib.hint': 'Buscas simples, para começar. No vendedor: Ctrl+F e cole. Para ajustar, guarde em Salvos e edite.',
+  'regex.lib.hint':
+    'Buscas simples, para começar. No vendedor: Ctrl+F e cole. Para ajustar, guarde em Salvos e edite.',
   'regex.saved.onlyFav': 'Apenas favoritos',
   'regex.saved.count': '{n} buscas',
   'regex.saved.fav': 'Favorita (aparece primeiro e na Campanha, ao chegar na cidade)',
@@ -675,28 +696,35 @@ export const PT_BR: Record<string, string> = {
   'settings.hud': 'HUD',
   'settings.hudEnabled': 'Mostrar HUD',
   'settings.hudOnlyGame': 'Só com o jogo em foco',
-  'settings.hudHint': 'O HUD aparece só dentro do jogo (some na tela de login e na seleção de personagem). Para movê-lo, arraste pela alça ⋮⋮ no canto superior direito.',
+  'settings.hudHint':
+    'O HUD aparece só dentro do jogo (some na tela de login e na seleção de personagem). Para movê-lo, arraste pela alça ⋮⋮ no canto superior direito.',
   'settings.hudOpacity': 'Opacidade',
   'settings.hudTimers': 'Mostrar cronômetros',
   'settings.obs': 'Transmissão (OBS)',
-  'settings.obsHint': 'Mostra na live o que o Guia mostra por cima do jogo (HUD, popups de item e {g:waystone:l}, menu de macros e o app aberto ao segurar ESC), sem transmitir a tela inteira. Cada janela aparece no mesmo lugar e só enquanto estiver visível. É um espelho das janelas do Guia, nunca do jogo.',
+  'settings.obsHint':
+    'Mostra na live o que o Guia mostra por cima do jogo (HUD, popups de item e {g:waystone:l}, menu de macros e o app aberto ao segurar ESC), sem transmitir a tela inteira. Cada janela aparece no mesmo lugar e só enquanto estiver visível. É um espelho das janelas do Guia, nunca do jogo.',
   'settings.obsEnabled': 'Ligar o link para o OBS',
   'settings.obsRunning': 'Link ativo neste computador.',
   'settings.obsStopped': 'O link não está ativo (porta ocupada?). Troque ou reinicie o app.',
   'settings.obsCopy': 'Copiar link',
   'settings.obsCopied': 'Copiado!',
-  'settings.obsHowTo': 'No OBS: Fontes → + → Navegador, cole este link e use a mesma proporção da sua tela (ex.: 2560 × 1440). O fundo é transparente. Se nada aparecer, o link ainda não foi aberto pelo OBS ou o HUD está escondido (ele só aparece com o PoE 2 em primeiro plano).',
-  'settings.obsWarn': 'O link só funciona neste computador e tem uma chave secreta (escondida aqui; use Copiar link). Não mostre o link na live. Ao abrir o app com ESC, ele também vai para a live: evite deixar Configurações aberto.',
+  'settings.obsHowTo':
+    'No OBS: Fontes → + → Navegador, cole este link e use a mesma proporção da sua tela (ex.: 2560 × 1440). O fundo é transparente. Se nada aparecer, o link ainda não foi aberto pelo OBS ou o HUD está escondido (ele só aparece com o PoE 2 em primeiro plano).',
+  'settings.obsWarn':
+    'O link só funciona neste computador e tem uma chave secreta (escondida aqui; use Copiar link). Não mostre o link na live. Ao abrir o app com ESC, ele também vai para a live: evite deixar Configurações aberto.',
   'settings.obsRegen': 'Gerar chave nova',
   'settings.hudReset': 'Voltar o HUD para a posição inicial',
   'settings.hudScale': 'Tamanho dos overlays',
-  'settings.hudScaleHint': 'O tamanho já se ajusta sozinho à resolução da tela (como o Exile-UI). Use isto para deixar o HUD, o item info e os macros um pouco maiores ou menores.',
+  'settings.hudScaleHint':
+    'O tamanho já se ajusta sozinho à resolução da tela (como o Exile-UI). Use isto para deixar o HUD, o item info e os macros um pouco maiores ou menores.',
   'settings.hudCampaignOnly': 'Esconder fora da campanha',
   'settings.hotkeys': 'Atalhos',
-  'settings.hotkeysHint': 'Os atalhos só funcionam com o PoE2 em primeiro plano; fora do jogo as teclas voltam ao normal (o CapsLock inclusive). Enquanto o jogo está na frente, a tecla escolhida não chega ao jogo. Clique no campo e pressione a tecla; Esc apaga. Botões do mouse não são suportados.',
+  'settings.hotkeysHint':
+    'Os atalhos só funcionam com o PoE2 em primeiro plano; fora do jogo as teclas voltam ao normal (o CapsLock inclusive). Enquanto o jogo está na frente, a tecla escolhida não chega ao jogo. Clique no campo e pressione a tecla; Esc apaga. Botões do mouse não são suportados.',
   'settings.hk.regexMenu': 'Menu rápido de regex',
   'settings.quick': 'Menu rápido de regex',
-  'settings.quickHint': 'Com o PoE 2 em primeiro plano, aperte a tecla do menu rápido (padrão F6) perto de um vendedor e escolha uma das suas buscas favoritas sem abrir o app. A ordem das favoritas (aba Salvos, em Regex) define os números 1–9.',
+  'settings.quickHint':
+    'Com o PoE 2 em primeiro plano, aperte a tecla do menu rápido (padrão F6) perto de um vendedor e escolha uma das suas buscas favoritas sem abrir o app. A ordem das favoritas (aba Salvos, em Regex) define os números 1–9.',
   'settings.quickStyle': 'Estilo do menu',
   'settings.quickStyle.list': 'Lista',
   'settings.quickStyle.compact': 'Compacto',
@@ -720,36 +748,45 @@ export const PT_BR: Record<string, string> = {
   'settings.hk.hideout': 'Ir para o hideout (/hideout)',
   'settings.hk.macroMenu': 'Menu de chat macros',
   'settings.window': 'Janela do Guia',
-  'settings.escMenu': 'Segurar ESC no jogo abre o Guia por cima do jogo (volta para a barra de tarefas ao clicar no jogo)',
+  'settings.escMenu':
+    'Segurar ESC no jogo abre o Guia por cima do jogo (volta para a barra de tarefas ao clicar no jogo)',
   'settings.startMinimized': 'Iniciar escondido na bandeja (aparece segurando ESC no jogo)',
   'settings.itemInfoEnabled': 'Mostrar os atalhos ao copiar um item',
-  'settings.itemInfoHint': 'Passe o mouse sobre um item e aperte a omnikey (CapsLock) — ou Ctrl+Alt+C à mão. Aparecem 4 botões ao lado do cursor (Wiki, PoE2DB, modificadores e Craft of Exile, já com o item). Somem quando você afasta o mouse.',
+  'settings.itemInfoHint':
+    'Passe o mouse sobre um item e aperte a omnikey (CapsLock) — ou Ctrl+Alt+C à mão. Aparecem 4 botões ao lado do cursor (Wiki, PoE2DB, modificadores e Craft of Exile, já com o item). Somem quando você afasta o mouse.',
   'settings.omnikeyEnabled': 'Ativar omnikey',
-  'settings.omnikeyWarn': 'Com a omnikey, apertar UMA tecla faz o app enviar UM Ctrl+Alt+C ao jogo (copiar o item sob o cursor), como o Exile-UI e o Awakened PoE Trade fazem. Copiar texto é uma ação local, não envia nada ao servidor, mas é a única função que simula teclas: só age com o PoE2 em primeiro plano. Desligue se preferir copiar com Ctrl+Alt+C à mão (zero automação).',
+  'settings.omnikeyWarn':
+    'Com a omnikey, apertar UMA tecla faz o app enviar UM Ctrl+Alt+C ao jogo (copiar o item sob o cursor), como o Exile-UI e o Awakened PoE Trade fazem. Copiar texto é uma ação local, não envia nada ao servidor, mas é a única função que simula teclas: só age com o PoE2 em primeiro plano. Desligue se preferir copiar com Ctrl+Alt+C à mão (zero automação).',
   'settings.hk.prev': 'Etapa anterior',
   'settings.hk.next': 'Próxima etapa',
   'settings.hk.pause': 'Pausar/retomar cronômetro',
   'settings.hk.toggleHud': 'Mostrar/ocultar HUD',
   'settings.hk.none': 'nenhum',
   'about.safetyTitle': 'Segurança e privacidade',
-  'about.safety1': 'O Guia do Exilado utiliza apenas informações do log do jogo, da área de transferência e da janela ativa. Não acessa a memória do jogo, não injeta código e não captura a tela.',
-  'about.safety2': 'Os atalhos seguem o princípio de uma ação por comando do usuário, sem automatizar o gameplay.',
+  'about.safety1':
+    'O Guia do Exilado utiliza apenas informações do log do jogo, da área de transferência e da janela ativa. Não acessa a memória do jogo, não injeta código e não captura a tela.',
+  'about.safety2':
+    'Os atalhos seguem o princípio de uma ação por comando do usuário, sem automatizar o gameplay.',
   'about.title': 'Sobre o projeto',
   'about.by': 'Desenvolvido por',
   'about.free': '100% gratuito',
   'about.improvedBy': 'Melhorias nesta versão por',
   'about.thisVersion': 'Código desta versão',
-  'about.improvements': 'Nesta versão, Gabriel Selvino faz parte do desenvolvimento: Clã e nuvem (Vercel + Neon), overlay mais leve durante o jogo e correções.',
-  'about.inspired': 'Inspirado no Exile-UI de Lailloken. Desenvolvido para auxiliar a comunidade de Path of Exile, sem assinaturas ou funcionalidades pagas.',
+  'about.improvements':
+    'Nesta versão, Gabriel Selvino faz parte do desenvolvimento: Clã e nuvem (Vercel + Neon), overlay mais leve durante o jogo e correções.',
+  'about.inspired':
+    'Inspirado no Exile-UI de Lailloken. Desenvolvido para auxiliar a comunidade de Path of Exile, sem assinaturas ou funcionalidades pagas.',
   'about.sources': 'Fontes e referências',
   'about.src.exileui': 'Inspiração do projeto',
   'about.src.pob': 'Dados e informações do jogo',
   'about.src.poe2db': 'Banco de dados',
   'about.src.ee2': 'Modelo da checagem de preço',
   'about.src.ninja': 'Preços de câmbio (checagem de preço)',
-  'about.ggg': 'Path of Exile é uma marca da Grinding Gear Games (GGG). Este projeto é independente e não possui vínculo oficial com a GGG.',
+  'about.ggg':
+    'Path of Exile é uma marca da Grinding Gear Games (GGG). Este projeto é independente e não possui vínculo oficial com a GGG.',
   'settings.safety': 'Segurança e política da GGG',
-  'settings.safetyText': 'O Guia do Exilado só lê o Client.txt, a área de transferência e qual janela está em primeiro plano. Ele não lê memória, não injeta código e não captura a tela. As buscas são copiadas para a área de transferência; quem cola no jogo é você. As exceções seguem a regra uma tecla = uma ação, só com o jogo em primeiro plano: a omnikey (um Ctrl+Alt+C) e os chat macros (uma mensagem por escolha, só se você definir a tecla).',
+  'settings.safetyText':
+    'O Guia do Exilado só lê o Client.txt, a área de transferência e qual janela está em primeiro plano. Ele não lê memória, não injeta código e não captura a tela. As buscas são copiadas para a área de transferência; quem cola no jogo é você. As exceções seguem a regra uma tecla = uma ação, só com o jogo em primeiro plano: a omnikey (um Ctrl+Alt+C) e os chat macros (uma mensagem por escolha, só se você definir a tecla).',
 
   'item.ilvl': 'iLvl',
   'item.req': 'Req. nv.',
@@ -792,7 +829,8 @@ export const PT_BR: Record<string, string> = {
   'update.checking': 'Verificando…',
   'update.upToDate': 'Você está na versão mais recente.',
   'update.error': 'Não foi possível verificar: {e}',
-  'update.hint': 'A versão instalada se atualiza sozinha e reabre. A portátil baixa o novo EXE na mesma pasta e o abre; o antigo pode ser apagado depois.',
+  'update.hint':
+    'A versão instalada se atualiza sozinha e reabre. A portátil baixa o novo EXE na mesma pasta e o abre; o antigo pode ser apagado depois.',
   'nav.macros': 'Macros',
   'macros.menuCard': 'Menu de macros',
   'macros.menuCardSub': 'Abre a seleção rápida junto ao mouse.',
@@ -813,8 +851,10 @@ export const PT_BR: Record<string, string> = {
   'macros.d./played': 'Consultar tempo de jogo',
   'macros.d./deaths': 'Consultar número de mortes',
   'macros.title': 'Chat macros',
-  'macros.subtitle': 'Comandos de chat enviados com uma tecla. Defina as teclas em Configurações → Atalhos: "Ir para o hideout" manda /hideout direto; "Menu de chat macros" abre esta lista ao lado do cursor (escolha com o mouse ou 1–9, Esc fecha).',
-  'macros.safety': 'Cada escolha sua envia UMA mensagem: o app cola o comando no chat (Enter, Ctrl+V, Enter) com o PoE2 em primeiro plano e depois devolve o que estava na sua área de transferência. Sem tecla definida, nada é enviado.',
+  'macros.subtitle':
+    'Comandos de chat enviados com uma tecla. Defina as teclas em Configurações → Atalhos: "Ir para o hideout" manda /hideout direto; "Menu de chat macros" abre esta lista ao lado do cursor (escolha com o mouse ou 1–9, Esc fecha).',
+  'macros.safety':
+    'Cada escolha sua envia UMA mensagem: o app cola o comando no chat (Enter, Ctrl+V, Enter) com o PoE2 em primeiro plano e depois devolve o que estava na sua área de transferência. Sem tecla definida, nada é enviado.',
   'macros.label': 'Nome',
   'macros.command': 'Comando',
   'macros.add': 'Adicionar macro',
@@ -826,11 +866,14 @@ export const PT_BR: Record<string, string> = {
   'macros.keys': 'Teclas: hideout = {h} · menu = {m}',
   'macros.menuHint': '1–9 escolhe · Esc fecha',
   'map.tier': 'Tier',
-  'map.preset.rares': 'Modelo: {g:rarity.rare:pl} (monstros {g:rarity.rare:pl:l}, mods extras em {g:rarity.rare:pl:l})',
+  'map.preset.rares':
+    'Modelo: {g:rarity.rare:pl} (monstros {g:rarity.rare:pl:l}, mods extras em {g:rarity.rare:pl:l})',
   'map.preset.sustain': 'Modelo: Sustain (chance de {g:waystone:pl:l}, pack size)',
-  'map.legacyHint': 'Mods que não rolam mais {g:waystone:pl:no:l} atuais (conferido no poe2db). Ficam fora da busca.',
+  'map.legacyHint':
+    'Mods que não rolam mais {g:waystone:pl:no:l} atuais (conferido no poe2db). Ficam fora da busca.',
   'map.legacy': 'Mods de versões antigas',
-  'map.minHint': 'Valor mínimo da propriedade {g:waystone:no:l}. Vazio: qualquer valor acima de zero.',
+  'map.minHint':
+    'Valor mínimo da propriedade {g:waystone:no:l}. Vazio: qualquer valor acima de zero.',
   'map.min': 'mín.',
   'map.type.props': 'Propriedades {g:waystone:do:l}',
   'map.dangerTitle': 'Perigo para a build',
@@ -911,7 +954,8 @@ export const PT_BR: Record<string, string> = {
   'map.regex.danger': 'Perigoso + evitar',
   'map.regex.empty': 'Dê nota 4 (evitar) a algum modificador para gerar a busca.',
   'map.regex.skipped': 'Ficaram de fora: {list}.',
-  'map.regex.hint': 'No stash ou no vendedor: Ctrl+F e cole. {g:waystone:pl:o:u:l} que não batem a busca ficam apagadas. Confira no jogo na primeira vez.',
+  'map.regex.hint':
+    'No stash ou no vendedor: Ctrl+F e cole. {g:waystone:pl:o:u:l} que não batem a busca ficam apagadas. Confira no jogo na primeira vez.',
   'map.overlay': 'Overlay {g:waystone:do:l}',
   'map.level': 'Nível {n}/4',
   'map.showOthers': 'Ver outros {n} modificadores',
@@ -952,9 +996,11 @@ export const PT_BR: Record<string, string> = {
   'map.profile.farm.short': 'Perfil de farm',
   'map.profile.actions': 'Gerenciar perfis',
   'map.search.title': 'Busca de {g:waystone:pl:l}',
-  'map.search.intro': 'Gera a busca para filtrar várias {g:waystone:pl:l} de uma vez no stash (Ctrl+F). Usa as caveiras (evitar) e as estrelas (encontrar) dos seus perfis.',
+  'map.search.intro':
+    'Gera a busca para filtrar várias {g:waystone:pl:l} de uma vez no stash (Ctrl+F). Usa as caveiras (evitar) e as estrelas (encontrar) dos seus perfis.',
   'map.title': 'Map-info',
-  'map.subtitle': 'Dê uma nota de perigo e estrelas de interesse a cada modificador. Com isso o overlay avalia cada {g:waystone:l} e a busca filtra dezenas de mapas de uma vez no stash.',
+  'map.subtitle':
+    'Dê uma nota de perigo e estrelas de interesse a cada modificador. Com isso o overlay avalia cada {g:waystone:l} e a busca filtra dezenas de mapas de uma vez no stash.',
   'map.enabled': 'Mostrar ao copiar {g:waystone:um:l}',
   'map.filter': 'Filtrar modificadores…',
   'map.show': 'Mostrar',
@@ -962,18 +1008,22 @@ export const PT_BR: Record<string, string> = {
   'map.resetConfirm': 'Voltar todas as notas e modificadores ocultos para o padrão?',
   'map.legend': 'Legenda',
   'settings.about': 'Sobre e créditos',
-  'settings.aboutText': 'Projeto open source (MIT). Inspirado no Exile-UI de Lailloken (MIT). Dados de áreas e gemas derivados do Exile-UI, Path of Building e poedb. Guia da campanha escrito do zero para este projeto. Path of Exile é marca da Grinding Gear Games; este projeto não é afiliado nem endossado pela GGG de nenhuma forma (This product isn’t affiliated with or endorsed by Grinding Gear Games in any way).',
-  'settings.focusUnavailable': 'Detecção de foco indisponível — o cronômetro não pausará por perda de foco.',
+  'settings.aboutText':
+    'Projeto open source (MIT). Inspirado no Exile-UI de Lailloken (MIT). Dados de áreas e gemas derivados do Exile-UI, Path of Building e poedb. Guia da campanha escrito do zero para este projeto. Path of Exile é marca da Grinding Gear Games; este projeto não é afiliado nem endossado pela GGG de nenhuma forma (This product isn’t affiliated with or endorsed by Grinding Gear Games in any way).',
+  'settings.focusUnavailable':
+    'Detecção de foco indisponível — o cronômetro não pausará por perda de foco.',
 
   'settings.appScale': 'Tamanho do texto do app',
   'settings.appScaleReset': 'Padrão (110%)',
-  'settings.appScaleHint': 'Aumenta ou diminui os textos e a interface da janela principal. Não muda o HUD nem os popups do jogo (o tamanho do HUD fica em Campanha → Ajustes).',
+  'settings.appScaleHint':
+    'Aumenta ou diminui os textos e a interface da janela principal. Não muda o HUD nem os popups do jogo (o tamanho do HUD fica em Campanha → Ajustes).',
   'settings.language': 'Idioma',
   'settings.uiLang': 'Idioma do aplicativo',
   'settings.gameNames': 'Nomes do jogo (áreas, chefes, itens, gemas)',
   'settings.gameNames.en': 'Inglês (como no cliente)',
   'settings.gameNames.pt': 'Português',
-  'settings.languageHint': 'Escolha igual ao idioma do seu cliente do jogo. Os nomes em português vêm do poe2db (tradução oficial em pt-BR). O texto dos modificadores do item continua como o jogo copia.',
+  'settings.languageHint':
+    'Escolha igual ao idioma do seu cliente do jogo. Os nomes em português vêm do poe2db (tradução oficial em pt-BR). O texto dos modificadores do item continua como o jogo copia.',
 
   'common.yes': 'Sim',
   'common.no': 'Não',
@@ -981,6 +1031,19 @@ export const PT_BR: Record<string, string> = {
   'common.off': 'Desligado',
   // Settings (side menu)
   'set.nav.appearance': 'Aparência e idioma',
+  'set.nav.navigation': 'Navegação',
+  'set.navigation.sub':
+    'Escolha quais abas aparecem na barra superior. Só muda a visibilidade: nada é apagado e alarmes, HUD e atalhos continuam funcionando.',
+  'set.navigation.settingsFixed': 'Sempre visível, para você conseguir reativar o resto.',
+  'set.navigation.tools.sub': 'Subabas da aba Ferramentas.',
+  'set.navigation.toolsHidden':
+    'A aba Ferramentas está oculta: suas escolhas abaixo ficam guardadas para quando ela voltar.',
+  'set.navigation.placeholder': 'Ainda em desenvolvimento ("Em breve").',
+  'set.navigation.restore': 'Restaurar visibilidade padrão',
+  'set.navigation.restore.d': 'Mostra todas as abas e subabas. Não altera as outras preferências.',
+  'tools.allHidden.title': 'Todas as subabas estão ocultas',
+  'tools.allHidden.text': 'Reative alguma em Configurações → Navegação.',
+  'tools.allHidden.open': 'Abrir Configurações → Navegação',
   'set.nav.game': 'Integração com o jogo',
   'set.nav.hotkeys': 'Atalhos',
   'set.nav.overlays': 'Overlays',
@@ -1014,15 +1077,20 @@ export const PT_BR: Record<string, string> = {
   'set.character.d': 'Vazio = o último personagem que subiu de nível.',
   'set.character.ph': 'Automático',
   'set.gameTitle': 'Título da janela do jogo',
-  'set.gameTitle.d': 'Só se os atalhos não funcionarem: o Guia reconhece o jogo sozinho. Escreva um trecho do título da janela do jogo (ex.: a barra de título no GeForce NOW).',
+  'set.gameTitle.d':
+    'Só se os atalhos não funcionarem: o Guia reconhece o jogo sozinho. Escreva um trecho do título da janela do jogo (ex.: a barra de título no GeForce NOW).',
   'set.gameTitle.ph': 'Automático',
   'set.hk.admin': 'O jogo está rodando como administrador',
-  'set.hk.admin.d': 'O Windows não entrega os atalhos ao Guia quando o jogo tem mais permissão que ele. Feche os dois e abra o Guia do Exilado como administrador (botão direito → Executar como administrador) ou abra o jogo sem ser como administrador.',
+  'set.hk.admin.d':
+    'O Windows não entrega os atalhos ao Guia quando o jogo tem mais permissão que ele. Feche os dois e abra o Guia do Exilado como administrador (botão direito → Executar como administrador) ou abra o jogo sem ser como administrador.',
   'set.hk.nogame': 'Jogo não encontrado',
-  'set.hk.nogame.d': 'O Guia não achou a janela do Path of Exile 2. Se o jogo já está aberto, confira se ele está em "janela sem bordas" (não em tela cheia exclusiva) e, se usa GeForce NOW ou outro streaming, escreva um trecho do título da janela em "Título da janela do jogo" (Configurações → Integração com o jogo). Se o jogo está fechado, é só abrir: o aviso some sozinho.',
+  'set.hk.nogame.d':
+    'O Guia não achou a janela do Path of Exile 2. Se o jogo já está aberto, confira se ele está em "janela sem bordas" (não em tela cheia exclusiva) e, se usa GeForce NOW ou outro streaming, escreva um trecho do título da janela em "Título da janela do jogo" (Configurações → Integração com o jogo). Se o jogo está fechado, é só abrir: o aviso some sozinho.',
   'set.hk.conflict': 'Alguns atalhos foram recusados pelo Windows',
-  'set.hk.conflict.d': 'Outro programa já usa essa combinação (overlay da placa de vídeo, Discord, gravador, AutoHotkey...). Troque a tecla aqui embaixo ou feche o outro programa.',
-  'set.hotkeys.sub': 'Funcionam só com o PoE 2 em foco. Clique no campo e aperte a tecla; Esc apaga.',
+  'set.hk.conflict.d':
+    'Outro programa já usa essa combinação (overlay da placa de vídeo, Discord, gravador, AutoHotkey...). Troque a tecla aqui embaixo ou feche o outro programa.',
+  'set.hotkeys.sub':
+    'Funcionam só com o PoE 2 em foco. Clique no campo e aperte a tecla; Esc apaga.',
   'set.hk.group.campaign': 'Campanha',
   'set.hk.group.game': 'No jogo',
   'set.overlays.sub': 'Janelas que aparecem por cima do jogo.',
@@ -1042,28 +1110,34 @@ export const PT_BR: Record<string, string> = {
   'set.obs.off': 'Link desligado. Outro programa pode estar atrapalhando.',
   'set.obs.copy': 'Copiar link',
   'set.obs.copyHud': 'Copiar link do HUD',
-  'set.obs.hudOnly.d': 'Recomendado: use um link para cada overlay, cada um numa fonte separada do OBS. Para o HUD, use o tamanho 440 × 300; ajuste o Timer e as Notas como preferir.',
+  'set.obs.hudOnly.d':
+    'Recomendado: use um link para cada overlay, cada um numa fonte separada do OBS. Para o HUD, use o tamanho 440 × 300; ajuste o Timer e as Notas como preferir.',
   'set.obs.link.hud': 'HUD (440 × 300)',
   'set.obs.link.alarm': 'Timer (alarmes)',
   'set.obs.link.note': 'Notas fixas',
-  'set.obs.app.d': 'O Guia aberto por cima do jogo (segurando ESC) também pode aparecer na live. Use o link «App aberto» numa fonte de 1320 × 822, ou o link de tela inteira.',
+  'set.obs.app.d':
+    'O Guia aberto por cima do jogo (segurando ESC) também pode aparecer na live. Use o link «App aberto» numa fonte de 1320 × 822, ou o link de tela inteira.',
   'set.obs.link.main': 'App aberto (1320 × 822)',
-  'set.obs.all.d': 'Todos os overlays numa fonte só, do tamanho da tela (HUD, timer, notas e menus). Pesa mais: use só se precisar.',
+  'set.obs.all.d':
+    'Todos os overlays numa fonte só, do tamanho da tela (HUD, timer, notas e menus). Pesa mais: use só se precisar.',
   'set.obs.copied': 'Copiado',
   'set.obs.how': 'Como configurar',
   'set.obs.step1': 'No OBS, adicione uma fonte Navegador.',
   'set.obs.step2': 'Cole o link copiado.',
   'set.obs.step3': 'Use a resolução da sua tela.',
-  'set.obs.step4': 'Para a imagem ficar fluida, abra as propriedades da fonte e marque «Usar taxa de quadros personalizada» em 60 (o padrão é 30). O vídeo do OBS também precisa estar em 60 FPS.',
+  'set.obs.step4':
+    'Para a imagem ficar fluida, abra as propriedades da fonte e marque «Usar taxa de quadros personalizada» em 60 (o padrão é 30). O vídeo do OBS também precisa estar em 60 FPS.',
   'set.obs.transparent': 'O fundo é transparente: só as janelas visíveis do Guia aparecem.',
   'set.obs.private': 'Mantenha o link privado',
-  'set.obs.private.d': 'Não mostre o link na live. Se abrir o Guia durante o jogo, ele também aparece na transmissão.',
+  'set.obs.private.d':
+    'Não mostre o link na live. Se abrir o Guia durante o jogo, ele também aparece na transmissão.',
   'set.obs.regen': 'Gerar nova chave',
   'set.behavior.sub': 'Janela, inicialização e atualizações.',
   'set.esc': 'Abrir o Guia ao segurar ESC',
   'set.esc.d': 'Mostra o app por cima do jogo.',
   'set.noGpu': 'Desenhar o app sem a placa de vídeo',
-  'set.noGpu.d': 'Ajuda se o jogo ou o app travarem com o app aberto. Vale a partir da próxima vez que abrir o Guia (Sair pela bandeja e abrir de novo).',
+  'set.noGpu.d':
+    'Ajuda se o jogo ou o app travarem com o app aberto. Vale a partir da próxima vez que abrir o Guia (Sair pela bandeja e abrir de novo).',
   'set.tray': 'Iniciar minimizado na bandeja',
   'set.tray.d': 'O Guia abre em segundo plano.',
   'set.updates': 'Atualizações',
@@ -1081,12 +1155,14 @@ export const PT_BR: Record<string, string> = {
   'fs.hudPos': 'Posição do HUD',
   'fs.hudPos.d': 'Arraste pela alça ⋮⋮ no canto do HUD.',
   'fs.hudPos.btn': 'Restaurar',
-  'fs.quick.d': 'Pressione a tecla com a loja do vendedor aberta. A ordem em "Salvos" define os números de atalho 1–9.',
+  'fs.quick.d':
+    'Pressione a tecla com a loja do vendedor aberta. A ordem em "Salvos" define os números de atalho 1–9.',
   'fs.quickFavs.d': 'Mostra apenas as buscas marcadas com estrela.',
   'fs.quickKey': 'Tecla do menu',
   'fs.itemInfo.d': 'Wiki, PoE2DB, modificadores e Craft of Exile ao lado do cursor.',
   'fs.omnikey.d': 'Uma tecla copia o item sob o cursor (Ctrl+Alt+C).',
-  'fs.omnikey.note': 'A omnikey envia um único Ctrl+Alt+C por tecla, só com o PoE 2 em foco. Desligue para copiar à mão.',
+  'fs.omnikey.note':
+    'A omnikey envia um único Ctrl+Alt+C por tecla, só com o PoE 2 em foco. Desligue para copiar à mão.',
   'map.reset.d': 'Desfaz suas configurações e volta ao padrão.',
   'map.reset.btn': 'Restaurar',
   'set.nav.price': 'Preço',
@@ -1105,7 +1181,8 @@ export const PT_BR: Record<string, string> = {
   'set.price.account.ph': 'Nome#1234',
   'set.price.account.d': 'Marca os seus anúncios com "Você" nos resultados.',
   'set.price.private': 'Liga privada',
-  'set.price.private.d': 'Digite o nome completo da liga privada (ex.: My League (PL12345)); deixe vazio para usar a liga escolhida acima.',
+  'set.price.private.d':
+    'Digite o nome completo da liga privada (ex.: My League (PL12345)); deixe vazio para usar a liga escolhida acima.',
   'set.price.all': 'Marcar todos os filtros por padrão',
   'set.price.all.d': 'Todos os modificadores começam marcados; desmarque os que não quiser.',
   'set.price.seller.d': 'Exibe o nome do personagem em cada anúncio.',
@@ -1147,7 +1224,8 @@ export const PT_BR: Record<string, string> = {
   'price.listing.any': 'Qualquer',
   'price.instant': 'Compra imediata',
   'price.you': 'Você',
-  'price.noWhisper': 'Este anúncio não tem para quem sussurrar (compra imediata, vendedor offline): abra a busca no site para comprar.',
+  'price.noWhisper':
+    'Este anúncio não tem para quem sussurrar (compra imediata, vendedor offline): abra a busca no site para comprar.',
   'price.cat': 'Catalisador',
   'price.extract.runes': 'Runas',
   'price.extract.orb': 'Orb of Extraction',
@@ -1155,7 +1233,8 @@ export const PT_BR: Record<string, string> = {
   'price.demandHint': 'O site marca este item como muito procurado.',
   'price.gone': 'Vendido',
   'price.whisper': 'Sussurrar ao vendedor (envia uma mensagem no chat do jogo)',
-  'price.fixedNote': 'Poucos anúncios estão em moedas comuns: os preços podem ser fixados ou de brincadeira.',
+  'price.fixedNote':
+    'Poucos anúncios estão em moedas comuns: os preços podem ser fixados ou de brincadeira.',
   'price.fixedBtn': 'Só Exalted/Divine',
   'price.currency.exalted_divine': 'Exalted ou Divine',
   'price.lvl': 'Nv.',
@@ -1201,15 +1280,19 @@ export const PT_BR: Record<string, string> = {
   'price.variant': 'variante',
   'price.originOnly': 'só este tipo',
   'price.originAny': 'qualquer',
-  'price.originHint': 'Fraturado, craftado ou profanado: buscar só os anúncios que têm o modificador deste tipo, ou também os que têm o modificador normal.',
-  'price.statsIgnored': 'Item corrompido duas vezes: os modificadores ficam desligados por padrão (o preço vem do tipo do item). Ligue os que quiser.',
+  'price.originHint':
+    'Fraturado, craftado ou profanado: buscar só os anúncios que têm o modificador deste tipo, ou também os que têm o modificador normal.',
+  'price.statsIgnored':
+    'Item corrompido duas vezes: os modificadores ficam desligados por padrão (o preço vem do tipo do item). Ligue os que quiser.',
   'price.leagueAuto': 'auto',
-  'price.leagueAutoHint': 'Liga escolhida automaticamente (a atual do poe.ninja). Se você joga em outra liga, clique para trocar: a escolha fica salva.',
+  'price.leagueAutoHint':
+    'Liga escolhida automaticamente (a atual do poe.ninja). Se você joga em outra liga, clique para trocar: a escolha fica salva.',
   'price.leagueSwitch': 'Trocar de liga',
   'price.cx.payWith': 'Pagando com',
   'price.cx.price': 'Preço por unidade',
   'price.cx.lot': 'Lote',
-  'price.cx.lotHint': 'Lote do anúncio: quanto o vendedor pede / quantas unidades ele troca de uma vez (ex.: 10 / 60 = 10 pelo lote de 60).',
+  'price.cx.lotHint':
+    'Lote do anúncio: quanto o vendedor pede / quantas unidades ele troca de uma vez (ex.: 10 / 60 = 10 pelo lote de 60).',
   'price.cx.stack': 'Sua pilha',
   'price.cx.source': 'Valor de mercado no poe.ninja',
   'price.more': 'Mais',
@@ -1225,11 +1308,13 @@ export const PT_BR: Record<string, string> = {
   'price.interval': 'Intervalo',
   'price.rangeExactHint': 'Busca com o valor exato de cada mod ligado (sem margem).',
   'price.rangeBroad': 'Amplo (-{n}%)',
-  'price.rangeBroadHint': 'Busca com {n}% de margem para baixo em cada mod ligado, para achar mais itens parecidos.',
+  'price.rangeBroadHint':
+    'Busca com {n}% de margem para baixo em cada mod ligado, para achar mais itens parecidos.',
   'price.corrHint': 'Clique para alternar a busca: só corrompidos, só limpos ou qualquer.',
   'price.moreOnSite': 'Ver os {n} anúncios no site',
   'price.tag.property': 'propriedade',
-  'price.numHint': 'Arraste para cima/baixo ou use a roda (Shift: de 10 em 10). Clique para digitar.',
+  'price.numHint':
+    'Arraste para cima/baixo ou use a roda (Shift: de 10 em 10). Clique para digitar.',
   'price.catHint': 'Clique para alternar entre a categoria e a base do item',
   'price.openSiteHint': 'Abrir esta busca no site de trade',
   'regex.search.mods': 'Pesquisar modificador…',
@@ -1265,9 +1350,11 @@ export const PT_BR: Record<string, string> = {
   'price.sanctified.yes': '{g:sanctified}: sim',
   'price.sanctified.no': '{g:sanctified}: não',
   'price.presetBase': 'Base do item',
-  'price.presetBaseHint': 'Preço da base para craft: nível do item, implícitos e só os mods de tier 1 e 2 (como o Exiled Exchange 2). Clique de novo para voltar à busca por mods somados.',
+  'price.presetBaseHint':
+    'Preço da base para craft: nível do item, implícitos e só os mods de tier 1 e 2 (como o Exiled Exchange 2). Clique de novo para voltar à busca por mods somados.',
   'price.rarityAny': 'Qualquer raridade',
-  'price.rarityHint': 'Clique para alternar: raridade exata, qualquer não {g:rarity.unique:l} ou desligada',
+  'price.rarityHint':
+    'Clique para alternar: raridade exata, qualquer não {g:rarity.unique:l} ou desligada',
   'price.rarity.normal': 'Normal',
   'price.rarity.magic': '{g:rarity.magic}',
   'price.rarity.rare': '{g:rarity.rare}',
@@ -1360,10 +1447,14 @@ export const PT_BR: Record<string, string> = {
   'ws.why.rare': 'Só funciona em item {g:rarity.rare:l}.',
   'ws.why.rareFull': 'O {g:rarity.rare:l} já tem 6 modificadores.',
   'ws.why.noMods': 'O item não tem modificadores.',
-  'ws.msg.transmute': '{n:Orb of Transmutation}: o item virou {g:rarity.magic:l} com 1 modificador.',
-  'ws.msg.augment': '{n:Orb of Augmentation}: um novo modificador foi adicionado ao {g:rarity.magic:l}.',
-  'ws.msg.regal': '{n:Regal Orb}: o item virou {g:rarity.rare:l}, mantendo os modificadores e ganhando 1.',
-  'ws.msg.alchemy': '{n:Orb of Alchemy}: o item virou {g:rarity.rare:l} com 4 modificadores novos (os antigos se foram).',
+  'ws.msg.transmute':
+    '{n:Orb of Transmutation}: o item virou {g:rarity.magic:l} com 1 modificador.',
+  'ws.msg.augment':
+    '{n:Orb of Augmentation}: um novo modificador foi adicionado ao {g:rarity.magic:l}.',
+  'ws.msg.regal':
+    '{n:Regal Orb}: o item virou {g:rarity.rare:l}, mantendo os modificadores e ganhando 1.',
+  'ws.msg.alchemy':
+    '{n:Orb of Alchemy}: o item virou {g:rarity.rare:l} com 4 modificadores novos (os antigos se foram).',
   'ws.msg.exalt': '{n:Exalted Orb}: um modificador aleatório foi adicionado ao {g:rarity.rare:l}.',
   'ws.msg.chaos': '{n:Chaos Orb}: um modificador foi removido e outro foi adicionado.',
   'ws.msg.annul': '{n:Orb of Annulment}: "{text}" foi removido.',
@@ -1371,7 +1462,8 @@ export const PT_BR: Record<string, string> = {
   'price.gemLevelN': 'Nível {n}',
   'map.profile.default': 'Padrão',
   'craft.title': 'Bancada de craft',
-  'craft.sub': 'Escolha um material, clique no item e veja o resultado. Dados do PoE2DB, preços do poe.ninja.',
+  'craft.sub':
+    'Escolha um material, clique no item e veja o resultado. Dados do PoE2DB, preços do poe.ninja.',
   'craft.class': 'Tipo de item',
   'craft.base': 'Base',
   'craft.ilvl': 'iLvl',
@@ -1423,7 +1515,8 @@ export const PT_BR: Record<string, string> = {
   'craft.searchMat': 'Pesquisar material...',
   'craft.noMat': 'Nenhum material encontrado.',
   'craft.omenKeep': 'Manter ativo',
-  'craft.omenMulti': 'Você pode combinar vários {g:omen:l}s (ex.: Sinistral + Whittling) desde que sirvam à mesma moeda.',
+  'craft.omenMulti':
+    'Você pode combinar vários {g:omen:l}s (ex.: Sinistral + Whittling) desde que sirvam à mesma moeda.',
   'craft.history.back': 'Voltar para antes deste passo',
   'craft.history.empty': 'Nenhuma ação ainda.',
   'craft.step.unsocket': 'Retirar do soquete',
@@ -1435,8 +1528,10 @@ export const PT_BR: Record<string, string> = {
   'craft.stoppedAt': 'parou após {n}: {why}',
   'craft.err.limited': 'esta runa é limitada a 1 (Limited to: 1)',
   'craft.err.bound': 'esta runa fica presa ao soquete: não dá para tirar',
-  'craft.err.essenceLimit': 'o item já tem o modificador criado (essência); encaixe a Criatividade de Astrid para permitir mais 1',
-  'craft.err.essenceLimitMax': 'o item já tem o máximo de modificadores criados (essência): 2, com a Criatividade de Astrid',
+  'craft.err.essenceLimit':
+    'o item já tem o modificador criado (essência); encaixe a Criatividade de Astrid para permitir mais 1',
+  'craft.err.essenceLimitMax':
+    'o item já tem o máximo de modificadores criados (essência): 2, com a Criatividade de Astrid',
   'craft.craftTag': 'craft',
   'craft.keys': 'Shift + clique repete · Esc ou botão direito cancela · Ctrl+Z desfaz',
   'craft.tierName.lesser': 'Lesser',
@@ -1454,15 +1549,21 @@ export const PT_BR: Record<string, string> = {
   'craft.loadError': 'Não foi possível carregar os dados do craft.',
   'craft.desc.transmute': 'Transforma um item normal em {g:rarity.magic:l}, com 1 modificador.',
   'craft.desc.augment': 'Adiciona um modificador a um item {g:rarity.magic:l} (até 2).',
-  'craft.desc.regal': 'Transforma um item {g:rarity.magic:l} em {g:rarity.rare:l} e adiciona 1 modificador.',
+  'craft.desc.regal':
+    'Transforma um item {g:rarity.magic:l} em {g:rarity.rare:l} e adiciona 1 modificador.',
   'craft.desc.alchemy': 'Transforma um item normal em {g:rarity.rare:l}, com 4 modificadores.',
-  'craft.desc.chaos': 'Remove um modificador aleatório de um item {g:rarity.rare:l} e adiciona outro.',
+  'craft.desc.chaos':
+    'Remove um modificador aleatório de um item {g:rarity.rare:l} e adiciona outro.',
   'craft.desc.exalt': 'Adiciona um modificador a um item {g:rarity.rare:l} (até 6).',
-  'craft.desc.annul': 'Remove um modificador aleatório de um item {g:rarity.magic:l} ou {g:rarity.rare:l}.',
+  'craft.desc.annul':
+    'Remove um modificador aleatório de um item {g:rarity.magic:l} ou {g:rarity.rare:l}.',
   'craft.desc.divine': 'Rerrola os valores dos modificadores do item.',
-  'craft.desc.fracture': 'Fratura um modificador de um item {g:rarity.rare:l} com 4 ou mais modificadores: ele não muda mais.',
-  'craft.desc.essence': 'Transforma um item {g:rarity.magic:l} em {g:rarity.rare:l} e garante este modificador.',
-  'craft.desc.essencePerfect': 'Num item {g:rarity.rare:l}, remove um modificador aleatório e garante este.',
+  'craft.desc.fracture':
+    'Fratura um modificador de um item {g:rarity.rare:l} com 4 ou mais modificadores: ele não muda mais.',
+  'craft.desc.essence':
+    'Transforma um item {g:rarity.magic:l} em {g:rarity.rare:l} e garante este modificador.',
+  'craft.desc.essencePerfect':
+    'Num item {g:rarity.rare:l}, remove um modificador aleatório e garante este.',
   'craft.desc.omen': 'Muda a próxima moeda: {effect}',
   'craft.omenFx.sinistral': 'só prefixos',
   'craft.omenFx.dextral': 'só sufixos',
@@ -1498,7 +1599,8 @@ export const PT_BR: Record<string, string> = {
   'craft.class.Shields_str': 'Escudos (FOR)',
   'craft.class.Shields_str_dex': 'Escudos (FOR/DES)',
   'craft.class.Shields_str_int': 'Escudos (FOR/INT)',
-  'craft.desc.desecrate': 'Profana um item raro: adiciona um modificador do Abismo ainda não revelado. Depois, clique nele no item para revelar.',
+  'craft.desc.desecrate':
+    'Profana um item raro: adiciona um modificador do Abismo ainda não revelado. Depois, clique nele no item para revelar.',
   'craft.maxIlvl': 'Só em itens de nível até {n}.',
   'craft.revealHint': 'Há um {g:desecrated:l} para revelar: clique nele no item.',
   'craft.unrevealed': 'Modificador {g:desecrated:l} (não revelado): clique para revelar',
@@ -1509,10 +1611,13 @@ export const PT_BR: Record<string, string> = {
   'craft.reveal.close': 'Fechar',
   'craft.revealed': 'Revelado: {mod}',
   'craft.origin.base': 'Base',
-  'craft.origin.desecratedHint': 'Modificadores que só saem por profanação (ossos). O lorde do Abismo mostra a origem; a revelação oferece 3 opções.',
-  'craft.origin.essenceHint': 'Cada {g:essence:l} garante um destes modificadores nesta classe. E = também sai por {g:essence:l}; P = também sai por profanação.',
+  'craft.origin.desecratedHint':
+    'Modificadores que só saem por profanação (ossos). O lorde do Abismo mostra a origem; a revelação oferece 3 opções.',
+  'craft.origin.essenceHint':
+    'Cada {g:essence:l} garante um destes modificadores nesta classe. E = também sai por {g:essence:l}; P = também sai por profanação.',
   'craft.omenFx.homogenising': 'o novo modificador tem uma tag que o item já tem',
-  'craft.omenFx.putrefaction': 'troca todos os modificadores por até 6 não revelados e corrompe o item',
+  'craft.omenFx.putrefaction':
+    'troca todos os modificadores por até 6 não revelados e corrompe o item',
   'craft.omenFx.echoes': 'rerrola as opções da próxima revelação',
   'craft.omenFx.kurgal': 'garante uma opção de Kurgal na revelação',
   'craft.omenFx.amanamu': 'garante uma opção de Amanamu na revelação',
@@ -1525,30 +1630,43 @@ export const PT_BR: Record<string, string> = {
   'craft.socketEmpty': '{g:socket} vazio: escolha {g:rune:um:l} e clique no item',
   'craft.corrupted': '{g:corrupted}',
   'craft.origin.other': 'Outros',
-  'craft.origin.alloyHint': 'Cada {g:alloy} (Temple) tira um modificador e garante um destes, conforme a classe do item e o nível mínimo.',
+  'craft.origin.alloyHint':
+    'Cada {g:alloy} (Temple) tira um modificador e garante um destes, conforme a classe do item e o nível mínimo.',
   'craft.implicit': 'Implícito',
-  'craft.src.soul': 'Influência da liga: modificadores do tipo "Soul" que a mecânica da liga acrescenta ao item.',
-  'craft.src.destruction': 'Influência da liga: modificadores "Destruction" (aumentam a magnitude dos modificadores explícitos).',
+  'craft.src.soul':
+    'Influência da liga: modificadores do tipo "Soul" que a mecânica da liga acrescenta ao item.',
+  'craft.src.destruction':
+    'Influência da liga: modificadores "Destruction" (aumentam a magnitude dos modificadores explícitos).',
   'craft.src.chronomancy': 'Influência da liga: modificadores "Chronomancy".',
   'craft.src.marksman': 'Influência da liga: modificadores "Marksman".',
   'craft.src.decay': 'Influência da liga: modificadores "Decay".',
   'craft.src.berserking': 'Influência da liga: modificadores "Berserking".',
-  'craft.src.otherworldly': 'Só aparecem na revelação de {g:desecrated:pl:l} feita com o Altered Collarbone (anéis, amuletos e cintos).',
-  'craft.src.genesis_minion': 'Árvore Gênese (liga): modificadores de lacaios que a Árvore pode dar.',
-  'craft.src.genesis_caster': 'Árvore Gênese (liga): modificadores de feitiço que a Árvore pode dar.',
+  'craft.src.otherworldly':
+    'Só aparecem na revelação de {g:desecrated:pl:l} feita com o Altered Collarbone (anéis, amuletos e cintos).',
+  'craft.src.genesis_minion':
+    'Árvore Gênese (liga): modificadores de lacaios que a Árvore pode dar.',
+  'craft.src.genesis_caster':
+    'Árvore Gênese (liga): modificadores de feitiço que a Árvore pode dar.',
   'craft.src.corrupted': 'Implícitos que o {n:Vaal Orb} pode dar ao corromper o item.',
-  'craft.src.sacrifice': 'Implícitos aprimorados pelas Orbs of Sacrifice (Kopec, Kamasa, Yaomac, Yugul) em item {g:corrupted:l}.',
+  'craft.src.sacrifice':
+    'Implícitos aprimorados pelas Orbs of Sacrifice (Kopec, Kamasa, Yaomac, Yugul) em item {g:corrupted:l}.',
   'craft.tierName.corrupted': '{g:corrupted:f}',
   'craft.desc.alloy': 'Tira um modificador aleatório de um item {g:rarity.rare:l} e garante este:',
-  'craft.desc.altered': 'Profana um anel, amuleto ou cinto {g:rarity.rare:l}, com chance de modificadores Otherworldly na revelação.',
-  'craft.desc.flux.fire': 'Troca todas {g:resistance:pl:o:l} a {g:elem.cold:l} e {g:elem.lightning:l} do item {g:resistance:pelo:l} a {g:elem.fire:l} equivalente.',
-  'craft.desc.flux.cold': 'Troca todas {g:resistance:pl:o:l} a {g:elem.fire:l} e {g:elem.lightning:l} do item {g:resistance:pelo:l} a {g:elem.cold:l} equivalente.',
-  'craft.desc.flux.lightning': 'Troca todas {g:resistance:pl:o:l} a {g:elem.fire:l} e {g:elem.cold:l} do item {g:resistance:pelo:l} a {g:elem.lightning:l} equivalente.',
-  'craft.desc.flux.chaos': 'Troca todas {g:resistance:pl:o:l} a {g:elem.fire:l}, {g:elem.cold:l} e {g:elem.lightning:l} do item {g:resistance:pelo:l} a {g:elem.chaos:l} equivalente.',
+  'craft.desc.altered':
+    'Profana um anel, amuleto ou cinto {g:rarity.rare:l}, com chance de modificadores Otherworldly na revelação.',
+  'craft.desc.flux.fire':
+    'Troca todas {g:resistance:pl:o:l} a {g:elem.cold:l} e {g:elem.lightning:l} do item {g:resistance:pelo:l} a {g:elem.fire:l} equivalente.',
+  'craft.desc.flux.cold':
+    'Troca todas {g:resistance:pl:o:l} a {g:elem.fire:l} e {g:elem.lightning:l} do item {g:resistance:pelo:l} a {g:elem.cold:l} equivalente.',
+  'craft.desc.flux.lightning':
+    'Troca todas {g:resistance:pl:o:l} a {g:elem.fire:l} e {g:elem.cold:l} do item {g:resistance:pelo:l} a {g:elem.lightning:l} equivalente.',
+  'craft.desc.flux.chaos':
+    'Troca todas {g:resistance:pl:o:l} a {g:elem.fire:l}, {g:elem.cold:l} e {g:elem.lightning:l} do item {g:resistance:pelo:l} a {g:elem.chaos:l} equivalente.',
   'craft.desc.socket': 'Encaixa num {g:socket:l} vazio do item:',
   'craft.err.noResist': 'o item não tem {g:resistance:pl:o:l} que este {g:flux:l} troca',
   'craft.err.noSockets': 'o item não tem {g:socket:pl:l}',
-  'craft.err.socketsFull': 'todos {g:socket:pl:o:l} estão ocupados (clique {g:socket:no:l} para tirar {g:rune:o:l})',
+  'craft.err.socketsFull':
+    'todos {g:socket:pl:o:l} estão ocupados (clique {g:socket:no:l} para tirar {g:rune:o:l})',
 
   // Olho O Poe Aee! — Clã, Comparação, Baú da Guilda, Empréstimos e Ranking
   'nav.clan': 'Clã',
@@ -1583,14 +1701,16 @@ export const PT_BR: Record<string, string> = {
   'clan.api.offline': 'API offline',
   'clan.api.save': 'Testar e salvar',
   'clan.auth.title': 'Crie seu perfil de Exilado',
-  'clan.auth.sub': 'Sem senha complicada: seu PC guarda um token criptografado e você ganha um código de 4 caracteres para compartilhar seu gear e entrar em clãs.',
+  'clan.auth.sub':
+    'Sem senha complicada: seu PC guarda um token criptografado e você ganha um código de 4 caracteres para compartilhar seu gear e entrar em clãs.',
   'clan.auth.name': 'Seu apelido no clã',
   'clan.auth.account': 'Conta PoE (opcional, ex.: Nome#1234)',
   'clan.auth.create': 'Criar meu perfil',
   'clan.auth.recoverTitle': 'Já tem perfil em outro PC?',
   'clan.auth.recoverPlaceholder': 'Cole seu código de recuperação (XXXX-XXXX-XXXX-XXXX)',
   'clan.auth.recoverBtn': 'Recuperar conta',
-  'clan.auth.recoveryBanner': 'Guarde seu código de recuperação em local seguro (só aparece agora):',
+  'clan.auth.recoveryBanner':
+    'Guarde seu código de recuperação em local seguro (só aparece agora):',
 
   'clan.sync': 'Sincronizar agora',
   'clan.syncing': 'Sincronizando…',
@@ -1609,6 +1729,10 @@ export const PT_BR: Record<string, string> = {
   'clan.join.btn': 'Entrar no Clã',
   'clan.invites.title': 'Códigos de Convite do Clã (4 caracteres)',
   'clan.invites.new': 'Novo código',
+  'clan.invites.reveal': 'Mostrar códigos',
+  'clan.invites.hide': 'Ocultar códigos',
+  'clan.invites.hiddenNote':
+    'Os códigos de convite ficam ocultos. Clique em “Mostrar códigos” quando precisar deles.',
   'clan.invites.revoke': 'Revogar',
   'clan.leave': 'Sair do clã',
 
@@ -1628,11 +1752,171 @@ export const PT_BR: Record<string, string> = {
 
   'clan.gear.captureOn': 'Capturando Gear no jogo (aperte Ctrl+Alt+C ou Omnikey)',
   'clan.gear.captureOff': 'Capturar Gear no jogo (Ctrl+Alt+C)',
-  'clan.gear.pastePlaceholder': 'Ou cole aqui o texto copiado de qualquer item do PoE 2 (Ctrl+C ou Ctrl+Alt+C)…',
+  'clan.gear.pastePlaceholder':
+    'Ou cole aqui o texto copiado de qualquer item do PoE 2 (Ctrl+C ou Ctrl+Alt+C)…',
   'clan.gear.pasteBtn': 'Adicionar item colado',
   'clan.gear.weaponSet': 'Conjunto de armas',
   'clan.gear.equipment': 'Equipamento',
   'clan.gear.remove': 'Remover',
+  'clan.gear.loading': 'Carregando o gear salvo na nuvem…',
+  'clan.gear.loadError':
+    'Não foi possível carregar o gear da nuvem. O que você capturou neste computador continua aqui.',
+  'clan.gear.retry': 'Tentar de novo',
+  'clan.gear.empty': 'Nenhuma peça capturada neste computador e nenhum gear encontrado na nuvem.',
+  'clan.gear.emptyNoClan': 'O gear da nuvem só é consultado quando você está em um clã.',
+  'clan.gear.cloudBanner':
+    'Mostrando o gear salvo na nuvem de {character} ({league}); última peça capturada em {date}. Ele ainda não está neste computador.',
+  'clan.gear.cloudImport': 'Usar neste computador',
+  'clan.gear.cloudImported': '{n} peça(s) importada(s) para este computador.',
+  'clan.gear.cloudWarn':
+    'Capturar uma peça antes de usar este gear faz a próxima sincronização substituir o da nuvem por só essa peça.',
+  'clan.gear.chooseBanner':
+    'A nuvem tem gear de {character} ({league}), mas o personagem atual é {current}. Escolha se quer ver o da nuvem.',
+  'clan.gear.chooseBtn': 'Ver gear de {character}',
+  'clan.gear.unknownChar': 'desconhecido',
+  'clan.gear.profiles': 'Personagem que recebe o gear',
+  'clan.gear.profileLegacy': 'Gear antigo (sem personagem)',
+  'clan.gear.profileNone': 'Nenhum personagem criado. Crie um abaixo ou capture uma peça.',
+  'clan.gear.profileNew': 'Novo personagem',
+  'clan.gear.profileNamePh': 'Nome do personagem',
+  'clan.gear.profileAdd': 'Criar',
+  'clan.gear.profileRename': 'Renomear',
+  'clan.gear.profileSave': 'Salvar',
+  'clan.gear.profileCancel': 'Cancelar',
+  'clan.gear.profileRemove': 'Excluir',
+  'clan.gear.profileRemoveAsk': 'Excluir este personagem e o gear dele neste computador?',
+  'clan.gear.profileTaken': 'Já existe um personagem com esse nome nesta liga.',
+  'clan.gear.profileHint':
+    'Cada personagem tem o seu próprio gear (um conjunto). A captura vai para o personagem escolhido.',
+  'clan.members.gearTitle': 'Gear e análise — {name}',
+  'clan.members.character': 'Personagem',
+  'clan.members.gearNone': 'Este jogador ainda não compartilhou gear com o clã.',
+  'clan.members.gearHint':
+    'Passe o mouse sobre uma peça, ou toque/clique nela, para ver os detalhes. Esc fecha.',
+  'clan.members.close': 'Fechar',
+  'clan.members.makeOfficer': 'Tornar oficial',
+  'clan.members.removeOfficer': 'Remover de oficial',
+  'clan.filters.title': 'Filtros de loot',
+  'clan.filters.intro':
+    'Guarde seus filtros do PoE 2 na sua biblioteca. Nada sobe sozinho: um filtro só fica visível para o clã quando você compartilha de forma explícita.',
+  'clan.filters.local.title': 'Arquivos na pasta do PoE 2',
+  'clan.filters.local.folder': 'Pasta: {folder}',
+  'clan.filters.local.refresh': 'Atualizar lista',
+  'clan.filters.local.pick': 'Escolher arquivo…',
+  'clan.filters.local.chooseFolder': 'Escolher pasta…',
+  'clan.filters.local.loading': 'Procurando filtros…',
+  'clan.filters.local.empty': 'Nenhum arquivo .filter encontrado nesta pasta.',
+  'clan.filters.local.use': 'Usar',
+  'clan.filters.form.file': 'Arquivo: {name} ({size})',
+  'clan.filters.form.title': 'Título',
+  'clan.filters.form.version': 'Versão do filtro',
+  'clan.filters.form.versionHint': 'É a versão do filtro (do autor), não o patch do jogo.',
+  'clan.filters.form.league': 'Liga',
+  'clan.filters.form.allLeagues': 'Todas as ligas',
+  'clan.filters.form.patch': 'Patch do jogo (opcional)',
+  'clan.filters.form.description': 'Descrição (opcional)',
+  'clan.filters.form.credits': 'Créditos / origem',
+  'clan.filters.form.thirdParty': 'Este filtro é de outra pessoa',
+  'clan.filters.form.redistribute':
+    'Confirmo que posso redistribuir este filtro e mantive os créditos do autor.',
+  'clan.filters.form.target': 'Salvar como',
+  'clan.filters.form.targetNew': 'Novo filtro',
+  'clan.filters.form.targetRevision': 'Nova revisão de: {title}',
+  'clan.filters.form.savePrivate': 'Salvar privado',
+  'clan.filters.form.saveShare': 'Salvar e compartilhar com {clan}',
+  'clan.filters.form.cancel': 'Cancelar',
+  'clan.filters.issue.title': 'Informe um título de 2 a 80 caracteres.',
+  'clan.filters.issue.version': 'Informe a versão do filtro (e confira o patch, se preencheu).',
+  'clan.filters.issue.league': 'Escolha uma liga ou marque Todas as ligas.',
+  'clan.filters.issue.content': 'O arquivo está vazio ou passa de 1 MiB.',
+  'clan.filters.issue.credits':
+    'Informe os créditos/origem (obrigatório para filtro de terceiros).',
+  'clan.filters.issue.confirm': 'Confirme que pode redistribuir o filtro de terceiros.',
+  'clan.filters.saved.private': 'Filtro salvo na sua biblioteca (privado).',
+  'clan.filters.saved.shared': 'Filtro salvo e compartilhado com {clan}.',
+  'clan.filters.saved.revision': 'Nova revisão salva (privada).',
+  'clan.filters.lib.title': 'Minha biblioteca',
+  'clan.filters.lib.empty': 'Você ainda não guardou nenhum filtro.',
+  'clan.filters.lib.latest': 'v{version} · revisão {revision} · {league} · {size}',
+  'clan.filters.lib.patch': 'patch {patch}',
+  'clan.filters.lib.allLeagues': 'Todas as ligas',
+  'clan.filters.lib.private': 'Privado em {clan}',
+  'clan.filters.lib.shared': 'Compartilhado em {clan} (revisão {revision})',
+  'clan.filters.lib.share': 'Compartilhar com {clan}',
+  'clan.filters.lib.publishLatest': 'Publicar revisão {revision}',
+  'clan.filters.lib.unshare': 'Parar de compartilhar',
+  'clan.filters.lib.delete': 'Apagar',
+  'clan.filters.lib.deleteAsk':
+    'Apagar este filtro e todas as revisões? Ele deixa de ser compartilhado. Cópias já instaladas no PC não são apagadas.',
+  'clan.filters.lib.redistributeAsk':
+    'Este filtro é de terceiros. Confirme que você pode redistribuí-lo e que os créditos estão corretos.',
+  'clan.filters.lib.noClan': 'Entre em um clã para poder compartilhar.',
+  'clan.filters.lib.sharedDone': 'Filtro compartilhado com {clan}.',
+  'clan.filters.lib.unsharedDone': 'Filtro não está mais compartilhado em {clan}.',
+  'clan.filters.lib.deletedDone': 'Filtro apagado.',
+  'clan.filters.member.button': 'Filtros',
+  'clan.filters.member.title': 'Filtros de {name}',
+  'clan.filters.member.loading': 'Carregando filtros…',
+  'clan.filters.member.loadError': 'Nenhum filtro compartilhado.',
+  'clan.filters.member.empty': 'Este jogador não compartilhou filtros neste clã.',
+  'clan.filters.member.meta': 'v{version} · revisão {revision} · {league} · {size}',
+  'clan.filters.member.published': 'Publicado em {date}',
+  'clan.filters.member.credits': 'Créditos: {credits}',
+  'clan.filters.member.install': 'Baixar e instalar',
+  'clan.filters.member.installing': 'Instalando…',
+  'clan.filters.member.hint':
+    'O app só copia o arquivo para a pasta de filtros do PoE 2. Ele não ativa nada nem sobrescreve arquivos: você escolhe o filtro dentro do jogo.',
+  'clan.filters.install.ok':
+    'Filtro instalado. No PoE 2, abra Opções → Jogo → Filtros e selecione {name}. Se ele não aparecer, recarregue a lista ou reabra o jogo.',
+  'clan.filters.install.already':
+    'Este filtro já está instalado. No PoE 2, abra Opções → Jogo → Filtros e selecione {name}.',
+  'clan.filters.install.saved': 'Filtro salvo como {name}.',
+  'clan.filters.install.fallback': 'Não deu para instalar automaticamente. Você pode:',
+  'clan.filters.install.chooseFolder': 'Escolher a pasta do PoE 2…',
+  'clan.filters.install.saveAs': 'Salvar como…',
+  'clan.filters.err.unsupported': 'Disponível só no aplicativo para Windows.',
+  'clan.filters.err.denied': 'Ação não permitida nesta janela.',
+  'clan.filters.err.canceled': 'Cancelado.',
+  'clan.filters.err.folder-missing':
+    'A pasta de filtros do PoE 2 não foi encontrada. Abra o jogo uma vez ou escolha a pasta manualmente.',
+  'clan.filters.err.not-found': 'O arquivo não foi encontrado.',
+  'clan.filters.err.no-permission': 'Sem permissão para gravar nesta pasta.',
+  'clan.filters.err.not-recognized':
+    'Escolha a pasta chamada "Path of Exile 2" (a mesma que o botão de abrir pasta do jogo mostra).',
+  'clan.filters.err.invalid-name': 'Nome de arquivo inválido.',
+  'clan.filters.err.invalid-content': 'O arquivo não é um filtro de texto válido.',
+  'clan.filters.err.invalid-encoding': 'O arquivo precisa estar em UTF-8.',
+  'clan.filters.err.too-large': 'O arquivo passa do limite de 1 MiB.',
+  'clan.filters.err.integrity': 'O arquivo baixado não confere com o original. Tente de novo.',
+  'clan.filters.err.io': 'Não foi possível gravar o arquivo.',
+  'clan.role.owner': 'Líder',
+  'clan.role.officer': 'Oficial',
+  'clan.invites.hidden':
+    'O código de convite do clã está oculto para membros. Só o líder e os oficiais designados o veem.',
+  'clan.invites.empty': 'Nenhum código ativo.',
+  'clan.invites.rotate': 'Trocar',
+  'clan.invites.rotateAsk': 'Trocar este código? O antigo deixa de funcionar.',
+  'clan.invites.revokeAsk': 'Revogar este código? Ele deixa de funcionar.',
+  'clan.invites.uses': '{n} usos',
+  'clan.invites.distinct':
+    'O convite do clã é diferente do seu código pessoal e do código de recuperação.',
+  'clan.invites.showMembers': 'Mostrar o código ativo aos membros do clã',
+  'clan.invites.showMembersHelp':
+    'Desligado por padrão. Ligado: só membros autenticados deste clã veem códigos ativos. Revogados e expirados nunca aparecem.',
+  'clan.invites.officerNote':
+    'Criar um código novo não revoga os existentes; só o líder revoga ou troca.',
+  'clan.profile.myCode': 'Meu código',
+  'clan.profile.codeTitle': 'Meu código pessoal',
+  'clan.profile.codeHelp':
+    'Envie este código ou o link para um amigo ver seu gear e estatísticas no Olho O Poe Aee!.',
+  'clan.profile.codeClose': 'Fechar',
+  'clan.profile.codeRegen': 'Trocar código',
+  'clan.profile.codeRegenAsk':
+    'O código atual deixa de funcionar e quem o recebeu precisará do novo. Trocar mesmo?',
+  'clan.profile.codeRegenYes': 'Confirmar troca',
+  'clan.profile.codeRegenNo': 'Cancelar',
+  'clan.profile.codeRegenDone': 'Código trocado.',
+  'clan.profile.shareToggle': 'Permitir que amigos com este código vejam meu perfil e gear',
 
   'clan.stash.rule.free': 'Livre',
   'clan.stash.rule.leveling': 'Leveling',
@@ -1648,7 +1932,8 @@ export const PT_BR: Record<string, string> = {
   'clan.loans.status.cancelled': 'Cancelado',
 
   'ranking.title': 'Ranking do Clã',
-  'ranking.sub': 'Compare o desempenho dos amigos por liga, período ou pontuação composta configurável.',
+  'ranking.sub':
+    'Compare o desempenho dos amigos por liga, período ou pontuação composta configurável.',
   'ranking.metric.max_gold': 'Máximo de Gold',
   'ranking.metric.maps_done': 'Mapas Feitos',
   'ranking.metric.played_total': 'Tempo de Jogo Total',

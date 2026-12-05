@@ -25,7 +25,15 @@ export interface QuestReward {
 }
 
 /** Optional: text in pt-BR, English version and items (names in English, as in game). */
-export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward; /** Own area: when entering it, the HUD shows this optional instead of the main one. */ area?: string };
+export type GuideOptional =
+  | string
+  | {
+      text: string;
+      en?: string;
+      items?: string;
+      reward?: QuestReward;
+      /** Own area: when entering it, the HUD shows this optional instead of the main one. */ area?: string;
+    };
 
 export interface GuideStep {
   id: string;
@@ -111,13 +119,41 @@ export interface AppConfig {
     scale: number;
     position?: { x: number; y: number };
   };
-  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string };
+  hotkeys: {
+    prev: string;
+    next: string;
+    pause: string;
+    toggleHud: string;
+    omnikey: string;
+    hideout: string;
+    macroMenu: string;
+    regexMenu: string;
+    priceCheck: string;
+    priceLocked: string;
+  };
   /** Price check (Exiled Exchange 2 model). */
-  price: { enabled: boolean; league: string; statRange: number; exact: boolean; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean; accountName: string; defaultAll: boolean };
+  price: {
+    enabled: boolean;
+    league: string;
+    statRange: number;
+    exact: boolean;
+    listing: 'securable' | 'available' | 'online' | 'any';
+    coreCurrency: 'exalted' | 'chaos';
+    showSeller: boolean;
+    accountName: string;
+    defaultAll: boolean;
+  };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };
-  ui: { lang: UiLang; gameNames: GameNamesMode; /** The player chose the game language by hand: automatic detection no longer changes it. */ gameNamesManual?: boolean; /** Text size of the main app (1 = original; default 1.1). */ appScale?: number; };
+  ui: {
+    lang: UiLang;
+    gameNames: GameNamesMode;
+    /** The player chose the game language by hand: automatic detection no longer changes it. */ gameNamesManual?: boolean;
+    /** Text size of the main app (1 = original; default 1.1). */ appScale?: number;
+  };
   window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string };
+  /** Menu visibility (visual only): ids of the hidden top-bar tabs and Tools sub-tabs. Missing = everything visible. */
+  nav?: { hiddenTabs: string[]; hiddenTools: string[] };
   /** OBS Browser Source: mirror of the app windows (HUD, popups and the app opened with ESC), local server with a key. */
   obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };
@@ -134,7 +170,10 @@ export interface AppConfig {
     mins: Record<string, number>;
     /** Active farm profile and the stored ones (independent from the build profiles). */
     farmProfile: string;
-    farmProfiles: Record<string, { interest: Record<string, number>; mins: Record<string, number> }>;
+    farmProfiles: Record<
+      string,
+      { interest: Record<string, number>; mins: Record<string, number> }
+    >;
   };
   regex: {
     gemLists: GemList[];
@@ -255,8 +294,20 @@ export interface HudSnapshot {
   progress: string;
   hasPrev: boolean;
   hasNext: boolean;
-  timer: { enabled: boolean; total: string; act: string; state: 'idle' | 'running' | 'paused' | 'finished'; reason: string };
-  level: { char: number | null; area: number | null; diff: string; state: LevelState; recommended: string };
+  timer: {
+    enabled: boolean;
+    total: string;
+    act: string;
+    state: 'idle' | 'running' | 'paused' | 'finished';
+    reason: string;
+  };
+  level: {
+    char: number | null;
+    area: number | null;
+    diff: string;
+    state: LevelState;
+    recommended: string;
+  };
   /** Active alarms (Tools), in the HUD footer. */
   alarms: { label: string; time: string; ringing: boolean; paused: boolean }[];
   opacity: number;
@@ -268,8 +319,20 @@ export type WidgetKind = 'alarm' | 'note';
 export interface WidgetSnapshot {
   /** The player wants to see the alarms overlay (did not close it with X and the option is on). */
   alarmOverlay: boolean;
-  alarms: { id: string; label: string; time: string; state: 'running' | 'paused' | 'ringing'; pct: number }[];
-  notes: { id: string; title: string; text: string; icon: string; tasks: { id: string; text: string; done: boolean }[] }[];
+  alarms: {
+    id: string;
+    label: string;
+    time: string;
+    state: 'running' | 'paused' | 'ringing';
+    pct: number;
+  }[];
+  notes: {
+    id: string;
+    title: string;
+    text: string;
+    icon: string;
+    tasks: { id: string; text: string; done: boolean }[];
+  }[];
 }
 
 export type WidgetCommand =

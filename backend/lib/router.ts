@@ -1,9 +1,17 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { isValidShortCode, normalizeShortCode } from './codes.js';
+import {
+  canManageInvites,
+  canRevokeInvites,
+  canViewInvites,
+  invitesVisibleTo,
+} from './invite-policy.js';
+import { LootFilterError, assertFilterContent } from './loot-filter-policy.js';
 import { checkRateLimit } from './rate-limit.js';
 import { computeRanking } from './ranking.js';
 import type { CompositeWeights, RankingMetric, SocialStore, UserProfile } from './types.js';
 import {
+  addLootFilterRevisionSchema,
   addLoanPaymentSchema,
   addStashItemSchema,
   addWishlistSchema,
@@ -11,7 +19,11 @@ import {
   createClanSchema,
   createInviteSchema,
   createLoanSchema,
+  createLootFilterSchema,
+  inviteVisibilitySchema,
   joinClanSchema,
+  memberRoleSchema,
+  publishLootFilterSchema,
   recoverSchema,
   registerSchema,
   syncSchema,
@@ -58,7 +70,7 @@ function sendHtml(res: ServerResponse, status: number, html: string): void {
 function setCors(res: ServerResponse): void {
   const allowed = process.env.ALLOWED_ORIGINS || '*';
   res.setHeader('Access-Control-Allow-Origin', allowed);
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
 }
 
@@ -86,7 +98,19 @@ async function readJsonBody(req: Req): Promise<unknown> {
   }
 }
 
-function parseOrThrow<T>(schema: { safeParse(v: unknown): { success: true; data: T } | { success: false; error: { issues: Array<{ path: (string | number)[]; message: string }> } } }, raw: unknown): T {
+function parseOrThrow<T>(
+  schema: {
+    safeParse(
+      v: unknown,
+    ):
+      | { success: true; data: T }
+      | {
+          success: false;
+          error: { issues: Array<{ path: (string | number)[]; message: string }> };
+        };
+  },
+  raw: unknown,
+): T {
   const res = schema.safeParse(raw);
   if (!res.success) {
     const first = res.error.issues[0];
@@ -105,7 +129,11 @@ async function requireUser(req: Req, store: SocialStore): Promise<UserProfile> {
   return user;
 }
 
-async function requireClanMember(store: SocialStore, clanId: string, userId: string): Promise<'owner' | 'officer' | 'member'> {
+async function requireClanMember(
+  store: SocialStore,
+  clanId: string,
+  userId: string,
+): Promise<'owner' | 'officer' | 'member'> {
   const role = await store.getClanRole(clanId, userId);
   if (!role) throw new HttpError(403, 'Você não faz parte deste clã');
   return role;
@@ -117,7 +145,10 @@ function enforceRate(req: Req, bucket: string, max: number, windowMs: number): v
 }
 
 function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] || c));
+  return s.replace(
+    /[&<>"']/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] || c,
+  );
 }
 
 function deepLinkHtml(code: string, subtitle: string): string {
@@ -155,7 +186,11 @@ function deepLinkHtml(code: string, subtitle: string): string {
 </html>`;
 }
 
-export async function handleApiRequest(req: Req, res: ServerResponse, store: SocialStore): Promise<void> {
+export async function handleApiRequest(
+  req: Req,
+  res: ServerResponse,
+  store: SocialStore,
+): Promise<void> {
   setCors(res);
   if (req.method === 'OPTIONS') {
     res.statusCode = 204;
@@ -269,7 +304,8 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
       enforceRate(req, 'join', 15, 60_000);
       const body = parseOrThrow(joinClanSchema, await readJsonBody(req));
       const code = normalizeShortCode(body.code);
-      if (!isValidShortCode(code)) throw new HttpError(400, 'Código de convite deve ter 4 letras/números');
+      if (!isValidShortCode(code))
+        throw new HttpError(400, 'Código de convite deve ter 4 letras/números');
       const joined = await store.joinClanByCode(user.id, code);
       sendJson(res, 200, joined);
       return;
@@ -284,7 +320,12 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
         const league = url.searchParams.get('league') || undefined;
         const range = (url.searchParams.get('range') as '7d' | '30d' | 'all') || 'all';
         const detail = await store.getClanDetail(clanId, league, range);
-        const invites = role === 'owner' || role === 'officer' ? await store.listInvites(clanId) : await store.listInvites(clanId);
+        // Invite codes are filtered by role and by the owner's visibility option; hidden ones are never serialized.
+        const invites = invitesVisibleTo(
+          role,
+          detail.clan.inviteVisibleToMembers,
+          await store.listInvites(clanId),
+        );
         sendJson(res, 200, { ...detail, clan: { ...detail.clan, role }, invites });
         return;
       }
@@ -305,12 +346,20 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
     m = /^\/api\/clans\/([0-9a-f-]{36})\/invites$/i.exec(pathname);
     if (m) {
       const clanId = m[1];
-      await requireClanMember(store, clanId, user.id);
+      const role = await requireClanMember(store, clanId, user.id);
       if (method === 'GET') {
-        sendJson(res, 200, { invites: await store.listInvites(clanId) });
+        const visible = await store.getInviteVisibility(clanId);
+        if (!canViewInvites(role, visible))
+          throw new HttpError(403, 'O código de convite deste clã não está visível para membros');
+        sendJson(res, 200, {
+          invites: invitesVisibleTo(role, visible, await store.listInvites(clanId)),
+        });
         return;
       }
       if (method === 'POST') {
+        // Owner and designated officers may create. Creating never revokes or replaces an existing invite.
+        if (!canManageInvites(role))
+          throw new HttpError(403, 'Apenas líder/oficiais podem criar convites');
         const body = parseOrThrow(createInviteSchema, await readJsonBody(req));
         const invite = await store.createInvite(clanId, user.id, body);
         sendJson(res, 201, { invite });
@@ -318,13 +367,61 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
       }
     }
 
+    // Owner-only: replace an invite (revoke the old code and create a new one).
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/invites\/([A-Za-z0-9]{4})\/rotate$/i.exec(pathname);
+    if (m && method === 'POST') {
+      const clanId = m[1];
+      const role = await requireClanMember(store, clanId, user.id);
+      if (!canRevokeInvites(role))
+        throw new HttpError(403, 'Apenas o líder pode trocar um convite ativo');
+      const old = (await store.listInvites(clanId)).find(
+        (i) => i.code === normalizeShortCode(m![2]),
+      );
+      if (!old) throw new HttpError(404, 'Convite não encontrado neste clã');
+      await store.revokeInvite(clanId, old.code);
+      const invite = await store.createInvite(clanId, user.id, {
+        maxUses: old.maxUses,
+        expiresInHours: null,
+      });
+      sendJson(res, 201, { invite });
+      return;
+    }
+
     m = /^\/api\/clans\/([0-9a-f-]{36})\/invites\/([A-Za-z0-9]{4})$/i.exec(pathname);
     if (m && method === 'DELETE') {
       const clanId = m[1];
       const role = await requireClanMember(store, clanId, user.id);
-      if (role !== 'owner' && role !== 'officer') throw new HttpError(403, 'Apenas líder/oficiais podem revogar convites');
+      if (!canRevokeInvites(role))
+        throw new HttpError(403, 'Apenas o líder pode revogar um convite ativo');
       const ok = await store.revokeInvite(clanId, m[2]);
-      sendJson(res, 200, { revoked: ok });
+      if (!ok) throw new HttpError(404, 'Convite não encontrado neste clã');
+      sendJson(res, 200, { revoked: true });
+      return;
+    }
+
+    // Owner-only option: show an active invite code to authenticated members of this clan (default off).
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/invite-visibility$/i.exec(pathname);
+    if (m && method === 'PUT') {
+      const clanId = m[1];
+      const role = await requireClanMember(store, clanId, user.id);
+      if (role !== 'owner')
+        throw new HttpError(403, 'Apenas o líder pode alterar a visibilidade do convite');
+      const body = parseOrThrow(inviteVisibilitySchema, await readJsonBody(req));
+      await store.setInviteVisibility(clanId, body.visibleToMembers);
+      sendJson(res, 200, { inviteVisibleToMembers: body.visibleToMembers });
+      return;
+    }
+
+    // Owner designates or demotes an officer. Ownership is never transferred here.
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})$/i.exec(pathname);
+    if (m && method === 'PATCH') {
+      const clanId = m[1];
+      const role = await requireClanMember(store, clanId, user.id);
+      if (role !== 'owner') throw new HttpError(403, 'Apenas o líder pode designar oficiais');
+      const body = parseOrThrow(memberRoleSchema, await readJsonBody(req));
+      const ok = await store.setMemberRole(clanId, m[2], body.role);
+      if (!ok) throw new HttpError(404, 'Membro não encontrado (ou é o líder)');
+      sendJson(res, 200, { userId: m[2], role: body.role });
       return;
     }
 
@@ -340,7 +437,9 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
         .map((x) => x.trim())
         .filter(Boolean);
       const detail = await store.getClanDetail(clanId, league, range);
-      const selected = wanted.length ? detail.members.filter((mb) => wanted.includes(mb.userId)) : detail.members.slice(0, 4);
+      const selected = wanted.length
+        ? detail.members.filter((mb) => wanted.includes(mb.userId))
+        : detail.members.slice(0, 4);
       sendJson(res, 200, { clan: detail.clan, members: selected, leagues: detail.leagues });
       return;
     }
@@ -354,13 +453,28 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
       const range = (url.searchParams.get('range') as '7d' | '30d' | 'all') || 'all';
       const metric = (url.searchParams.get('metric') as RankingMetric) || 'maps_done';
       const weights: Partial<CompositeWeights> = {};
-      for (const k of ['max_gold', 'maps_done', 'played_total', 'survival_rate', 'weapon_dps', 'loans_lent'] as const) {
+      for (const k of [
+        'max_gold',
+        'maps_done',
+        'played_total',
+        'survival_rate',
+        'weapon_dps',
+        'loans_lent',
+      ] as const) {
         const v = url.searchParams.get(`w_${k}`);
-        if (v !== null && Number.isFinite(Number(v))) weights[k] = Math.max(0, Math.min(100, Number(v)));
+        if (v !== null && Number.isFinite(Number(v)))
+          weights[k] = Math.max(0, Math.min(100, Number(v)));
       }
       const detail = await store.getClanDetail(clanId, league, range);
       const entries = computeRanking(detail.members, metric, weights);
-      sendJson(res, 200, { clan: detail.clan, metric, range, league: league || 'all', leagues: detail.leagues, entries });
+      sendJson(res, 200, {
+        clan: detail.clan,
+        metric,
+        range,
+        league: league || 'all',
+        leagues: detail.leagues,
+        entries,
+      });
       return;
     }
 
@@ -480,7 +594,13 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
       const loanId = m[2];
       await requireClanMember(store, clanId, user.id);
       const body = parseOrThrow(updateLoanSchema, await readJsonBody(req));
-      const loan = await store.updateLoanStatus(clanId, loanId, user.id, body.action, body.returnToStash);
+      const loan = await store.updateLoanStatus(
+        clanId,
+        loanId,
+        user.id,
+        body.action,
+        body.returnToStash,
+      );
       sendJson(res, 200, { loan });
       return;
     }
@@ -496,14 +616,97 @@ export async function handleApiRequest(req: Req, res: ServerResponse, store: Soc
       return;
     }
 
+    // --- Loot filters ---------------------------------------------------------------------------
+    // Private library of the caller. The text is validated here and again by the stores.
+    if (pathname === '/api/loot-filters') {
+      if (method === 'GET') {
+        sendJson(res, 200, { filters: await store.listOwnLootFilters(user.id) });
+        return;
+      }
+      if (method === 'POST') {
+        enforceRate(req, 'filter-write', 30, 60_000);
+        const body = parseOrThrow(createLootFilterSchema, await readJsonBody(req));
+        assertFilterContent(body.content);
+        sendJson(res, 201, { filter: await store.createLootFilter(user.id, body) });
+        return;
+      }
+    }
+
+    m = /^\/api\/loot-filters\/([0-9a-f-]{36})$/i.exec(pathname);
+    if (m && method === 'DELETE') {
+      const deleted = await store.deleteLootFilter(user.id, m[1]);
+      if (!deleted) throw new HttpError(404, 'Filtro não encontrado');
+      sendJson(res, 200, { deleted: true });
+      return;
+    }
+
+    m = /^\/api\/loot-filters\/([0-9a-f-]{36})\/revisions$/i.exec(pathname);
+    if (m && method === 'POST') {
+      enforceRate(req, 'filter-write', 30, 60_000);
+      const body = parseOrThrow(addLootFilterRevisionSchema, await readJsonBody(req));
+      assertFilterContent(body.content);
+      const filter = await store.addLootFilterRevision(user.id, m[1], body);
+      if (!filter) throw new HttpError(404, 'Filtro não encontrado');
+      sendJson(res, 201, { filter });
+      return;
+    }
+
+    // Explicit publication to one clan (PUT) and removal (DELETE). Only the owner, only to a clan they belong to.
+    m = /^\/api\/loot-filters\/([0-9a-f-]{36})\/publications\/([0-9a-f-]{36})$/i.exec(pathname);
+    if (m && (method === 'PUT' || method === 'DELETE')) {
+      const filterId = m[1];
+      const clanId = m[2];
+      if (method === 'PUT') {
+        await requireClanMember(store, clanId, user.id);
+        const body = parseOrThrow(publishLootFilterSchema, await readJsonBody(req));
+        const filter = await store.publishLootFilter(
+          user.id,
+          filterId,
+          clanId,
+          body.revisionId ?? null,
+          body.redistributionConfirmed,
+        );
+        if (!filter) throw new HttpError(404, 'Filtro ou revisão não encontrado');
+        sendJson(res, 200, { filter });
+        return;
+      }
+      // Unsharing is allowed even after leaving the clan (it is already gone then), so no membership check.
+      const ok = await store.unpublishLootFilter(user.id, filterId, clanId);
+      if (!ok) throw new HttpError(404, 'Publicação não encontrada');
+      sendJson(res, 200, { unpublished: true });
+      return;
+    }
+
+    // What a clan member sees in another member's profile: only what that member published in THIS clan.
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})\/loot-filters$/i.exec(pathname);
+    if (m && method === 'GET') {
+      await requireClanMember(store, m[1], user.id);
+      sendJson(res, 200, { filters: await store.listClanMemberLootFilters(m[1], m[2]) });
+      return;
+    }
+
+    // Authenticated download: current membership of the reader AND an active publication by a current member.
+    m = /^\/api\/clans\/([0-9a-f-]{36})\/loot-filters\/([0-9a-f-]{36})\/download$/i.exec(pathname);
+    if (m && method === 'GET') {
+      enforceRate(req, 'filter-download', 60, 60_000);
+      await requireClanMember(store, m[1], user.id);
+      const found = await store.getClanLootFilterDownload(m[1], m[2]);
+      if (!found) throw new HttpError(404, 'Filtro não está mais compartilhado neste clã');
+      sendJson(res, 200, found);
+      return;
+    }
+
     throw new HttpError(404, 'Rota não encontrada');
   } catch (err) {
-    if (err instanceof HttpError) {
+    if (err instanceof HttpError || err instanceof LootFilterError) {
       sendJson(res, err.status, { error: err.message });
       return;
     }
     const msg = err instanceof Error ? err.message : 'Erro interno do servidor';
-    const isClientErr = /não encontrado|inválido|revogado|expirado|limite|permissão|mesma pessoa|aguardando|quitado|ativo/i.test(msg);
+    const isClientErr =
+      /não encontrado|inválido|revogado|expirado|limite|permissão|mesma pessoa|aguardando|quitado|ativo/i.test(
+        msg,
+      );
     sendJson(res, isClientErr ? 400 : 500, { error: msg });
   }
 }

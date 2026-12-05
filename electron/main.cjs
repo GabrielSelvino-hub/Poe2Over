@@ -27,6 +27,7 @@ const { ChannelWatcher } = require('./channel.cjs');
 const { ObsServer } = require('./obs-server.cjs');
 const { TradeClient } = require('./trade.cjs');
 const { SocialClient } = require('./social.cjs');
+const lootFilters = require('./loot-filters.cjs');
 
 const DEV_URL = process.env.ELECTRON_DEV_URL || '';
 /**
@@ -1969,6 +1970,106 @@ function registerIpc() {
       properties: ['openFile'],
     });
     return res.canceled ? null : res.filePaths[0];
+  });
+
+  // --- Clan loot filters. Narrow IPC: the renderer never sends a path (names, text and results only) and only the
+  // main window may call it. The folder is always chosen here: Documents\My Games\Path of Exile 2 (real Documents
+  // folder, OneDrive redirection included) or a folder the user picked that is named "Path of Exile 2".
+  // Nothing is overwritten, nothing is activated in the game, and the text is never executed.
+  let filterFolderChosen = null;
+  const filterCallerOk = (e) => !!mainWin && !mainWin.isDestroyed() && e.sender === mainWin.webContents;
+  const filterShortText = (v, max) => (typeof v === 'string' && v.length <= max ? v : '');
+  const filterFolder = () => {
+    if (filterFolderChosen) return filterFolderChosen;
+    try {
+      return lootFilters.defaultFilterFolder(app.getPath('documents'));
+    } catch {
+      return null;
+    }
+  };
+  const filterGate = (e) => {
+    if (!filterCallerOk(e)) return { ok: false, code: 'denied' };
+    if (process.platform !== 'win32') return { ok: false, code: 'unsupported' };
+    return null;
+  };
+  /** Validates the revision sent back by the renderer (title/version only shape the file name, never a path). */
+  const filterPayload = (p) => {
+    const sha = typeof p?.sha256 === 'string' && /^[0-9a-f]{64}$/.test(p.sha256) ? p.sha256 : null;
+    return {
+      title: filterShortText(p?.title, 80),
+      version: filterShortText(p?.version, 32),
+      content: typeof p?.content === 'string' ? p.content : '',
+      sha256: sha,
+    };
+  };
+  ipcMain.handle('filters:list', (e) => {
+    const blocked = filterGate(e);
+    if (blocked) return blocked;
+    const dir = filterFolder();
+    const r = lootFilters.listFilterFiles(dir);
+    return r.ok ? { ok: true, folder: dir, custom: !!filterFolderChosen, files: r.files } : { ...r, folder: dir };
+  });
+  ipcMain.handle('filters:read', (e, name) => {
+    const blocked = filterGate(e);
+    return blocked || lootFilters.readFilterFile(filterFolder(), filterShortText(name, 200));
+  });
+  ipcMain.handle('filters:pick', async (e) => {
+    if (!filterCallerOk(e)) return { ok: false, code: 'denied' };
+    const res = await dialog.showOpenDialog(mainWin, {
+      title: tr('Escolher arquivo de filtro', 'Choose a filter file'),
+      filters: [{ name: tr('Filtro de loot', 'Loot filter'), extensions: ['filter'] }],
+      properties: ['openFile'],
+    });
+    if (res.canceled || !res.filePaths[0]) return { ok: false, code: 'canceled' };
+    return lootFilters.readAbsoluteFile(res.filePaths[0], false);
+  });
+  ipcMain.handle('filters:choose-folder', async (e) => {
+    const blocked = filterGate(e);
+    if (blocked) return blocked;
+    const res = await dialog.showOpenDialog(mainWin, {
+      title: tr('Escolher a pasta "Path of Exile 2" dos filtros', 'Choose the "Path of Exile 2" filters folder'),
+      properties: ['openDirectory'],
+    });
+    if (res.canceled || !res.filePaths[0]) return { ok: false, code: 'canceled' };
+    const dir = res.filePaths[0];
+    if (!lootFilters.isRecognizedFolder(dir)) return { ok: false, code: 'not-recognized' };
+    try {
+      fs.accessSync(dir, fs.constants.W_OK);
+    } catch {
+      return { ok: false, code: 'no-permission' };
+    }
+    filterFolderChosen = dir;
+    return { ok: true, folder: dir };
+  });
+  ipcMain.handle('filters:install', (e, p) => {
+    const blocked = filterGate(e);
+    if (blocked) return blocked;
+    const f = filterPayload(p);
+    if (!f.sha256) return { ok: false, code: 'integrity' };
+    const dir = filterFolder();
+    const r = lootFilters.installFilter({ dir, ...f });
+    return r.ok ? { ...r, folder: dir } : r;
+  });
+  ipcMain.handle('filters:save-as', async (e, p) => {
+    if (!filterCallerOk(e)) return { ok: false, code: 'denied' };
+    const f = filterPayload(p);
+    if (!f.sha256) return { ok: false, code: 'integrity' };
+    const check = lootFilters.checkContent(f.content, f.sha256);
+    if (!check.ok) return check;
+    let start;
+    try {
+      start = path.join(app.getPath('downloads'), lootFilters.baseFileName(f.title, f.version) + '.filter');
+    } catch {
+      start = lootFilters.baseFileName(f.title, f.version) + '.filter';
+    }
+    const res = await dialog.showSaveDialog(mainWin, {
+      title: tr('Salvar filtro como…', 'Save filter as…'),
+      defaultPath: start,
+      filters: [{ name: tr('Filtro de loot', 'Loot filter'), extensions: ['filter'] }],
+    });
+    if (res.canceled || !res.filePath) return { ok: false, code: 'canceled' };
+    const file = res.filePath.toLowerCase().endsWith('.filter') ? res.filePath : res.filePath + '.filter';
+    return lootFilters.writeChosenFile(file, f);
   });
 
   ipcMain.handle('clipboard:write', async (_e, text) => {

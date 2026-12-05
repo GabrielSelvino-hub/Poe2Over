@@ -50,6 +50,60 @@
         </div>
       }
 
+      <!-- ===================== Navigation (menu visibility) ===================== -->
+      @case ('navigation') {
+        <header class="set-head">
+          <h2>{{ 'set.nav.navigation' | t }}</h2>
+          <p>{{ 'set.navigation.sub' | t }}</p>
+        </header>
+
+        @for (t of navTabs; track t.id) {
+          <label class="set-row">
+            <div class="set-label">
+              <span class="t">{{ t.label | t }}</span>
+            </div>
+            <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="navVis.tabVisible(t.id)" (change)="setNavTab(t.id, $event)" /></div>
+          </label>
+        }
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'nav.settings' | t }}</span>
+            <span class="d">{{ 'set.navigation.settingsFixed' | t }}</span>
+          </div>
+          <div class="set-ctrl"><input type="checkbox" class="toggle" checked disabled /></div>
+        </div>
+
+        <header class="set-head">
+          <h2>{{ 'nav.tools' | t }}</h2>
+          <p>{{ 'set.navigation.tools.sub' | t }}</p>
+          @if (!navVis.tabVisible('tools')) {
+            <p class="warn">{{ 'set.navigation.toolsHidden' | t }}</p>
+          }
+        </header>
+
+        @for (t of toolTabs; track t.id) {
+          <label class="set-row" [class.dim]="!navVis.tabVisible('tools')">
+            <div class="set-label">
+              <span class="t">{{ t.label | t }}</span>
+              @if (t.id === 'profit') {
+                <span class="d">{{ 'set.navigation.placeholder' | t }}</span>
+              }
+            </div>
+            <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="navVis.toolVisible(t.id)" (change)="setNavTool(t.id, $event)" /></div>
+          </label>
+        }
+
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'set.navigation.restore' | t }}</span>
+            <span class="d">{{ 'set.navigation.restore.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <button class="btn small" [disabled]="!navVis.isCustomized()" (click)="navVis.restore()"><app-icon name="reset" [size]="16" /> {{ 'set.navigation.restore' | t }}</button>
+          </div>
+        </div>
+      }
+
       <!-- ===================== Game integration ===================== -->
       @case ('game') {
         <header class="set-head">

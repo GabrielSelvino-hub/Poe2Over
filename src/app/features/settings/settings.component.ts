@@ -8,18 +8,43 @@ import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { LogWatcherService } from '../../core/log-watcher.service';
 import { UpdateService } from '../../core/update.service';
+import {
+  NAV_TABS,
+  TOOL_TABS,
+  NavVisibilityService,
+  type NavTabId,
+  type ToolTabId,
+} from '../../core/nav-visibility.service';
 import type { AppConfig } from '../../core/models';
 import { IconComponent } from '../../shared/icon.component';
 import { HotkeyFieldComponent, type HotkeyName } from '../../shared/hotkey-field.component';
 import { SelectComponent, type SelectOption } from '../../shared/select.component';
 import { ItemSettingsComponent } from '../../shared/feature-settings.component';
 
-type Section = 'appearance' | 'game' | 'hotkeys' | 'overlays' | 'item' | 'price' | 'obs' | 'behavior' | 'version' | 'about';
+type Section =
+  | 'appearance'
+  | 'navigation'
+  | 'game'
+  | 'hotkeys'
+  | 'overlays'
+  | 'item'
+  | 'price'
+  | 'obs'
+  | 'behavior'
+  | 'version'
+  | 'about';
 const SECTION_KEY = 'gde.settings.section';
 
 @Component({
   selector: 'app-settings',
-  imports: [TPipe, IconComponent, FormsModule, HotkeyFieldComponent, SelectComponent, ItemSettingsComponent],
+  imports: [
+    TPipe,
+    IconComponent,
+    FormsModule,
+    HotkeyFieldComponent,
+    SelectComponent,
+    ItemSettingsComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.component.html',
   styleUrl: './settings.component.scss',
@@ -34,6 +59,7 @@ export class SettingsComponent {
 
   protected readonly sections: { id: Section; icon: string }[] = [
     { id: 'appearance', icon: 'globe' },
+    { id: 'navigation', icon: 'sliders' },
     { id: 'game', icon: 'gamepad' },
     { id: 'hotkeys', icon: 'keyboard' },
     { id: 'overlays', icon: 'layers' },
@@ -48,8 +74,23 @@ export class SettingsComponent {
 
   protected readonly hotkeyGroups: { id: string; keys: HotkeyName[] }[] = [
     { id: 'campaign', keys: ['next', 'prev', 'pause', 'toggleHud'] },
-    { id: 'game', keys: ['omnikey', 'priceLocked', 'priceCheck', 'regexMenu', 'macroMenu', 'hideout'] },
+    {
+      id: 'game',
+      keys: ['omnikey', 'priceLocked', 'priceCheck', 'regexMenu', 'macroMenu', 'hideout'],
+    },
   ];
+
+  protected readonly navVis = inject(NavVisibilityService);
+  protected readonly navTabs = NAV_TABS;
+  protected readonly toolTabs = TOOL_TABS;
+
+  protected setNavTab(id: NavTabId, ev: Event): void {
+    this.navVis.setTab(id, (ev.target as HTMLInputElement).checked);
+  }
+
+  protected setNavTool(id: ToolTabId, ev: Event): void {
+    this.navVis.setTool(id, (ev.target as HTMLInputElement).checked);
+  }
 
   protected readonly appScale = computed(() => this.cfg.config().ui.appScale ?? 1.1);
 
@@ -71,7 +112,9 @@ export class SettingsComponent {
     { value: '', label: this.i18n.t('set.price.league.auto') },
     ...this.leagues().map((l) => ({ value: l.id, label: l.text })),
   ]);
-  protected readonly listingOptions = computed<SelectOption[]>(() => this.listingModes.map((m) => ({ value: m, label: this.i18n.t('price.listing.' + m) })));
+  protected readonly listingOptions = computed<SelectOption[]>(() =>
+    this.listingModes.map((m) => ({ value: m, label: this.i18n.t('price.listing.' + m) })),
+  );
   protected readonly coreOptions: SelectOption[] = [
     { value: 'exalted', label: 'Exalted Orb' },
     { value: 'chaos', label: 'Chaos Orb' },
@@ -79,13 +122,18 @@ export class SettingsComponent {
   protected readonly logFileOptions = computed<SelectOption[]>(() => {
     const cur = this.cfg.config().log.file;
     const list = this.candidates().map((c) => ({ value: c.file, label: this.shortPath(c.file) }));
-    if (cur && !list.some((x) => x.value === cur)) list.push({ value: cur, label: this.shortPath(cur) });
+    if (cur && !list.some((x) => x.value === cur))
+      list.push({ value: cur, label: this.shortPath(cur) });
     return list;
   });
   protected readonly isElectron = bridge.isElectron;
   protected readonly sources = [
     { id: 'exileui', name: 'Exile-UI', url: 'https://github.com/Lailloken/Exile-UI' },
-    { id: 'pob', name: 'Path of Building', url: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2' },
+    {
+      id: 'pob',
+      name: 'Path of Building',
+      url: 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2',
+    },
     { id: 'poe2db', name: 'PoE2DB', url: 'https://poe2db.tw/' },
     { id: 'ee2', name: 'Exiled Exchange 2', url: 'https://github.com/kvan7/Exiled-Exchange-2' },
     { id: 'ninja', name: 'poe.ninja', url: 'https://poe.ninja/' },
@@ -99,9 +147,15 @@ export class SettingsComponent {
     void this.refreshObs();
     void this.loadLeagues();
     // The red (!) button at the top opens the hotkeys directly, even with Settings already open.
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
-      if (/[?&]s=hotkeys/.test(location.hash)) this.section.set('hotkeys');
-    });
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        const s = /[?&]s=([a-z]+)/.exec(location.hash)?.[1];
+        if (s === 'hotkeys' || s === 'navigation') this.section.set(s);
+      });
   }
 
   /** Trade site leagues (to choose in Price). */
@@ -185,7 +239,11 @@ export class SettingsComponent {
   /** Hotkeys Windows refused (another program uses the combination). */
   protected readonly conflicts = computed(() => this.log.env().hotkeyConflicts ?? []);
 
-  protected patchBool(section: 'updates' | 'window' | 'hud' | 'itemInfo' | 'mapInfo' | 'price', key: string, ev: Event): void {
+  protected patchBool(
+    section: 'updates' | 'window' | 'hud' | 'itemInfo' | 'mapInfo' | 'price',
+    key: string,
+    ev: Event,
+  ): void {
     this.cfg.patch(section, { [key]: (ev.target as HTMLInputElement).checked } as never);
   }
 
@@ -222,7 +280,8 @@ export class SettingsComponent {
 
   private savedSection(): Section {
     try {
-      const v = (/[?&]s=([a-z]+)/.exec(location.hash)?.[1] ?? localStorage.getItem(SECTION_KEY)) as Section | null;
+      const v = (/[?&]s=([a-z]+)/.exec(location.hash)?.[1] ??
+        localStorage.getItem(SECTION_KEY)) as Section | null;
       if (v && this.sections.some((s) => s.id === v)) return v;
     } catch {
       /* ignore */

@@ -55,6 +55,43 @@ export interface SocialSessionInfo {
   } | null;
 }
 
+/** Reasons the local filter operations can fail (the main process never returns paths or raw error text). */
+export type FilterErrorCode =
+  | 'unsupported'
+  | 'denied'
+  | 'canceled'
+  | 'folder-missing'
+  | 'not-found'
+  | 'no-permission'
+  | 'not-recognized'
+  | 'invalid-name'
+  | 'invalid-content'
+  | 'invalid-encoding'
+  | 'too-large'
+  | 'integrity'
+  | 'io';
+export type FilterFail = { ok: false; code: FilterErrorCode; folder?: string | null };
+export interface LocalFilterFile {
+  name: string;
+  size: number;
+  mtimeMs: number;
+}
+export interface LocalFilterContent {
+  name: string;
+  content: string;
+  sizeBytes: number;
+}
+/** A downloaded revision handed back to the main process to be saved as a new file. */
+export interface FilterInstallRequest {
+  title: string;
+  version: string;
+  content: string;
+  sha256: string;
+}
+export type FilterInstallReply =
+  | { ok: true; status: 'installed' | 'already' | 'saved'; fileName: string; folder?: string | null }
+  | FilterFail;
+
 export interface ExiladoPriceApi {
   onShow(cb: (p: { text: string; locked: boolean }) => void): Unsub;
   size(height: number): void;
@@ -169,6 +206,20 @@ export interface ExiladoBridge {
     dragEnd(): void;
     resetPosition(): void;
   };
+  /** Clan loot filters: no call takes a path; the main process decides every location. */
+  filters: {
+    /** .filter files in Documents\My Games\Path of Exile 2 (names and sizes only). */
+    list(): Promise<({ ok: true; folder: string | null; custom: boolean; files: LocalFilterFile[] } | FilterFail)>;
+    read(name: string): Promise<({ ok: true } & LocalFilterContent) | FilterFail>;
+    /** System dialog to choose a .filter file from anywhere (e.g. Downloads). */
+    pick(): Promise<({ ok: true } & LocalFilterContent) | FilterFail>;
+    /** System dialog to choose the game's own "Path of Exile 2" folder when it could not be found or written. */
+    chooseFolder(): Promise<{ ok: true; folder: string } | FilterFail>;
+    /** Saves as a NEW file in the recognized folder; never overwrites and never activates anything in the game. */
+    install(rev: FilterInstallRequest): Promise<FilterInstallReply>;
+    /** Fallback: "Save as…" dialog. */
+    saveAs(rev: FilterInstallRequest): Promise<FilterInstallReply>;
+  };
   social: {
     getSession(): Promise<SocialSessionInfo>;
     setSession(s: { token: string; user: SocialSessionInfo['user'] }): Promise<boolean>;
@@ -267,6 +318,14 @@ function browserFallback(): ExiladoBridge {
       dragStart: () => {},
       dragEnd: () => {},
       resetPosition: () => {},
+    },
+    filters: {
+      list: async () => ({ ok: false, code: 'unsupported' }),
+      read: async () => ({ ok: false, code: 'unsupported' }),
+      pick: async () => ({ ok: false, code: 'unsupported' }),
+      chooseFolder: async () => ({ ok: false, code: 'unsupported' }),
+      install: async () => ({ ok: false, code: 'unsupported' }),
+      saveAs: async () => ({ ok: false, code: 'unsupported' }),
     },
     social: {
       getSession: async () => {

@@ -100,6 +100,13 @@ select.file {
 .d.warn {
   color: var(--warn) !important;
 }
+.set-head p.warn {
+  color: var(--warn);
+}
+/* Tools sub-tabs while the Tools tab itself is hidden: choices are kept, just shown dimmed */
+.set-row.dim .set-label {
+  opacity: 0.55;
+}
 
 /* OBS */
 .obs-status {

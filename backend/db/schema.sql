@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS clans (
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Additive (safe to re-run): owner option to show an active clan invite code to members. Default hidden, also for old clans.
+ALTER TABLE clans ADD COLUMN IF NOT EXISTS invite_visible_to_members BOOLEAN NOT NULL DEFAULT FALSE;
+
 CREATE TABLE IF NOT EXISTS clan_members (
   clan_id           UUID NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
   user_id           UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -69,6 +72,9 @@ CREATE TABLE IF NOT EXISTS characters (
 CREATE INDEX IF NOT EXISTS idx_chars_user_updated ON characters(user_id, updated_at DESC);
 -- Databases created before the currency column.
 ALTER TABLE characters ADD COLUMN IF NOT EXISTS currency JSONB NOT NULL DEFAULT '{}'::jsonb;
+-- Additive: stable client-side character profile id (rename-safe). NULL for rows created before profiles existed.
+ALTER TABLE characters ADD COLUMN IF NOT EXISTS profile_id UUID;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_chars_user_profile ON characters(user_id, profile_id) WHERE profile_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS gear_snapshots (
   id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -211,3 +217,41 @@ CREATE TABLE IF NOT EXISTS clan_loan_payments (
   note              TEXT NOT NULL DEFAULT '',
   created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- 6. Filtros de loot (aditivo, seguro para rodar de novo): biblioteca privada do usuário,
+-- revisões imutáveis (com o texto UTF-8) e publicação explícita por clã.
+CREATE TABLE IF NOT EXISTS loot_filters (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  owner_id          UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title             TEXT NOT NULL CHECK (char_length(title) BETWEEN 2 AND 80),
+  description       TEXT NOT NULL DEFAULT '',
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_loot_filters_owner ON loot_filters(owner_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS loot_filter_revisions (
+  id                UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  filter_id         UUID NOT NULL REFERENCES loot_filters(id) ON DELETE CASCADE,
+  revision          INTEGER NOT NULL CHECK (revision >= 1),
+  filter_version    TEXT NOT NULL CHECK (char_length(filter_version) BETWEEN 1 AND 32),
+  league            TEXT NOT NULL DEFAULT '',            -- '' = todas as ligas
+  patch             TEXT NOT NULL DEFAULT '',
+  credits           TEXT NOT NULL DEFAULT '',
+  third_party       BOOLEAN NOT NULL DEFAULT FALSE,
+  size_bytes        INTEGER NOT NULL CHECK (size_bytes BETWEEN 1 AND 1048576),
+  sha256            CHAR(64) NOT NULL,
+  content           TEXT NOT NULL,
+  created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (filter_id, revision)
+);
+
+-- Uma publicação por (clã, filtro). Sair do clã apaga as publicações do membro naquele clã (feito pela API).
+CREATE TABLE IF NOT EXISTS loot_filter_publications (
+  clan_id           UUID NOT NULL REFERENCES clans(id) ON DELETE CASCADE,
+  filter_id         UUID NOT NULL REFERENCES loot_filters(id) ON DELETE CASCADE,
+  revision_id       UUID NOT NULL REFERENCES loot_filter_revisions(id) ON DELETE CASCADE,
+  published_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (clan_id, filter_id)
+);
+CREATE INDEX IF NOT EXISTS idx_loot_pub_filter ON loot_filter_publications(filter_id);

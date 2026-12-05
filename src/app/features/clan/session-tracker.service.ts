@@ -5,7 +5,26 @@ import { ItemLangService } from '../item/item-lang.service';
 import { parseItem } from '../item/item-parser';
 import { MapTrackerService } from '../maps/map-tracker.service';
 import { buildGearSnapshot, toGearItem } from './gear-capture';
-import type { CurrencyHoldings, GearItemData, GearSnapshot, LocalPlaySession } from './social-models';
+import {
+  activeProfile,
+  addProfile,
+  claimProfiles,
+  migrateLegacyGear,
+  pickExtraProfiles,
+  pickMainProfile,
+  removeProfile,
+  renameProfile,
+  scopedProfiles,
+  updateSlots,
+  type GearProfile,
+} from './gear-profiles';
+import { slotsToImport } from './own-gear';
+import type {
+  CurrencyHoldings,
+  GearItemData,
+  GearSnapshot,
+  LocalPlaySession,
+} from './social-models';
 
 interface LocalTrackerState {
   character: string;
@@ -20,7 +39,14 @@ interface LocalTrackerState {
   currency: CurrencyHoldings;
   guildTag: string;
   sessions: LocalPlaySession[];
+  /**
+   * LEGACY single gear set. Kept untouched after the one-time migration into `gearProfiles` (rollback copy);
+   * never written again and never read once profiles exist.
+   */
   gearSlots: Record<string, GearItemData>;
+  /** One gear set per character profile (stable id, scoped by account + league). */
+  gearProfiles: GearProfile[];
+  activeGearProfileId: string;
 }
 
 const STORAGE_KEY = 'poe2over.tracker.v1';
@@ -43,6 +69,8 @@ function emptyState(): LocalTrackerState {
     guildTag: '',
     sessions: [],
     gearSlots: {},
+    gearProfiles: [],
+    activeGearProfileId: '',
   };
 }
 
@@ -67,17 +95,43 @@ export class SessionTrackerService {
   readonly character = computed(() => this.log.character() || this.state().character || 'Exilado');
   readonly className = computed(() => this.log.className() || this.state().className || '');
   readonly level = computed(() => this.log.level() ?? this.state().level ?? 1);
-  readonly league = computed(() => this.cfg.config().price.league || this.state().league || 'Standard');
+  /** Character known from the log or typed by the player; '' when unknown (no 'Exilado' placeholder). */
+  readonly knownCharacter = computed(() => this.log.character() || this.state().character || '');
+  readonly league = computed(
+    () => this.cfg.config().price.league || this.state().league || 'Standard',
+  );
   readonly guildTag = computed(() => this.log.guildTag() || this.state().guildTag || '');
 
   readonly currentGold = computed(() => this.state().currentGold);
   readonly maxGold = computed(() => this.state().maxGold);
   /** Divine, Exalted and Chaos the player typed in the profile. */
-  readonly currency = computed<CurrencyHoldings>(() => ({ divine: 0, exalted: 0, chaos: 0, ...((this.state().currency as Partial<CurrencyHoldings> | undefined) ?? {}) }));
-  readonly gearSlots = computed(() => this.state().gearSlots);
+  readonly currency = computed<CurrencyHoldings>(() => ({
+    divine: 0,
+    exalted: 0,
+    chaos: 0,
+    ...((this.state().currency as Partial<CurrencyHoldings> | undefined) ?? {}),
+  }));
+  /** Logged-in social user id ('' when logged out); set by SocialApiService. Scopes the gear profiles. */
+  readonly accountId = signal('');
+  /** Gear profiles of this account + league (profiles from before login count as this account's until claimed). */
+  readonly gearProfiles = computed(() =>
+    scopedProfiles(this.state().gearProfiles, this.accountId(), this.league()),
+  );
+  readonly activeGearProfile = computed(() =>
+    activeProfile(
+      this.state().gearProfiles,
+      this.state().activeGearProfileId,
+      this.accountId(),
+      this.league(),
+    ),
+  );
+  /** Gear of the active profile (one set per character). Same name as before so existing readers keep working. */
+  readonly gearSlots = computed<Record<string, GearItemData>>(
+    () => this.activeGearProfile()?.slots ?? {},
+  );
   /** Weapon set being captured (I or II, like the swap in the game): weapons and off hands go to that set. */
   readonly weaponSet = signal<1 | 2>(1);
-  readonly gearSnapshot = computed<GearSnapshot>(() => buildGearSnapshot(this.state().gearSlots));
+  readonly gearSnapshot = computed<GearSnapshot>(() => buildGearSnapshot(this.gearSlots()));
 
   readonly sessions = computed(() => {
     const cur = this.activeSession();
@@ -140,14 +194,18 @@ export class SessionTrackerService {
       const isMap = id.startsWith('map') && !id.startsWith('maphideout');
       this.ensureSession();
       if (isMap) {
-        this.activeSession.update((s) => (s ? { ...s, mapsCount: s.mapsCount + 1, endedAt: new Date().toISOString() } : s));
+        this.activeSession.update((s) =>
+          s ? { ...s, mapsCount: s.mapsCount + 1, endedAt: new Date().toISOString() } : s,
+        );
         this.bump();
       }
     });
 
     this.log.death$.subscribe(() => {
       this.patch({ deathsLive: this.state().deathsLive + 1 });
-      this.activeSession.update((s) => (s ? { ...s, deathsCount: s.deathsCount + 1, endedAt: new Date().toISOString() } : s));
+      this.activeSession.update((s) =>
+        s ? { ...s, deathsCount: s.deathsCount + 1, endedAt: new Date().toISOString() } : s,
+      );
       this.bump();
     });
 
@@ -174,10 +232,97 @@ export class SessionTrackerService {
   private load(): LocalTrackerState {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      return raw ? { ...emptyState(), ...(JSON.parse(raw) as Partial<LocalTrackerState>) } : emptyState();
+      const st = raw
+        ? { ...emptyState(), ...(JSON.parse(raw) as Partial<LocalTrackerState>) }
+        : emptyState();
+      // One-time, additive migration of the legacy single gear set into one profile (legacy field stays as backup).
+      const profiles = migrateLegacyGear(st.gearProfiles ?? [], st.gearSlots ?? {}, {
+        knownCharacter: st.character,
+        className: st.className,
+        level: st.level,
+        league: this.cfg.config().price.league || st.league || 'Standard',
+        id: crypto.randomUUID(),
+        now: new Date().toISOString(),
+      });
+      return {
+        ...st,
+        gearProfiles: profiles,
+        activeGearProfileId: st.activeGearProfileId || profiles[0]?.id || '',
+      };
     } catch {
       return emptyState();
     }
+  }
+
+  /** Called when the social login changes. Profiles created before login are claimed by the first account. */
+  setAccount(id: string): void {
+    this.accountId.set(id);
+    if (id) {
+      this.state.update((s) => {
+        const next = claimProfiles(s.gearProfiles, id);
+        return next === s.gearProfiles ? s : { ...s, gearProfiles: next };
+      });
+    }
+  }
+
+  /** Creates a profile (or returns the existing one with that name in this account + league) and selects it. */
+  createGearProfile(name: string, className = '', level = 1): string {
+    const r = addProfile(this.state().gearProfiles, {
+      id: crypto.randomUUID(),
+      accountId: this.accountId(),
+      league: this.league(),
+      name,
+      className,
+      level,
+      now: new Date().toISOString(),
+    });
+    this.state.update((s) => ({ ...s, gearProfiles: r.profiles, activeGearProfileId: r.id }));
+    if (r.created) this.bump();
+    return r.id;
+  }
+
+  selectGearProfile(id: string): void {
+    if (this.gearProfiles().some((p) => p.id === id)) {
+      this.state.update((s) => ({ ...s, activeGearProfileId: id }));
+    }
+  }
+
+  /** Renames keeping the stable id and the gear. Returns false on an empty or duplicate name. */
+  renameGearProfile(id: string, name: string): boolean {
+    const next = renameProfile(this.state().gearProfiles, id, name, new Date().toISOString());
+    if (!next) return false;
+    this.state.update((s) => ({ ...s, gearProfiles: next }));
+    this.bump();
+    return true;
+  }
+
+  deleteGearProfile(id: string): void {
+    this.state.update((s) => {
+      const gearProfiles = removeProfile(s.gearProfiles, id);
+      return {
+        ...s,
+        gearProfiles,
+        activeGearProfileId: s.activeGearProfileId === id ? '' : s.activeGearProfileId,
+      };
+    });
+    this.bump();
+  }
+
+  /** Profile that receives the next capture; one is created (named after the known character, if any) when none exists. */
+  private ensureActiveProfileId(): string {
+    const cur = this.activeGearProfile();
+    if (cur) return cur.id;
+    return this.createGearProfile(this.knownCharacter(), this.className(), this.level());
+  }
+
+  private editActiveSlots(
+    fn: (s: Record<string, GearItemData>) => Record<string, GearItemData>,
+  ): void {
+    const id = this.ensureActiveProfileId();
+    this.state.update((s) => ({
+      ...s,
+      gearProfiles: updateSlots(s.gearProfiles, id, fn, new Date().toISOString()),
+    }));
   }
 
   private patch(part: Partial<LocalTrackerState>): void {
@@ -214,18 +359,37 @@ export class SessionTrackerService {
     const lwLvl = this.log.level();
     const lwCls = this.log.className();
     if (lwChar && lwChar !== this.state().character) {
-      this.patch({ character: lwChar, className: lwCls || this.state().className, level: lwLvl ?? this.state().level });
+      this.patch({
+        character: lwChar,
+        className: lwCls || this.state().className,
+        level: lwLvl ?? this.state().level,
+      });
     }
 
     const env = this.log.env();
-    const active = env.focusDetection && env.poeFocused && !this.log.onLoginScreen() && env.idleSec < AFK_THRESHOLD_SEC && !!this.log.areaId();
+    const active =
+      env.focusDetection &&
+      env.poeFocused &&
+      !this.log.onLoginScreen() &&
+      env.idleSec < AFK_THRESHOLD_SEC &&
+      !!this.log.areaId();
     if (active) {
       this.lastGameActiveAt = now;
       this.ensureSession();
       this.activeSession.update((s) =>
-        s ? { ...s, activeSecs: Math.round(s.activeSecs + delta), endedAt: new Date(now).toISOString() } : s,
+        s
+          ? {
+              ...s,
+              activeSecs: Math.round(s.activeSecs + delta),
+              endedAt: new Date(now).toISOString(),
+            }
+          : s,
       );
-    } else if (this.activeSession() && this.lastGameActiveAt > 0 && now - this.lastGameActiveAt > SESSION_IDLE_FLUSH_MS) {
+    } else if (
+      this.activeSession() &&
+      this.lastGameActiveAt > 0 &&
+      now - this.lastGameActiveAt > SESSION_IDLE_FLUSH_MS
+    ) {
       this.flushSession();
     }
   }
@@ -250,10 +414,21 @@ export class SessionTrackerService {
   }
 
   /** Saves the currency typed in the profile (empty fields keep the current amount); synced so the clan sees the wealth. */
-  updateCurrency(h: { divine?: number | null; exalted?: number | null; chaos?: number | null }): void {
+  updateCurrency(h: {
+    divine?: number | null;
+    exalted?: number | null;
+    chaos?: number | null;
+  }): void {
     const now = this.currency();
-    const clean = (v: number | null | undefined, cur: number) => (v === null || v === undefined ? cur : Math.max(0, Math.floor(Number(v) || 0)));
-    this.patch({ currency: { divine: clean(h.divine, now.divine), exalted: clean(h.exalted, now.exalted), chaos: clean(h.chaos, now.chaos) } });
+    const clean = (v: number | null | undefined, cur: number) =>
+      v === null || v === undefined ? cur : Math.max(0, Math.floor(Number(v) || 0));
+    this.patch({
+      currency: {
+        divine: clean(h.divine, now.divine),
+        exalted: clean(h.exalted, now.exalted),
+        chaos: clean(h.chaos, now.chaos),
+      },
+    });
     this.bump();
   }
 
@@ -276,25 +451,37 @@ export class SessionTrackerService {
     }
     const parsed = parseItem(text);
     if (!parsed) return null;
-    return toGearItem(parsed, preferredSlot, this.state().gearSlots);
+    return toGearItem(parsed, preferredSlot, this.gearSlots());
   }
 
   async captureGearFromText(raw: string, preferredSlot?: string): Promise<GearItemData | null> {
     const item = await this.parseRawItem(raw, preferredSlot);
     if (!item) return null;
     let slot = preferredSlot || (item.slot === 'other' ? 'mainHand' : item.slot);
-    if (!preferredSlot && this.weaponSet() === 2 && (slot === 'mainHand' || slot === 'offHand')) slot += '2';
+    if (!preferredSlot && this.weaponSet() === 2 && (slot === 'mainHand' || slot === 'offHand'))
+      slot += '2';
     const saved: GearItemData = { ...item, slot };
-    this.state.update((s) => ({ ...s, gearSlots: { ...s.gearSlots, [slot]: saved } }));
+    this.editActiveSlots((cur) => ({ ...cur, [slot]: saved }));
     this.bump();
     return saved;
   }
 
+  /** Explicit import: fills only the slots that are empty locally, so a local capture is never overwritten. */
+  importGearSlots(slots: Record<string, GearItemData>): number {
+    const add = slotsToImport(this.gearSlots(), slots);
+    const n = Object.keys(add).length;
+    if (n === 0) return 0;
+    this.editActiveSlots((cur) => ({ ...cur, ...add }));
+    this.bump();
+    return n;
+  }
+
   removeGearSlot(slot: string): void {
-    this.state.update((s) => {
-      const next = { ...s.gearSlots };
+    if (!this.activeGearProfile()) return;
+    this.editActiveSlots((cur) => {
+      const next = { ...cur };
       delete next[slot];
-      return { ...s, gearSlots: next };
+      return next;
     });
     this.bump();
   }
@@ -318,8 +505,18 @@ export class SessionTrackerService {
 
   buildSyncPayload() {
     const st = this.state();
-    const snap = this.gearSnapshot();
     const league = this.league();
+    // The live character's slot carries the gear of the profile with the same name (or the unnamed legacy one);
+    // the other named profiles travel separately. The snapshot time is the profile's last edit, so an unchanged
+    // profile is recognised by the server and never stored twice.
+    const scoped = this.gearProfiles();
+    const main = pickMainProfile(scoped, this.knownCharacter());
+    const extras = pickExtraProfiles(scoped, main);
+    const snapOf = (p: GearProfile): GearSnapshot => ({
+      ...buildGearSnapshot(p.slots),
+      capturedAt: p.updatedAt,
+    });
+    const snap = main ? snapOf(main) : buildGearSnapshot({});
     const recentSessions = this.sessions()
       .filter((s) => s.activeSecs > 0)
       .slice(0, 50)
@@ -348,7 +545,16 @@ export class SessionTrackerService {
       }));
 
     return {
+      gearProfiles: extras.map((p) => ({
+        profileId: p.id,
+        name: p.name,
+        className: p.className,
+        level: Math.max(1, Math.min(100, p.level || 1)),
+        league: p.league,
+        gear: snapOf(p),
+      })),
       character: {
+        ...(main && main.name.trim() ? { profileId: main.id } : {}),
         name: this.character(),
         className: this.className(),
         level: this.level(),

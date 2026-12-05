@@ -30,7 +30,7 @@ export function sellerStatus(a: { online?: { status?: string } | null }): 'onlin
 }
 
 /** Whisper written by us when the site does not send its own (same text the site uses). */
-export function buildWhisper(r: FetchedItem, price: { amount: number; currency: string } | undefined, currencyText: string | undefined, league: string): string {
+function buildWhisper(r: FetchedItem, price: { amount: number; currency: string } | undefined, currencyText: string | undefined, league: string): string {
   const ign = r.listing.account.lastCharacterName;
   const name = r.item.name || r.item.typeLine || r.item.baseType;
   if (!ign || !name) return '';

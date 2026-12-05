@@ -33,6 +33,7 @@ function load() {
       MapVirtualKeyW: user32.func('uint32_t __stdcall MapVirtualKeyW(uint32_t code, uint32_t mapType)'),
       GetWindowThreadProcessId: user32.func('uint32_t __stdcall GetWindowThreadProcessId(void* hWnd, _Out_ uint32_t* pid)'),
       FindWindowW: user32.func('void* __stdcall FindWindowW(str16 cls, str16 title)'),
+      SystemParametersInfoW: user32.func('bool __stdcall SystemParametersInfoW(uint32_t action, uint32_t param, _Out_ uint32_t* pv, uint32_t winIni)'),
     };
     // Last resort detection (executable name). If it fails, the other strategies still apply.
     try {
@@ -428,6 +429,22 @@ function copyDeadline(pending, accelerator, now = Date.now()) {
   return pending.until;
 }
 
+/** Windows "repeat delay" setting (0 to 3) is 250 ms steps from 250 to 1000 ms; unknown = the longest. */
+const SPI_GETKEYBOARDDELAY = 0x0016;
+const REPEAT_DELAY_STEP_MS = 250;
+
+/** How long a held key waits before Windows starts repeating it (Control Panel › Keyboard › Repeat delay). */
+function keyRepeatDelayMs() {
+  const a = load();
+  const out = new Uint32Array(1);
+  try {
+    if (a && a.SystemParametersInfoW(SPI_GETKEYBOARDDELAY, 0, out, 0)) return (Math.min(out[0], 3) + 1) * REPEAT_DELAY_STEP_MS;
+  } catch {
+    /* falls through to the longest delay */
+  }
+  return 4 * REPEAT_DELAY_STEP_MS;
+}
+
 /**
  * Only READS whether a key is pressed right now (does not capture or block it: the game receives it normally).
  * Used for "hold ESC to open the Guide over the game".
@@ -503,4 +520,4 @@ function watchForeground(onChange) {
   }
 }
 
-module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };
+module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };

@@ -83,7 +83,8 @@ class RateGate {
   sync(headers) {
     const names = (headers.get('x-rate-limit-rules') || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
     if (!names.length) return;
-    const old = new Map(this.rules.map((r) => [`${r.max}:${r.period}`, r]));
+    // Keyed by rule name too: Ip and Account may have the same limits, and one request must count once in each.
+    const old = new Map(this.rules.map((r) => [r.key, r]));
     const next = [];
     const now = Date.now();
     for (const n of names) {
@@ -93,8 +94,8 @@ class RateGate {
         const [max, period] = part.split(':').map(Number);
         if (!(max > 0 && period > 0)) return;
         // 1 s of slack in the window for the clock difference between us and the server.
-        const key = `${max}:${period + 1}`;
-        const r = old.get(key) ?? { max, period: period + 1, hits: [] };
+        const key = `${n}|${max}:${period + 1}`;
+        const r = old.get(key) ?? { key, max, period: period + 1, hits: [] };
         next.push(r);
         this.prune(r, now);
         const [hits, , restricted] = (states[i] || '').split(':').map(Number);

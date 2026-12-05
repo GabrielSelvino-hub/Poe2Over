@@ -17,7 +17,7 @@ const mainWindow = require('../windowing/main-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const paths = require('./filter-paths.cjs');
 const lfStore = require('./filter-store.cjs');
-const { parseFilter, serializeFilter, stripOnlineHeader, findTier } = require('./filter-parser.cjs');
+const { parseFilter, serializeFilter, stripOnlineHeader } = require('./filter-parser.cjs');
 const { applyIntents, validateIntent } = require('./filter-intents.cjs');
 const { buildView } = require('./filter-view.cjs');
 
@@ -29,8 +29,8 @@ const CHECK_GAP_MS = 10000;
 /** After "Fetch update", when to look for the downloaded version. */
 const FETCH_RECHECK_MS = [3000, 8000, 15000];
 
-/** Parsed online filter, kept while its file does not change (path + sha1). */
-let cache = { key: '', filter: null };
+/** Parsed online filter (and its text written back), kept while its file does not change (path + sha1). */
+let cache = { key: '', filter: null, text: null };
 let lastSendAt = 0;
 let lastCheckAt = 0;
 /** Last "new version" answer sent to the main window (null = none yet). */
@@ -66,8 +66,15 @@ function activeOnline() {
 
 function loadBase(online) {
   const key = online.path + '|' + online.hash;
-  if (cache.key !== key) cache = { key, filter: parseFilter(fs.readFileSync(online.path, 'utf8')) };
+  if (cache.key !== key) cache = { key, filter: parseFilter(fs.readFileSync(online.path, 'utf8')), text: null };
   return cache.filter;
+}
+
+/** The online filter as the app writes it, to tell when changes leave it as it is. */
+function baseText(online) {
+  const filter = loadBase(online);
+  if (cache.text === null) cache = { ...cache, text: serializeFilter(filter) };
+  return cache.text;
 }
 
 function status() {
@@ -124,14 +131,13 @@ function intentKey(i) {
   }
 }
 
-/** A show/hide or on/off change back to what the online filter already has is just the old change undone. */
-function backToOriginal(base, intent) {
-  const index = findTier(base, intent.target.type, intent.target.tier);
-  if (index < 0) return false;
-  const block = base.chunks[index];
-  if (intent.type === 'set-visibility') return block.visibility === intent.visibility;
-  if (intent.type === 'set-enabled') return block.enabled === intent.enabled;
-  return false;
+/**
+ * A change that, on its own, leaves the online filter as it is (shown again, moved back to its tier, old value) is just
+ * the older change undone. One that does not fit the filter is kept, so the tab can show it.
+ */
+function backToOriginal(online, intent) {
+  const { filter, unresolved } = applyIntents(loadBase(online), [intent]);
+  return unresolved.length === 0 && serializeFilter(filter) === baseText(online);
 }
 
 function edit(raw) {
@@ -142,7 +148,7 @@ function edit(raw) {
   const name = ctx.online.name;
   const key = intentKey(intent);
   const kept = lfStore.intentsFor(name).filter((i) => intentKey(i) !== key);
-  const next = backToOriginal(loadBase(ctx.online), intent) ? kept : [...kept, intent];
+  const next = backToOriginal(ctx.online, intent) ? kept : [...kept, intent];
   if (next.length > lfStore.MAX_INTENTS) return { error: 'too-many' };
   lfStore.setIntents(name, next);
   return view();

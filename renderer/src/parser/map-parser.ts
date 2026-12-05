@@ -47,7 +47,7 @@ const SUMMARY: Record<string, string> = {
 };
 
 /** "21% increased Pack size" → "# increased pack size" */
-export function normalizeModLine(line: string): string {
+function normalizeModLine(line: string): string {
   return line
     .toLowerCase()
     .replace(/\((-?\d+(?:\.\d+)?)[-–](-?\d+(?:\.\d+)?)\)/g, '')

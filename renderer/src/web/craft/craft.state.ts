@@ -38,7 +38,7 @@ export const DEFAULT_SLUG = 'Bows';
 
 export const MAX_HISTORY = 200;
 
-export const TIER_ORDER: Record<Material['tier'], number> = { lesser: 0, normal: 1, greater: 2, perfect: 3, corrupted: 4, alloy: 5 };
+const TIER_ORDER: Record<Material['tier'], number> = { lesser: 0, normal: 1, greater: 2, perfect: 3, corrupted: 4, alloy: 5 };
 
 /** Desecrated reveal: options rolled for one item (`for`), rerolled once at most by Abyssal Echoes. */
 export interface Reveal {

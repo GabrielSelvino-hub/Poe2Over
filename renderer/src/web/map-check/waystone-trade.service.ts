@@ -35,7 +35,7 @@ export interface WaystoneTradeFilters {
   priceMax: number;
 }
 
-export const DEFAULT_TRADE_FILTERS: WaystoneTradeFilters = {
+const DEFAULT_TRADE_FILTERS: WaystoneTradeFilters = {
   tierMin: 1,
   tierMax: 16,
   rarity: 'any',

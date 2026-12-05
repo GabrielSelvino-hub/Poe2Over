@@ -208,6 +208,16 @@ test('an item listed in two tiers after an update leaves the first one (the one 
   assert.match(blockText(filter, 'currency', 'trash'), /"Chaos Orb"/);
 });
 
+test('moving an item back to its own tier changes nothing, even with a copy in a hiding tier', () => {
+  // Chaos Orb is in t2 and repeated in the hiding tier at the end. Moved to t1 and back: the change replaces the first.
+  const base = parseFilter(SAMPLE.replace('BaseType == "Scroll of Wisdom"', 'BaseType == "Scroll of Wisdom" "Chaos Orb"'));
+  const { filter, unresolved } = applyIntents(base, [
+    intent({ type: 'move-base', target: { type: 'currency', tier: 't2' }, from: 't1', base: 'Chaos Orb' }),
+  ]);
+  assert.equal(unresolved.length, 0);
+  assert.equal(serializeFilter(filter), serializeFilter(base));
+});
+
 test('an item in two tiers with different conditions is not guessed', () => {
   // Same base in a low area tier and in another tier: removing it from the first one would change other drops.
   const text = [
@@ -332,6 +342,9 @@ test('invalid intents are refused', () => {
   assert.equal(validateIntent({ type: 'add-base', target, base: 'Bad "quote"' }), null);
   assert.equal(validateIntent({ type: 'add-base', target, base: 'Two\nlines' }), null);
   assert.equal(validateIntent({ type: 'add-base', target, base: '' }), null);
+  // Inherited object keys are not actions (they would let any value into the filter file).
+  assert.equal(validateIntent({ type: 'set-action', target, action: 'constructor', values: ['x\nShow'] }), null);
+  assert.equal(validateIntent({ type: 'set-action', target, action: '__proto__', values: ['1'] }), null);
   assert.equal(validateIntent({ type: 'set-visibility', target, visibility: 'Maybe' }), null);
   assert.equal(validateIntent({ type: 'set-threshold', target, condition: 'StackSize', operator: '>=', value: 'lots' }), null);
   assert.equal(validateIntent({ type: 'set-threshold', target, condition: 'Rarity', operator: '>=', value: 1 }), null);
@@ -446,6 +459,27 @@ test('two backups in the same second do not overwrite each other', () => {
     store.backupLocal(local);
     const kept = fs.readdirSync(path.join(dir, 'lootfilter-backups')).map((f) => fs.readFileSync(path.join(dir, 'lootfilter-backups', f), 'utf8'));
     assert.deepEqual(kept.sort(), ['one', 'two']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('repeated Applies with the same text keep the older backups', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gde-lootfilter-'));
+  try {
+    const store = require('../main/src/lootfilter/filter-store.cjs');
+    store.initStore(dir, () => {});
+    const local = path.join(dir, 'GuiaDoExilado.filter');
+    fs.writeFileSync(local, 'player own filter');
+    store.backupLocal(local);
+    fs.writeFileSync(local, 'app output');
+    for (let i = 0; i < 8; i++) {
+      for (const until = Date.now() + 2; Date.now() < until; );
+      store.backupLocal(local);
+    }
+    const backups = path.join(dir, 'lootfilter-backups');
+    const kept = fs.readdirSync(backups).map((f) => fs.readFileSync(path.join(backups, f), 'utf8'));
+    assert.deepEqual(kept.sort(), ['app output', 'player own filter']);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

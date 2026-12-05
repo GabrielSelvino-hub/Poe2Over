@@ -220,7 +220,7 @@
       <header class="r-head">
         <div class="r-title">
           <h2><app-icon name="diamond" [size]="20" [stroke]="1.8" /> {{ 'pob.up.r.title' | t }}</h2>
-          <small>{{ 'pob.up.r.summary' | t: { n: r.evaluatedCount, total: r.total, league: r.league } }}</small>
+          <small>{{ 'pob.up.r.summary' | t: { n: fmtNum(r.evaluatedCount, 0), total: fmtNum(r.total, 0), league: r.league } }}</small>
         </div>
         @if (notice()) {
           <span class="toast">{{ notice() }}</span>

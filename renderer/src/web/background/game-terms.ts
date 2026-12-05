@@ -112,7 +112,7 @@ const ARTICLES: Record<string, [string, string, string, string]> = {
 const plural = (w: string) => (w.endsWith('s') ? w : w + 's');
 
 /** Resolves a game word: game language ('en' | 'pt'), interface language and forms (pl, f, l, o, um, do, no, ao, pelo). */
-export function gameTermText(key: string, mode: 'en' | 'pt', uiLang: 'pt-BR' | 'en', forms: string[] = []): string {
+function gameTermText(key: string, mode: 'en' | 'pt', uiLang: 'pt-BR' | 'en', forms: string[] = []): string {
   const t = GAME_TERMS[key];
   if (!t) return key;
   const pl = forms.includes('pl');

@@ -12,7 +12,8 @@ export function createBasePlan(item: ParsedItem): PricePlan {
   const base: PricePlan = {
     mode: 'search',
     title: item.name || item.base,
-    subtitle: item.name && item.base ? item.base : '',
+    // A normal item's name is already its base: no second line repeating it.
+    subtitle: item.name && item.base && item.base !== item.name ? item.base : '',
     rarity,
     category: CLASS_TO_CATEGORY[item.itemClass] ?? null,
     categoryLabel: cls,

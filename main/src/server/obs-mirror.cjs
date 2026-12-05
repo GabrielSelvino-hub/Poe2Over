@@ -9,6 +9,8 @@ const shared = require('../app/shared.cjs');
 const { DRAG_MS, RENDERER_DIR } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const overlays = require('../windowing/overlays.cjs');
+// Circular on purpose (widgets also pushes its position here): only read when called, never at load.
+const widgets = require('../windowing/widgets.cjs');
 
 /** Turns the OBS server on/off according to Settings → Streaming (OBS). */
 function syncObsServer(prev) {
@@ -32,24 +34,56 @@ function syncObsServer(prev) {
 let obsTimer = null;
 
 const obsPrev = new Map();
-let obsAppView = false;
 const obsPushAt = {};
 
 /** Overlay window being dragged/resized: OBS follows the position right away (~60 times a second), not every 200 ms. */
 function obsPushOverlay(name) {
   if (!shared.obs?.running || !shared.obs.hasClients) return;
   const ent = OBS_OVERLAYS.find((o) => o[0] === name);
-  const win = ent && ent[1]();
-  if (!win || win.isDestroyed() || (name === 'main' && !obsAppView) || (REC_WINS.includes(name) && !obsRecGot[name])) return;
+  const place = ent && obsPlace(name, ent[1]());
+  if (!place || (REC_WINS.includes(name) && !obsRecGot[name])) return;
   const now = Date.now();
   if (now - (obsPushAt[name] || 0) < DRAG_MS) return;
   obsPushAt[name] = now;
-  const d = screen.getPrimaryDisplay().bounds;
-  const b = win.getBounds();
+  sendLayer(ent, place, screen.getPrimaryDisplay().bounds);
+}
+
+/** Sends one overlay's position and size to OBS (only when they changed). */
+function sendLayer([name, , z, route], { bounds: b, zoom }, d) {
   const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
-  const zoom = win.webContents.getZoomFactor();
-  shared.obs.setLayer(name, null, rect, ent[2], { live: true, zoom, route: ent[3] });
-  obsPrev.set(name, JSON.stringify(rect) + '|' + zoom);
+  const key = JSON.stringify(rect) + '|' + zoom;
+  if (obsPrev.get(name) === key) return;
+  shared.obs.setLayer(name, null, rect, z, { live: true, zoom, route });
+  obsPrev.set(name, key);
+}
+
+/** HUD in OBS: whenever it is turned on, game open or not (author's rule). Only the player's "hide outside the campaign" still counts. */
+function hudWanted() {
+  const h = shared.config?.hud || {};
+  if (h.enabled === false) return false;
+  return !(h.hideOutsideCampaign !== false && shared.game.hasArea && !shared.game.campaign);
+}
+
+/**
+ * Where an overlay is in OBS, or null when OBS does not show it. The HUD, timer and notes show whenever they are on
+ * (even hidden on screen); everything else (app, menus, popups, price check) shows exactly while it is on screen.
+ */
+function obsPlace(name, win) {
+  if (name === 'alarm' || name === 'note') return widgets.obsWidget(name);
+  if (!win || win.isDestroyed()) return null;
+  if (name === 'hud' ? !hudWanted() : !win.isVisible() || win.isMinimized()) return null;
+  if (name === 'main' && behindGame(win)) return null;
+  return { bounds: win.getBounds(), zoom: win.webContents.getZoomFactor() };
+}
+
+/**
+ * The app left open behind the game: Windows still calls it visible, but the player does not see it, so OBS must not
+ * draw it over the game. Behind = game in front and the app on the monitor the player is playing on (where the mouse is).
+ */
+function behindGame(win) {
+  if (!shared.lastFg?.poeFocused || shared.overGame) return false;
+  const appDisplay = screen.getDisplayMatching(win.getBounds()).id;
+  return appDisplay === screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).id;
 }
 
 const obsPushMain = () => obsPushOverlay('main');
@@ -60,7 +94,7 @@ let obsCursorTimer = null;
 let obsCursorLast = '';
 
 function obsCursorTick() {
-  if (!shared.obs?.running || !shared.obs.hasClients || !obsAppView || !shared.mainWin || shared.mainWin.isDestroyed()) return;
+  if (!shared.obs?.running || !shared.obs.hasClients || !obsRec.main || !shared.mainWin || shared.mainWin.isDestroyed()) return;
   const p = screen.getCursorScreenPoint();
   const b = shared.mainWin.getBounds();
   const inside = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
@@ -82,7 +116,7 @@ function obsCursor(on) {
   }
 }
 
-/** Overlays mirrored in OBS: [name, window, layer, page route that OBS draws]. The main app is NOT mirrored. */
+/** Overlays mirrored in OBS: [name, window, layer, page route that OBS draws]. */
 const OBS_OVERLAYS = [
   ['hud', () => shared.hudWin, 1, 'hud'],
   ['alarm', () => shared.widgetWins.alarm, 3, 'widget/alarm'],
@@ -97,15 +131,18 @@ const OBS_OVERLAYS = [
   ['pricetip', () => shared.priceTipWin, 8, 'app'],
 ];
 
-/** Recorded windows (besides the app): on only while visible and with OBS connected; "got" = the 1st full frame arrived. */
-const REC_WINS = ['price', 'pricetip'];
+/**
+ * Recorded windows (app, price check, listing preview): on only while on screen and with OBS connected.
+ * "got" = the 1st full frame of this recording arrived; until then OBS keeps the layer hidden (no flash of the old screen).
+ */
+const REC_WINS = ['main', 'price', 'pricetip'];
 
-const obsRec = { price: false, pricetip: false };
-const obsRecGot = { price: false, pricetip: false };
+const obsRec = { main: false, price: false, pricetip: false };
+const obsRecGot = { main: false, price: false, pricetip: false };
 const recWin = (name) => (name === 'main' ? shared.mainWin : name === 'price' ? shared.priceWin : shared.priceTipWin);
 
 function recName(wc) {
-  for (const n of ['main', ...REC_WINS]) {
+  for (const n of REC_WINS) {
     const w = recWin(n);
     if (w && !w.isDestroyed() && w.webContents === wc) return n;
   }
@@ -115,7 +152,11 @@ function recName(wc) {
 function setObsRec(name, on) {
   if (obsRec[name] === on) return;
   obsRec[name] = on;
-  if (!on) obsRecGot[name] = false;
+  obsRecGot[name] = false;
+  if (name === 'main') {
+    obsCursor(on);
+    dlog('obs-app', { ligado: on });
+  }
   const w = recWin(name);
   if (w && !w.isDestroyed()) overlays.send(w, 'obs:app-view', on);
 }
@@ -126,7 +167,6 @@ function startObs() {
   shared.obs.rendererDir = RENDERER_DIR;
   // New OBS client while the app is open: ask for a full frame of the page (later events are only changes).
   shared.obs.onConnect = () => {
-    if (obsAppView) overlays.send(shared.mainWin, 'obs:app-snapshot', null);
     for (const n of REC_WINS) if (obsRec[n]) overlays.send(recWin(n), 'obs:app-snapshot', null);
   };
   syncObsServer(null);
@@ -139,10 +179,6 @@ function startObsMirror() {
 function stopObsMirror() {
   obsCursor(false);
   for (const n of REC_WINS) setObsRec(n, false);
-  if (obsAppView) {
-    obsAppView = false;
-    overlays.send(shared.mainWin, 'obs:app-view', false);
-  }
   if (obsTimer) clearInterval(obsTimer);
   obsTimer = null;
   obsPrev.clear();
@@ -154,33 +190,19 @@ function obsMirrorTick() {
   try {
     const d = screen.getPrimaryDisplay().bounds;
     if (shared.obs.hasClients) shared.obs.setScreen(d.width, d.height);
-    // The big app only shows in OBS when it is open over the game (ESC); then the window records its own DOM.
-    const appWanted = !!shared.obs.hasClients && shared.overGame && !!shared.mainWin && !shared.mainWin.isDestroyed() && shared.mainWin.isVisible() && !shared.mainWin.isMinimized();
-    if (appWanted !== obsAppView) {
-      obsAppView = appWanted;
-      obsCursor(appWanted);
-      dlog('obs-app', { ligado: appWanted });
-      overlays.send(shared.mainWin, 'obs:app-view', appWanted);
-    }
-    for (const [name, get, z, route] of OBS_OVERLAYS) {
-      const win = get();
-      const shown = !!win && !win.isDestroyed() && win.isVisible() && !win.isMinimized() && !(name === 'main' && !shared.overGame);
-      if (REC_WINS.includes(name)) setObsRec(name, shown && !!shared.obs.hasClients);
-      if (!shown) {
+    for (const ent of OBS_OVERLAYS) {
+      const name = ent[0];
+      const place = obsPlace(name, ent[1]());
+      const recorded = REC_WINS.includes(name);
+      // Recorded windows (the app included) record their own page only while on screen and with OBS connected.
+      if (recorded) setObsRec(name, !!place && shared.obs.hasClients);
+      // Hidden until the first frame of the new recording: otherwise OBS flashes the screen from the last time.
+      if (!place || (recorded && !obsRecGot[name])) {
         shared.obs.hideLayer(name);
         obsPrev.delete(name);
         continue;
       }
-      if (!shared.obs.hasClients) continue;
-      // Only shows after the first new frame (otherwise the previous check flashes for an instant).
-      if (REC_WINS.includes(name) && !obsRecGot[name]) continue;
-      const b = win.getBounds();
-      const rect = { x: b.x - d.x, y: b.y - d.y, w: b.width, h: b.height };
-      const zoom = win.webContents.getZoomFactor();
-      const key = JSON.stringify(rect) + '|' + zoom;
-      if (obsPrev.get(name) === key) continue;
-      shared.obs.setLayer(name, null, rect, z, { live: true, zoom, route });
-      obsPrev.set(name, key);
+      if (shared.obs.hasClients) sendLayer(ent, place, d);
     }
   } catch (err) {
     dlog('obs-mirror', { error: String(err?.message || err).slice(0, 120) });
@@ -191,9 +213,13 @@ function registerObsIpc() {
   ipcMain.on('obs:app-event', (_e, payload) => {
     if (!shared.obs?.running || !payload || typeof payload !== 'object') return;
     const name = recName(_e.sender);
-    if (!name || (name !== 'main' && !obsRec[name])) return;
-    if (name !== 'main' && payload.event?.type === 2) obsRecGot[name] = true;
+    if (!name || !obsRec[name]) return;
     shared.obs.publishApp(name, String(payload.base || ''), payload.event);
+    // First full frame of this recording: the layer may show (next check, ~200 ms).
+    if (payload.event?.type === 2 && !obsRecGot[name]) {
+      obsRecGot[name] = true;
+      obsMirrorTick();
+    }
   });
   ipcMain.handle('obs:status', () => ({ running: !!shared.obs?.running, port: shared.obs?.port || 0, error: shared.obs?.error || '' }));
 }

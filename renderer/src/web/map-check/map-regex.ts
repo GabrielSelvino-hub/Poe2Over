@@ -186,7 +186,7 @@ export function atLeastNum(n: number): string {
 }
 
 /** Search for a property with a minimum: "em rarity: \+?(5\d|[6-9]\d|\d{3})%". */
-export function minTerm(key: string, min: number, lang: MapLang = 'en'): string {
+function minTerm(key: string, min: number, lang: MapLang = 'en'): string {
   const p = MAP_PROPS.find((x) => x.key === key);
   return p && min > 0 ? `"${lang === 'pt' ? p.ptPrefix : p.prefix}${atLeastNum(min)}%"` : '';
 }

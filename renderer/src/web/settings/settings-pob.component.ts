@@ -37,6 +37,6 @@ export class SettingsPobComponent {
   protected readonly shortPath = shortPath;
 
   protected openTool(): void {
-    void this.router.navigate(['/ferramentas'], { queryParams: { tab: 'pob' } });
+    void this.router.navigateByUrl('/upgrader');
   }
 }

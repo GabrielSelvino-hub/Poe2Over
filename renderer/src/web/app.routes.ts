@@ -24,6 +24,8 @@ export const routes: Routes = [
       { path: 'builds', loadComponent: () => import('./builds/builds.component').then((m) => m.BuildsComponent) },
       { path: 'economia', loadComponent: () => import('./economy/economy.component').then((m) => m.EconomyComponent) },
       { path: 'filtro', loadComponent: () => import('./lootfilter/lootfilter.component').then((m) => m.LootfilterComponent) },
+      // PoB2 Upgrader: its own top tab (it used to live inside Tools; old ?tab=pob links are sent here by ToolsComponent).
+      { path: 'upgrader', loadComponent: () => import('./upgrader/pob-builds.component').then((m) => m.PobBuildsComponent) },
       // Profit Calculator, Craft and Macros now live inside Tools.
       { path: 'profit', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=profit') },
       { path: 'craft', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=craft') },

@@ -14,7 +14,7 @@ export function isModSel(sel: SavedVendorSel | SavedModSel): sel is SavedModSel 
   return 'mods' in sel;
 }
 
-export function cleanVendorSel(v: unknown): SavedVendorSel | undefined {
+function cleanVendorSel(v: unknown): SavedVendorSel | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const o = v as Record<string, unknown>;
   return {
@@ -27,7 +27,7 @@ export function cleanVendorSel(v: unknown): SavedVendorSel | undefined {
   };
 }
 
-export function cleanModSel(v: unknown): SavedModSel | undefined {
+function cleanModSel(v: unknown): SavedModSel | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const o = v as Record<string, unknown>;
   const rawMods = o['mods'] && typeof o['mods'] === 'object' ? (o['mods'] as Record<string, unknown>) : {};

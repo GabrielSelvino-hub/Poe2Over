@@ -187,4 +187,4 @@ class Updater {
   }
 }
 
-module.exports = { Updater, isNewer };
+module.exports = { Updater };

@@ -1,7 +1,9 @@
+/* Top-level page (own tab): same padding as the other pages. */
 :host {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+  padding: var(--space-lg) var(--page-x) var(--space-xl);
 }
 
 /* Title on the left, Path of Building 2 status on the right. */

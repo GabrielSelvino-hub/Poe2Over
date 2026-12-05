@@ -42,7 +42,7 @@ export const CLASS_TO_CATEGORY: Record<string, string> = {
 };
 
 /** Item class → equipment type used in the rune data. */
-export const AUG_CATEGORY: Record<string, string> = {
+const AUG_CATEGORY: Record<string, string> = {
   Staves: 'Staff',
   Quarterstaves: 'Warstaff',
   Foci: 'Focus',

@@ -96,7 +96,7 @@ interface Persisted {
 const KEY = 'gde.tools.v1';
 const RING_MS = 12000;
 /** "5 more minutes" on a ringing alarm. */
-export const SNOOZE_MS = 5 * 60_000;
+const SNOOZE_MS = 5 * 60_000;
 const DAY_MIN = 24 * 60;
 
 /** Next time the clock shows hh:mm (today, or tomorrow if that time already passed). */

@@ -95,13 +95,16 @@ function backupLocal(filePath) {
   if (!backupDir || !fs.existsSync(filePath)) return;
   fs.mkdirSync(backupDir, { recursive: true });
   const base = path.basename(filePath, '.filter');
+  const listBackups = () =>
+    fs
+      .readdirSync(backupDir)
+      .filter((f) => f.startsWith(base + '-') && f.endsWith('.filter'))
+      .sort();
+  // Same text as the newest backup: no new copy, or repeated Applies would push older (different) backups out.
+  const newest = listBackups().at(-1);
+  if (newest && fs.readFileSync(path.join(backupDir, newest)).equals(fs.readFileSync(filePath))) return;
   fs.copyFileSync(filePath, path.join(backupDir, `${base}-${stamp(new Date())}.filter`));
-  const old = fs
-    .readdirSync(backupDir)
-    .filter((f) => f.startsWith(base + '-') && f.endsWith('.filter'))
-    .sort()
-    .slice(0, -BACKUPS_KEPT);
-  for (const f of old) fs.rmSync(path.join(backupDir, f), { force: true });
+  for (const f of listBackups().slice(0, -BACKUPS_KEPT)) fs.rmSync(path.join(backupDir, f), { force: true });
 }
 
 /** Writes the whole file or nothing (a half-written filter would break the player's loot). */

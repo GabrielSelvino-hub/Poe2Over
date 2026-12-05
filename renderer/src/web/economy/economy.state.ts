@@ -50,7 +50,7 @@ export interface Fav {
 
 export const FAV_KEY = 'gde.econ.fav.v1';
 
-export const CDN = 'https://web.poecdn.com';
+const CDN = 'https://web.poecdn.com';
 
 @Injectable()
 export class EconomyState {

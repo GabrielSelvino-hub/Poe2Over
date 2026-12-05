@@ -7,7 +7,7 @@ import { MapInfo, parseMap } from '../../parser/map-parser';
 import { MAP_MOD_DEFAULT_RANKS, MAP_MOD_LABELS, MAP_PROP_MODS } from './map-mods-pt';
 import { FindMode, MAP_PROPS, MapSearch, atLeastNum, buildMapSearch, buildMapTokens } from './map-regex';
 
-export const RANK_COUNT = 5;
+const RANK_COUNT = 5;
 
 /**
  * Skulls in the interface: 0 = no skull, 1 = ☠ (caution, rating 2), 2 = ☠☠ (dangerous, rating 3),

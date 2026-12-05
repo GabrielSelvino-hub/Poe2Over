@@ -3,7 +3,7 @@ import type { Action, ApplyResult, CraftClassData, CraftItem, CraftMod, CraftRow
 /** PoE2 craft rules (patch 0.5.x). Pure functions: nothing here touches the screen. Weights and levels come from PoE2DB data. */
 
 /** Limit of explicit modifiers per side (prefix or suffix). */
-export const MAX_PER_SIDE: Record<Rarity, number> = { normal: 0, magic: 1, rare: 3 };
+const MAX_PER_SIDE: Record<Rarity, number> = { normal: 0, magic: 1, rare: 3 };
 
 /** Rune that allows +1 suffix (PoE2DB: "All Equipment: +1 Suffix Modifier allowed", Limited to 1, cannot leave the socket). */
 export const SERLE_FAM = 'SerlesTriumph';
@@ -141,7 +141,7 @@ export const essenceType = (name: string): string => name.replace(/^(Lesser|Grea
 const RANGE = /\((-?\d+(?:\.\d+)?)[—–-](-?\d+(?:\.\d+)?)\)/g;
 
 /** The "(a—b)" ranges of the text, in order. */
-export function rangesOf(text: string): [number, number][] {
+function rangesOf(text: string): [number, number][] {
   return [...text.matchAll(RANGE)].map((m) => [Number(m[1]), Number(m[2])]);
 }
 
@@ -151,7 +151,7 @@ const roll = (min: number, max: number, rnd: () => number): number => {
   return Math.floor(min + rnd() * (max - min + 1));
 };
 
-export const rollValues = (row: CraftRow, rnd: () => number): number[] => rangesOf(row.en).map(([a, b]) => roll(a, b, rnd));
+const rollValues = (row: CraftRow, rnd: () => number): number[] => rangesOf(row.en).map(([a, b]) => roll(a, b, rnd));
 
 /** Modifier text with the rolled values in place of the ranges (language 'en' or 'pt'). */
 export function modText(m: CraftMod, lang: 'en' | 'pt'): string {
@@ -184,18 +184,18 @@ export const tierOf = (tm: TierMap, r: CraftRow): number => tm.get(r.fam + '|' +
 /* ------------------------------------------------------------------ pool */
 
 let uidSeq = 1;
-export const newUid = (): number => uidSeq++;
+const newUid = (): number => uidSeq++;
 
 const count = (item: CraftItem, gen: 1 | 2): number => item.mods.filter((m) => m.row.gen === gen).length;
 
 /** Does one more modifier of this side fit? (within the limit of the rarity the item will have.) */
-export const slotOpen = (item: CraftItem, gen: 1 | 2, rarity: Rarity = item.rarity): boolean => count(item, gen) < sideMax(item, gen, rarity);
+const slotOpen = (item: CraftItem, gen: 1 | 2, rarity: Rarity = item.rarity): boolean => count(item, gen) < sideMax(item, gen, rarity);
 
 /**
  * Rows that can be rolled right now: item level, currency minimum level, family not yet on the item,
  * side with a free slot. `side` restricts to prefix (1) or suffix (2).
  */
-export function eligibleRows(item: CraftItem, data: CraftClassData, opts: { minLvl?: number; side?: 1 | 2; rarity?: Rarity } = {}): CraftRow[] {
+function eligibleRows(item: CraftItem, data: CraftClassData, opts: { minLvl?: number; side?: 1 | 2; rarity?: Rarity } = {}): CraftRow[] {
   const fams = new Set(item.mods.map((m) => m.row.fam));
   const rarity = opts.rarity ?? item.rarity;
   return data.mods.filter(
@@ -203,7 +203,7 @@ export function eligibleRows(item: CraftItem, data: CraftClassData, opts: { minL
   );
 }
 
-export function pickWeighted<T extends { w: number }>(rows: T[], rnd: () => number): T | null {
+function pickWeighted<T extends { w: number }>(rows: T[], rnd: () => number): T | null {
   const total = rows.reduce((s, r) => s + r.w, 0);
   if (!total) return null;
   let x = rnd() * total;

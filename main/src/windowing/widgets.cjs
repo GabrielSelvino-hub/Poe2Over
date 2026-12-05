@@ -54,7 +54,8 @@ function createWidgetWindow(kind) {
     alwaysOnTop: true,
     fullscreenable: false,
     backgroundColor: '#00000000',
-    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: true },
+    // Not throttled while hidden: the widget keeps measuring itself, so OBS (which shows it even then) gets the right size.
+    webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.loadURL(overlays.overlayUrl('widget/' + kind));
@@ -87,9 +88,10 @@ function evalWidgets(fg = shared.lastFg) {
   for (const kind of WIDGET_KINDS) {
     let win = widgetWins[kind];
     if (win && win.isDestroyed()) win = widgetWins[kind] = null;
-    // Created only when there is something to show; with no alarms/notes the window (a whole process) is closed.
+    // Created (hidden if need be) as soon as there is an alarm/note, so it measures its size for OBS; with none the
+    // window (a whole process) is closed.
     if (!win) {
-      if (!want[kind]) continue;
+      if (!hasContent[kind]) continue;
       createWidgetWindow(kind);
       win = widgetWins[kind];
     } else if (!hasContent[kind] && !want[kind] && !widgetDrag[kind]) {
@@ -105,6 +107,21 @@ function evalWidgets(fg = shared.lastFg) {
       else win.hide();
     }
   }
+}
+
+/**
+ * Where OBS draws a widget: whenever it has something (an alarm, a note), even when hidden on screen or not created
+ * yet (author's rule: on = always in OBS). Null when there is nothing to show.
+ */
+function obsWidget(kind) {
+  if (!widgetState) return null;
+  const has = kind === 'alarm' ? !!widgetState.alarmOverlay && widgetState.alarms.length > 0 : widgetState.notes.length > 0;
+  if (!has) return null;
+  const win = widgetWins[kind];
+  if (win && !win.isDestroyed()) return { bounds: win.getBounds(), zoom: win.webContents.getZoomFactor() };
+  const z = kindZoom(kind);
+  const pos = widgetPos[kind] || widgetDefaultPosition(kind);
+  return { bounds: { x: pos.x, y: pos.y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) }, zoom: z };
 }
 
 /** The game may put itself on top again when focused: raises the visible widgets without stealing focus. */
@@ -202,4 +219,4 @@ function resizeWidgets() {
   }
 }
 
-Object.assign(exports, { resizeWidgets, evalWidgets, raiseShownWidgets, loadWidgetPositions, registerWidgetIpc });
+Object.assign(exports, { resizeWidgets, evalWidgets, raiseShownWidgets, loadWidgetPositions, registerWidgetIpc, obsWidget });

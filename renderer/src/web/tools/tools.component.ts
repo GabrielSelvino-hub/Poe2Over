@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CraftDataService } from '../craft/craft-data.service';
 import { ToolsService } from './tools.service';
 import { SideNavComponent, SideNavItem } from '../ui/side-nav.component';
@@ -9,16 +9,15 @@ import { MacrosComponent } from '../macros/macros.component';
 import { AlarmsComponent } from '../alarms/alarms.component';
 import { CraftComponent } from '../craft/craft.component';
 import { NotesComponent } from '../notes/notes.component';
-import { PobBuildsComponent } from './pob-builds.component';
 import { TradesComponent } from './trades.component';
 
-type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'profit' | 'pob';
-const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'pob', 'alarm', 'notes', 'trades'];
+type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'profit';
+const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'alarm', 'notes', 'trades'];
 
-/** Tools tab: side menu (shared app-side-nav) with Macros, Craft, Profit Calculator, PoB2 comparison, Alarms, Notes and Trades. Opens on one of them with ?tab=alarm etc. */
+/** Tools tab: side menu (shared app-side-nav) with Macros, Craft, Profit Calculator, Alarms, Notes and Trades. Opens on one of them with ?tab=alarm etc. */
 @Component({
   selector: 'app-tools',
-  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent, PobBuildsComponent],
+  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
@@ -32,7 +31,6 @@ export class ToolsComponent {
     { id: 'macros', icon: 'chat', label: 'tools.tab.macros' },
     { id: 'craft', icon: 'hammer', label: 'tools.tab.craft' },
     { id: 'profit', icon: 'spark', label: 'tools.tab.profit' },
-    { id: 'pob', icon: 'swords', label: 'tools.tab.pob' },
     { id: 'alarm', icon: 'timer', label: 'tools.tab.alarm' },
     { id: 'notes', icon: 'book', label: 'tools.tab.notes' },
     { id: 'trades', icon: 'swap', label: 'tools.tab.trades' },
@@ -43,13 +41,20 @@ export class ToolsComponent {
   }
 
   constructor() {
+    const router = inject(Router);
     // Craft icons and prices start arriving as soon as the Tools tab opens (Craft is usually the next tab).
     inject(CraftDataService).loadPrices();
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((p) => {
-        const t = p.get('tab') as Tab | null;
-        if (t && TAB_IDS.includes(t)) this.tab.set(t);
+        const t = p.get('tab');
+        // The PoB2 Upgrader is its own top tab now; old links (?tab=pob) go there, keeping the page (?sub=).
+        if (t === 'pob') {
+          const sub = p.get('sub');
+          void router.navigate(['/upgrader'], { queryParams: sub ? { sub } : {}, replaceUrl: true });
+          return;
+        }
+        if (t && TAB_IDS.includes(t as Tab)) this.tab.set(t as Tab);
       });
   }
 }

@@ -56,7 +56,7 @@ export function propertyFilters(item: ParsedItem, range: number): StatFilter[] {
 }
 
 /** Sum of the item's "#% increased X" that apply to the defense/damage `kind`. */
-export function increasedFor(item: ParsedItem, kind: 'ar' | 'ev' | 'es' | 'pdps'): number {
+function increasedFor(item: ParsedItem, kind: 'ar' | 'ev' | 'es' | 'pdps'): number {
   const names: Record<string, string[]> = {
     ar: ['armour', 'armour and evasion', 'armour and energy shield'],
     ev: ['evasion rating', 'evasion', 'armour and evasion', 'evasion and energy shield'],

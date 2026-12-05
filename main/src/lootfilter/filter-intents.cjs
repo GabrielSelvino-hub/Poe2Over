@@ -86,7 +86,8 @@ function validateIntent(raw) {
       return ok ? { type: raw.type, target, condition: raw.condition, operator: raw.operator, value: raw.value } : null;
     }
     case 'set-action': {
-      const rule = ACTION_RULES[raw.action];
+      // Own keys only: inherited names like "constructor" must not pass as an action.
+      const rule = typeof raw.action === 'string' && Object.hasOwn(ACTION_RULES, raw.action) ? ACTION_RULES[raw.action] : null;
       const values = Array.isArray(raw.values) ? raw.values.map(String) : null;
       if (!rule || !values || (values.length && !rule(values))) return null;
       return { type: raw.type, target, action: raw.action, values };
@@ -194,6 +195,9 @@ function sourceOfBase(filter, intent, targetIndex) {
   const holds = (c) => c.kind === 'block' && c.enabled && !!baseLineOf(c, intent.base);
   const from = findTier(filter, intent.target.type, intent.from);
   if (from >= 0 && from !== targetIndex && holds(filter.chunks[from])) return { index: from };
+  // Already in the target tier (moved back to where the online filter has it): nothing to take from anywhere else,
+  // or the copy in a hiding tier further down ("exhide") would go.
+  if (holds(filter.chunks[targetIndex])) return { index: -1 };
   const found = [];
   filter.chunks.forEach((c, i) => {
     if (i !== targetIndex && c.kind === 'block' && c.tag && c.tag.type === intent.target.type && holds(c)) found.push(i);

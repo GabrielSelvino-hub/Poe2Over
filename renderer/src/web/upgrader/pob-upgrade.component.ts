@@ -606,8 +606,11 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
     this.searching.set(true);
     this.error.set('');
     this.progress.set({ stage: 'weights' });
+    const startedFor = this.profileKey();
     try {
       const res = await call();
+      // The player switched build or set while searching: this result belongs to the old one.
+      if (this.profileKey() !== startedFor) return;
       if (!res.ok) {
         this.error.set(this.errorText(res));
         return;

@@ -11,7 +11,7 @@ import { TimerService } from './leveling/timer.service';
 import { UpdateService } from './background/update.service';
 
 /** Overlay windows (HUD and item info) only display data; the state lives in the main window. */
-export const isHudWindow = () => /^#\/(hud|item|macros|price|widget|regex-quick)/.test(location.hash);
+const isHudWindow = () => /^#\/(hud|item|macros|price|widget|regex-quick)/.test(location.hash);
 
 export const appConfig: ApplicationConfig = {
   providers: [

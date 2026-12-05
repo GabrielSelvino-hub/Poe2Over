@@ -70,7 +70,7 @@
                 <button class="btn small primary" (click)="state.apply()" [disabled]="state.busy()">{{ 'lf.apply' | t }}</button>
               </p>
             } @else if (st.pending) {
-              <p class="banner"><app-icon name="info" [size]="16" /> {{ 'lf.pendingHint' | t }}</p>
+              <p class="banner"><app-icon name="info" [size]="16" /> {{ (st.changes ? 'lf.pendingHint' : 'lf.pendingUndone') | t }}</p>
             }
 
             @if (state.view()) {

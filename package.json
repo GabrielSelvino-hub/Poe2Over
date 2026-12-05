@@ -14,6 +14,8 @@
     "test:upgrade": "node --no-warnings scripts/test-upgrade-search.mjs",
     "test:verdict": "node --no-warnings scripts/test-pob-verdict.mjs",
     "test:lootfilter": "node --no-warnings scripts/test-lootfilter.mjs",
+    "test:keys": "node --no-warnings scripts/test-one-press.mjs",
+    "test:worker": "node --no-warnings scripts/test-pob-worker.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
     "craft:data": "node dataParser/import-poe2db-craft.mjs",
     "icons": "node dataParser/import-icons.mjs",

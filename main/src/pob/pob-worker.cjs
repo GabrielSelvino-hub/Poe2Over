@@ -137,20 +137,20 @@ class PobWorker {
       child.on('error', (err) => {
         const msg = String(err?.message || err);
         this.log('pob-worker spawn error', { error: msg });
-        if (this.proc === child) {
-          this.proc = null;
-          this._alive = false;
-        }
+        // A host that was already replaced (killed after a timeout) must not fail the new host's requests.
+        if (this.proc !== child) return;
+        this.proc = null;
+        this._alive = false;
         this._rejectAll('WORKER_UNHEALTHY', `Failed to start PoB2 host: ${msg}`);
         this._emitStatus('error', msg);
       });
 
       child.on('exit', (code, signal) => {
+        // The exit of a host that was killed and replaced arrives late: the requests waiting now belong to the new one.
+        if (this.proc !== child) return;
         const expected = this.shuttingDown;
-        if (this.proc === child) {
-          this.proc = null;
-          this._alive = false;
-        }
+        this.proc = null;
+        this._alive = false;
         if (!expected) {
           const tail = this.stderrTail.slice(-5).join(' | ');
           const msg = `PoB2 host exited unexpectedly (code=${code}, signal=${signal || 'none'})${tail ? ': ' + tail : ''}`;

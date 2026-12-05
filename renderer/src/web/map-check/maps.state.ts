@@ -19,7 +19,7 @@ export interface SearchOpts {
 
 export const SEARCH_KEY = 'gde.mapsearch.v2';
 
-export const DEFAULT_OPTS: SearchOpts = { avoid: true, avoidSkulls: 3, find: true, minStars: 1, all: false };
+const DEFAULT_OPTS: SearchOpts = { avoid: true, avoidSkulls: 3, find: true, minStars: 1, all: false };
 
 @Injectable()
 export class MapsState {

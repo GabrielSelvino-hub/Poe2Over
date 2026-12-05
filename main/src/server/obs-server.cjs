@@ -106,6 +106,8 @@ const PAGE = `<!doctype html>
     pend.forEach(function (m) { feedApp(name, m); });
   }
   function feedApp(name, m) {
+    /* A single-overlay source never draws the other windows: keeping their events would only pile up memory in OBS. */
+    if (only && name !== only) return;
     var rec = recs[name];
     if (!rec) {
       if (m.type === 4) earlyMeta[name] = m;
@@ -129,7 +131,7 @@ const PAGE = `<!doctype html>
   addEventListener('resize', fit);
   function pct(v, t) { return (v / t * 100) + '%'; }
   var es = new EventSource('obs-api/events?key=' + encodeURIComponent(key));
-  es.addEventListener('ver', function (e) { if (e.data !== '6') location.reload(); });
+  es.addEventListener('ver', function (e) { if (e.data !== '7') location.reload(); });
   es.addEventListener('screen', function (e) { size = JSON.parse(e.data); fit(); });
   es.addEventListener('layer', function (e) {
     var l = JSON.parse(e.data);
@@ -416,7 +418,7 @@ class ObsServer {
 
     if (url.pathname === '/obs-api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' });
-      res.write('event: ver\ndata: 6\n\n');
+      res.write('event: ver\ndata: 7\n\n');
       if (this.screen) res.write(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
       for (const [name, l] of this.layers) {
         res.write(`event: layer\ndata: ${JSON.stringify(this.meta(name, l))}\n\n`);

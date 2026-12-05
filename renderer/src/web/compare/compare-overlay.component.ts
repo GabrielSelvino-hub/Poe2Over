@@ -46,8 +46,9 @@ export class CompareOverlayComponent implements AfterViewInit, OnDestroy {
     this.i18n.t(this.errorCode() ? `compare.err.${this.errorCode()}.title` : 'compare.err.generic.title'),
   );
 
+  // Unknown codes get a friendly text: the engine's own message is in English and may hold folder paths.
   protected readonly errorBody = computed(() =>
-    this.errorCode() ? this.i18n.t(`compare.err.${this.errorCode()}.body`) : String(this.state()?.error || ''),
+    this.i18n.t(this.errorCode() ? `compare.err.${this.errorCode()}.body` : 'compare.err.generic.body'),
   );
 
   constructor() {

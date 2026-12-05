@@ -3,7 +3,7 @@ import { bridge } from './bridge';
 import type { AppConfig, SavedString } from './models';
 import { osLang, seedName, translateDefaults, vendorCategory } from './default-names';
 
-export const SEED_STRINGS: SavedString[] = [
+const SEED_STRINGS: SavedString[] = [
   { id: 'seed-ms', name: 'Botas com velocidade de movimento', category: 'Vendedor', variants: ['"movement speed"'] },
   { id: 'seed-res', name: 'Resistências elementais', category: 'Vendedor', variants: ['"to (fire|cold|lightning) res"', '"all elemental res"'] },
   { id: 'seed-life', name: 'Vida máxima', category: 'Vendedor', variants: ['"to maximum life"'] },
@@ -11,12 +11,12 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-export const CONFIG_VERSION = 11;
+const CONFIG_VERSION = 11;
 
 /** Default "App text size" (Settings › Appearance). */
 export const APP_SCALE_DEFAULT = 1;
 
-export const DEFAULT_CONFIG: AppConfig = {
+const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
   log: { file: null, character: '' },
   guide: { showOptionals: true, autoAdvance: true },

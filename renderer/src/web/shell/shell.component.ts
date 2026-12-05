@@ -59,22 +59,23 @@ export class ShellComponent {
   protected readonly nav = [
     { path: '/campanha', icon: 'map', label: 'nav.campaign' },
     { path: '/regex', icon: 'search', label: 'nav.regex' },
+    { path: '/filtro', icon: 'layers', label: 'nav.lootfilter' },
+    { path: '/upgrader', icon: 'swords', label: 'nav.upgrader' },
+    { path: '/economia', icon: 'coins', label: 'nav.economy' },
     { path: '/guias', icon: 'book', label: 'nav.guides' },
     { path: '/builds', icon: 'swords', label: 'nav.builds' },
-    { path: '/economia', icon: 'coins', label: 'nav.economy' },
-    { path: '/filtro', icon: 'layers', label: 'nav.lootfilter' },
     { path: '/ferramentas', icon: 'sliders', label: 'nav.tools' },
   ];
 
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
     this.lootfilterNotice.init();
-    // "Find upgrade" on the item card: opens the PoB2 Comparator on the upgrade search with the copied item.
+    // "Find upgrade" on the item card: opens the PoB2 Upgrader on the upgrade search with the copied item.
     const pob = inject(PobService);
     const unsub = bridge.pobTrader.onOpenFromItem((payload) => {
       if (!payload?.raw) return;
       pob.requestTradeUpgradeFromItem(payload.raw, payload.at);
-      void this.router.navigateByUrl('/ferramentas?tab=pob&sub=upgrade');
+      void this.router.navigateByUrl('/upgrader?sub=upgrade');
     });
     inject(DestroyRef).onDestroy(unsub);
   }

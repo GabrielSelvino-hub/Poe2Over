@@ -14,6 +14,9 @@ import { socketedAugments } from './item-editor/price-extraction';
 import { PriceDataService, type AnointData, type Augment } from './trade/price-data.service';
 import { PriceService } from './trade/price.service';
 
+/** Search margin of a Normal item: 100% takes the minimum of its defense and damage down to 0 (EE2). */
+const NORMAL_ITEM_RANGE_PCT = 100;
+
 /**
  * The item on screen, the search built from it and what the player changed.
  * What only one part of the window needs stays in that part's component.
@@ -121,6 +124,8 @@ export class PriceCheckState {
   readonly broadPct = computed(() => 10);
   readonly isExact = computed(() => !!this.cfg.config().price.exact);
   rangePct(): number {
+    // Normal item (like EE2): the price is the base, so defense and damage start at 0 instead of narrowing the search.
+    if (this.item()?.rarity === 'Normal') return NORMAL_ITEM_RANGE_PCT;
     return this.isExact() ? 0 : this.broadPct();
   }
 

@@ -165,4 +165,4 @@ class LogWatcher {
   }
 }
 
-module.exports = { LogWatcher, parseLine };
+module.exports = { LogWatcher };

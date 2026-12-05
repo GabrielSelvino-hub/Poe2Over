@@ -39,6 +39,8 @@ module.exports = {
   /** Hotkeys Windows refused (another program already uses the combination): shown in Settings. */
   hotkeyConflicts: new Set(),
   lastFg: { available: false, poeFocused: false },
+  /** Called once each time the game gets the focus back (e.g. the loot filter checks for a new online version). */
+  onGameFocused: [],
   escHeld: false,
   quitting: false,
 };

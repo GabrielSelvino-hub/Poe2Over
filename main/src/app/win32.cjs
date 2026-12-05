@@ -220,6 +220,21 @@ function gameWindowExists() {
 }
 
 /**
+ * Brings the game window to the front (found by its class, like gameWindowExists; the process is never opened).
+ * Only after a player click in the Guide, which is in front at that moment (Windows refuses it from a background app).
+ */
+function focusGameWindow() {
+  const a = load();
+  if (!a || !a.FindWindowW) return false;
+  try {
+    const hwnd = a.FindWindowW('POEWindowClass', null);
+    return !!hwnd && !!a.SetForegroundWindow(hwnd);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * @returns {{ available: boolean, poeFocused: boolean, via: string, title: string, className: string }}
  */
 function foregroundInfo() {
@@ -488,4 +503,4 @@ function watchForeground(onChange) {
   }
 }
 
-module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };
+module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };

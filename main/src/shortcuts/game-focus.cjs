@@ -126,10 +126,28 @@ function updateGameMissing(fg) {
   }
 }
 
+/**
+ * Runs the listeners of `shared.onGameFocused` after this check ends (file work on a slow disk never delays hotkeys and
+ * overlays right when the player is back in the game); a failing one never stops the others. Only the error code is logged.
+ */
+function notifyGameFocused() {
+  for (const fn of shared.onGameFocused) {
+    setImmediate(() => {
+      try {
+        fn();
+      } catch (err) {
+        dlog('foco: aviso falhou', { code: (err && (err.code || err.name)) || 'error' });
+      }
+    });
+  }
+}
+
 function pollEnv() {
   setExtraTitle(shared.config?.window?.gameTitle);
   const fg = stableForeground();
+  const gained = fg.available && fg.poeFocused && !shared.lastFg?.poeFocused;
   shared.lastFg = fg;
+  if (gained) notifyGameFocused();
   if (fg.poeFocused && fg.available) {
     lastPoeHwnd = foregroundHandle();
     lastPoeAt = Date.now();

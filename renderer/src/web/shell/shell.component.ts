@@ -9,6 +9,7 @@ import { LevelService } from '../leveling/level.service';
 import { LogWatcherService } from '../background/log-watcher.service';
 import { TimerService } from '../leveling/timer.service';
 import { MapTrackerService } from '../map-check/map-tracker.service';
+import { LootfilterNoticeService } from '../lootfilter/lootfilter-notice.service';
 import { ToolsService } from '../tools/tools.service';
 import { UpdateService } from '../background/update.service';
 import { WidgetSyncService } from '../tools/widget-sync.service';
@@ -52,6 +53,8 @@ export class ShellComponent {
   private readonly widgetSync = inject(WidgetSyncService);
   /** Records the map runs (Atlas) all the time, even without opening the tab. */
   private readonly mapTracker = inject(MapTrackerService);
+  /** Dot on the Loot Filter tab when the followed online filter has a new version (checked when the game gets the focus). */
+  protected readonly lootfilterNotice = inject(LootfilterNoticeService);
 
   protected readonly nav = [
     { path: '/campanha', icon: 'map', label: 'nav.campaign' },
@@ -59,11 +62,13 @@ export class ShellComponent {
     { path: '/guias', icon: 'book', label: 'nav.guides' },
     { path: '/builds', icon: 'swords', label: 'nav.builds' },
     { path: '/economia', icon: 'coins', label: 'nav.economy' },
+    { path: '/filtro', icon: 'layers', label: 'nav.lootfilter' },
     { path: '/ferramentas', icon: 'sliders', label: 'nav.tools' },
   ];
 
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
+    this.lootfilterNotice.init();
     // "Find upgrade" on the item card: opens the PoB2 Comparator on the upgrade search with the copied item.
     const pob = inject(PobService);
     const unsub = bridge.pobTrader.onOpenFromItem((payload) => {

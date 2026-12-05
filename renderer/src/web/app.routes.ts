@@ -23,6 +23,7 @@ export const routes: Routes = [
       { path: 'guias', loadComponent: () => import('./guides/guides.component').then((m) => m.GuidesComponent) },
       { path: 'builds', loadComponent: () => import('./builds/builds.component').then((m) => m.BuildsComponent) },
       { path: 'economia', loadComponent: () => import('./economy/economy.component').then((m) => m.EconomyComponent) },
+      { path: 'filtro', loadComponent: () => import('./lootfilter/lootfilter.component').then((m) => m.LootfilterComponent) },
       // Profit Calculator, Craft and Macros now live inside Tools.
       { path: 'profit', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=profit') },
       { path: 'craft', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=craft') },

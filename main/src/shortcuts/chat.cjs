@@ -54,6 +54,7 @@ let sending = Promise.resolve();
  * One player choice = one chat message (Enter, Ctrl+V, Enter).
  * @param {string} command text of the message
  * @param {string} [heldAccelerator] hotkey that triggered it (its modifiers may still be held down)
+ * @returns {Promise<boolean>} false when nothing was sent (empty text or the game lost the focus)
  */
 function sendChatCommand(command, heldAccelerator = '') {
   const next = sending.then(() => sendOne(command, heldAccelerator));
@@ -65,7 +66,7 @@ function sendChatCommand(command, heldAccelerator = '') {
 async function sendOne(command, heldAccelerator) {
   // One key = one message: only the first line counts (a line break in the text would send more than one message).
   const text = String(command || '').split(/\r?\n/)[0].trim().slice(0, 256);
-  if (!text || !foregroundInfo().poeFocused) return;
+  if (!text || !foregroundInfo().poeFocused) return false;
   shared.suppressClipUntil = Date.now() + RESTORE_MS + 1000;
   // A second message right after another: the clipboard still holds the first one, so keeps what was saved before it.
   const saved = clipRestore ? clipRestore.saved : await saveClipboard();
@@ -86,6 +87,7 @@ async function sendOne(command, heldAccelerator) {
     if (!changed) await restoreClipboard(saved);
   }, RESTORE_MS);
   clipRestore = { saved, timer };
+  return true;
 }
 
 Object.assign(exports, { sendChatCommand, cancelClipRestore });

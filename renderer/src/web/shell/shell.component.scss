@@ -171,6 +171,18 @@
   }
 }
 
+// Something new in a tab (Loot Filter: a new version of the followed online filter).
+.nav-dot {
+  position: absolute;
+  top: 9px;
+  right: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--copper-2);
+  box-shadow: 0 0 8px rgba(227, 140, 70, 0.8);
+}
+
 .content {
   min-height: 0;
   overflow: auto;

@@ -94,6 +94,18 @@ contextBridge.exposeInMainWorld('exilado', {
     evaluate: (opts) => ipcRenderer.invoke('pob:evaluate', opts),
     deleteXml: (filePath) => ipcRenderer.invoke('pob:delete-xml', filePath),
   },
+  lootfilter: {
+    status: () => ipcRenderer.invoke('lootfilter:status'),
+    pickFolder: () => ipcRenderer.invoke('lootfilter:pick-folder'),
+    select: (file) => ipcRenderer.invoke('lootfilter:select', String(file ?? '')),
+    view: () => ipcRenderer.invoke('lootfilter:view'),
+    edit: (intent) => ipcRenderer.invoke('lootfilter:edit', intent),
+    undo: (index) => ipcRenderer.invoke('lootfilter:undo', index),
+    reset: () => ipcRenderer.invoke('lootfilter:reset'),
+    apply: () => ipcRenderer.invoke('lootfilter:apply'),
+    fetchUpdate: () => ipcRenderer.invoke('lootfilter:fetch-update'),
+    onUpdate: on('lootfilter:update'),
+  },
   pobTrader: {
     getMeta: (opts) => ipcRenderer.invoke('pob-trader:meta', opts),
     detectSlot: (opts) => ipcRenderer.invoke('pob-trader:detect-slot', opts),

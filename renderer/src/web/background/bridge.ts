@@ -81,6 +81,19 @@ function browserFallback(): ExiladoBridge {
       evaluate: async () => ({ ok: false, error: appOnly() }),
       deleteXml: async () => false,
     },
+    // The loot filter lives in the game folder: in the browser there is none.
+    lootfilter: {
+      status: async () => ({ error: 'no-game-folder' as const }),
+      pickFolder: async () => ({ error: 'no-game-folder' as const }),
+      select: async () => ({ error: 'no-game-folder' as const }),
+      view: async () => ({ error: 'no-game-folder' as const }),
+      edit: async () => ({ error: 'no-game-folder' as const }),
+      undo: async () => ({ error: 'no-game-folder' as const }),
+      reset: async () => ({ error: 'no-game-folder' as const }),
+      apply: async () => ({ error: 'no-game-folder' as const }),
+      fetchUpdate: async () => ({ error: 'no-game-folder' as const }),
+      onUpdate: noop,
+    },
     pobTrader: {
       getMeta: async () => ({ ok: false, error: appOnly() }),
       detectSlot: async () => ({ ok: false, error: appOnly() }),

@@ -1,0 +1,115 @@
+'use strict';
+/**
+ * What the Loot Filter tab keeps between sessions (userData/lootfilter.json) and the files it writes.
+ *
+ * {
+ *   version: 1,
+ *   gameDir: string | null,                    // folder picked by the player (null = found automatically)
+ *   active: { file, name } | null,             // followed online filter being edited (file in OnlineFilters, #name)
+ *   intents: { [onlineName]: Intent[] },       // the player's changes, per online filter
+ *   applied: { [onlineName]: { hash, at, changes } } // online version (sha1) and changes (sha1) last written to the game
+ * }
+ *
+ * Before the local filter is overwritten, the previous one is copied to userData/lootfilter-backups (the last 5 stay).
+ */
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { JsonStore } = require('../host-files/store.cjs');
+const { validateIntent } = require('./filter-intents.cjs');
+
+const BACKUPS_KEPT = 5;
+const MAX_INTENTS = 2000;
+const EMPTY = Object.freeze({ version: 1, gameDir: null, active: null, intents: {}, applied: {} });
+
+let store = null;
+let backupDir = '';
+let data = EMPTY;
+
+const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const cleanName = (v) => (typeof v === 'string' && v.trim() && v.length <= 200 && !/[\r\n]/.test(v) ? v : null);
+
+/** Data read from disk, with anything unexpected dropped (an edited or old file never breaks the tab). */
+function normalize(raw) {
+  if (!isPlainObject(raw)) return EMPTY;
+  const intents = {};
+  for (const [name, list] of Object.entries(isPlainObject(raw.intents) ? raw.intents : {})) {
+    if (!cleanName(name) || !Array.isArray(list)) continue;
+    intents[name] = list.map(validateIntent).filter(Boolean).slice(0, MAX_INTENTS);
+  }
+  const applied = {};
+  for (const [name, a] of Object.entries(isPlainObject(raw.applied) ? raw.applied : {})) {
+    if (cleanName(name) && isPlainObject(a) && typeof a.hash === 'string')
+      applied[name] = { hash: a.hash, at: Number(a.at) || 0, changes: typeof a.changes === 'string' ? a.changes : '' };
+  }
+  const active =
+    isPlainObject(raw.active) && cleanName(raw.active.file) && cleanName(raw.active.name)
+      ? { file: raw.active.file, name: raw.active.name }
+      : null;
+  return { version: 1, gameDir: cleanName(raw.gameDir), active, intents, applied };
+}
+
+function initStore(dir, onProblem) {
+  store = new JsonStore(dir, 'lootfilter', onProblem);
+  backupDir = path.join(dir, 'lootfilter-backups');
+  data = normalize(store.read());
+}
+
+const getData = () => data;
+
+/** Saves a new version of the data (never changes the current object). */
+function update(change) {
+  data = { ...data, ...change };
+  return store ? store.write(data) : false;
+}
+
+const setGameDir = (gameDir) => update({ gameDir: gameDir || null });
+const setActive = (active) => update({ active });
+const intentsFor = (name) => (name && data.intents[name]) || [];
+const setIntents = (name, list) => update({ intents: { ...data.intents, [name]: list.slice(-MAX_INTENTS) } });
+const markApplied = (name, hash, changes) => update({ applied: { ...data.applied, [name]: { hash, at: Date.now(), changes } } });
+/** Fingerprint of a list of changes, to tell whether the game already has them. */
+const changesKey = (list) => crypto.createHash('sha1').update(JSON.stringify(list)).digest('hex');
+
+const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+
+/** Copies the current local filter aside before it is overwritten; keeps the newest few. */
+function backupLocal(filePath) {
+  if (!backupDir || !fs.existsSync(filePath)) return;
+  fs.mkdirSync(backupDir, { recursive: true });
+  const base = path.basename(filePath, '.filter');
+  fs.copyFileSync(filePath, path.join(backupDir, `${base}-${stamp(new Date())}.filter`));
+  const old = fs
+    .readdirSync(backupDir)
+    .filter((f) => f.startsWith(base + '-') && f.endsWith('.filter'))
+    .sort()
+    .slice(0, -BACKUPS_KEPT);
+  for (const f of old) fs.rmSync(path.join(backupDir, f), { force: true });
+}
+
+/** Writes the whole file or nothing (a half-written filter would break the player's loot). */
+function writeAtomic(filePath, text) {
+  const tmp = filePath + '.tmp';
+  try {
+    fs.writeFileSync(tmp, text, 'utf8');
+    fs.renameSync(tmp, filePath);
+  } catch (err) {
+    // A leftover .tmp would sit next to the player's filters.
+    fs.rmSync(tmp, { force: true });
+    throw err;
+  }
+}
+
+Object.assign(exports, {
+  MAX_INTENTS,
+  initStore,
+  getData,
+  setGameDir,
+  setActive,
+  intentsFor,
+  setIntents,
+  markApplied,
+  changesKey,
+  backupLocal,
+  writeAtomic,
+});

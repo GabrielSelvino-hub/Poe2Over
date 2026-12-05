@@ -436,6 +436,96 @@ export interface PobTraderDetectSlotData {
   item_name?: string;
 }
 
+/* ---------- Loot Filter tab (main/src/lootfilter/) ---------- */
+
+/** Error codes of the Loot Filter tab; the tab shows a friendly text for each. */
+export type LootfilterError =
+  | 'no-game-folder'
+  | 'no-filter'
+  | 'filter-missing'
+  | 'invalid'
+  | 'too-many'
+  | 'write-failed'
+  | 'unexpected';
+
+export interface LootfilterTarget {
+  type: string;
+  tier: string;
+}
+
+/** One change of the player, tied to a tier (`$type->… $tier->…` of the generated filter). */
+export type LootfilterIntent =
+  | { type: 'set-visibility'; target: LootfilterTarget; visibility: 'Show' | 'Hide' }
+  | { type: 'set-enabled'; target: LootfilterTarget; enabled: boolean }
+  | { type: 'add-base' | 'remove-base'; target: LootfilterTarget; base: string }
+  | { type: 'move-base'; target: LootfilterTarget; from: string; base: string }
+  | { type: 'set-threshold'; target: LootfilterTarget; condition: string; operator: string; value: number }
+  | { type: 'set-action'; target: LootfilterTarget; action: string; values: string[] };
+
+export interface LootfilterStatus {
+  gameDir: string | null;
+  online: { file: string; name: string; version: string; updatedAt: number }[];
+  active: { file: string; name: string } | null;
+  activeMissing: boolean;
+  changes: number;
+  appliedAt: number | null;
+  updateAvailable: boolean;
+  /** Changes made after the last Apply (the game does not have them yet). */
+  pending: boolean;
+  localName: string;
+}
+
+export interface LootfilterStyle {
+  text?: number[];
+  border?: number[];
+  background?: number[];
+  fontSize?: number;
+  sound?: { id: number; volume: number | null };
+  customSound?: boolean;
+  effect?: { color: string; temp: boolean };
+  minimap?: { size: number; color: string; shape: string };
+}
+
+export interface LootfilterTier {
+  type: string;
+  tier: string;
+  visibility: 'Show' | 'Hide' | 'Minimal';
+  enabled: boolean;
+  /** false when the tier cannot be changed safely (broken block or tag used twice). */
+  editable: boolean;
+  bases: string[];
+  exactBases: boolean;
+  classes: string[];
+  thresholds: { key: string; op: string; value: number }[];
+  style: LootfilterStyle;
+  hasContinue: boolean;
+}
+
+export interface LootfilterView {
+  name: string;
+  version: string;
+  categories: { id: string; tiers: LootfilterTier[] }[];
+  untagged: number;
+  intents: LootfilterIntent[];
+  unresolved: { index: number; reason: string }[];
+}
+
+export type LootfilterReply<T> = T | { error: LootfilterError };
+
+export interface ExiladoLootfilterApi {
+  status(): Promise<LootfilterReply<LootfilterStatus>>;
+  pickFolder(): Promise<LootfilterReply<LootfilterStatus>>;
+  select(file: string): Promise<LootfilterReply<LootfilterStatus>>;
+  view(): Promise<LootfilterReply<LootfilterView>>;
+  edit(intent: LootfilterIntent): Promise<LootfilterReply<LootfilterView>>;
+  undo(index: number): Promise<LootfilterReply<LootfilterView>>;
+  reset(): Promise<LootfilterReply<LootfilterView>>;
+  apply(): Promise<LootfilterReply<{ written: boolean; sent: boolean; unresolved: number; command: string }>>;
+  fetchUpdate(): Promise<LootfilterReply<{ sent: boolean; command: string }>>;
+  /** The followed online filter got (or no longer has) a version newer than the one last applied. */
+  onUpdate(cb: (s: { updateAvailable: boolean }) => void): Unsub;
+}
+
 export interface ExiladoPobTraderApi {
   getMeta(opts?: { buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string }): Promise<PobReply<PobTraderMetaData>>;
   detectSlot(opts: { buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string; itemRaw: string }): Promise<PobReply<PobTraderDetectSlotData>>;
@@ -590,6 +680,7 @@ export interface ExiladoBridge {
   };
   compare: ExiladoCompareApi;
   pob: ExiladoPobApi;
+  lootfilter: ExiladoLootfilterApi;
   pobTrader: ExiladoPobTraderApi;
   price: ExiladoPriceApi;
   widgets: {

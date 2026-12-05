@@ -1,0 +1,73 @@
+<!-- Tiers of one group, in the filter's own order: look in the game, show/hide and, when opened, the items of the tier -->
+<div class="tiers">
+  @for (t of group().tiers; track tierId(t)) {
+    <div class="tier" [class.off]="!t.enabled" [class.is-hidden]="t.visibility === 'Hide'">
+      <button class="expand" (click)="toggle(t)" [attr.aria-expanded]="isOpen(t)" [title]="(isOpen(t) ? 'lf.closeItems' : 'lf.openItems') | t" [attr.aria-label]="(isOpen(t) ? 'lf.closeItems' : 'lf.openItems') | t">
+        <app-icon [name]="isOpen(t) ? 'chevronDown' : 'chevronRight'" [size]="16" />
+      </button>
+
+      <span [class]="'preview ' + size(t)" [style]="look(t)">{{ tierName(t.type, t.tier) }}</span>
+
+      <span class="marks">
+        @if (t.style.minimap; as m) {
+          <span class="mark" [style.color]="gameColor(m.color)" [title]="'lf.minimap' | t">{{ shape(m.shape) }}</span>
+        }
+        @if (t.style.effect; as e) {
+          <span class="beam" [style.color]="gameColor(e.color)" [title]="'lf.beam' | t"></span>
+        }
+        @if (t.style.sound; as s) {
+          <span class="mark sound" [title]="'lf.sound' | t: { n: s.id }"><app-icon name="bell" [size]="14" />{{ s.id }}</span>
+        }
+        @if (t.style.customSound) {
+          <span class="mark sound" [title]="'lf.customSound' | t"><app-icon name="bell" [size]="14" /></span>
+        }
+        <span class="count">{{ t.bases.length === 1 ? ('lf.items1' | t) : t.bases.length ? ('lf.items' | t: { n: t.bases.length }) : ('lf.noItems' | t) }}</span>
+      </span>
+
+      <span class="acts">
+        @if (!t.editable) {
+          <span class="note" [title]="'lf.locked' | t"><app-icon name="shield" [size]="14" /> {{ 'lf.lockedShort' | t }}</span>
+        } @else if (!t.enabled) {
+          <span class="note">{{ 'lf.off' | t }}</span>
+          <button class="btn small" (click)="state.turnOn(t)" [disabled]="state.busy()">{{ 'lf.turnOn' | t }}</button>
+        } @else {
+          <span class="seg" role="group" [attr.aria-label]="'lf.visibility' | t">
+            <button [class.on]="t.visibility !== 'Hide'" (click)="visibility(t, 'Show')" [disabled]="state.busy()">{{ 'lf.show' | t }}</button>
+            <button [class.on]="t.visibility === 'Hide'" (click)="visibility(t, 'Hide')" [disabled]="state.busy()">{{ 'lf.hide' | t }}</button>
+          </span>
+        }
+      </span>
+    </div>
+
+    @if (isOpen(t)) {
+      <div class="items">
+        @if (t.thresholds.length) {
+          <p class="rules">
+            {{ 'lf.rules' | t }}:
+            @for (r of t.thresholds; track r.key) {
+              <code>{{ r.key }} {{ r.op }} {{ r.value }}</code>
+            }
+          </p>
+        }
+        @if (!t.bases.length) {
+          <p class="muted">{{ 'lf.byRules' | t }}</p>
+        }
+        @for (base of t.bases; track base) {
+          <div class="item">
+            <span class="name">{{ base }}</span>
+            @if (t.editable) {
+              @if (state.moveOptions(t); as opts) {
+                @if (opts.length) {
+                  <app-select class="move" [options]="opts" [sort]="false" [placeholder]="moveLabel()" [label]="moveLabel()" [disabled]="state.busy()" (valueChange)="state.moveBase(t, base, $event)" />
+                }
+              }
+              <button class="ic" (click)="state.removeBase(t, base)" [disabled]="state.busy()" [title]="'lf.removeTip' | t" [attr.aria-label]="'lf.remove' | t">
+                <app-icon name="trash" [size]="15" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

@@ -3,7 +3,7 @@
  * Price check window (modeled on Exiled Exchange 2): open, place, drag and close.
  */
 const { BrowserWindow, screen, ipcMain } = require('electron');
-const { modifiersOf, foregroundInfo, foregroundHandle, copyItemForPrice, restoreForeground, isKeyDown } = require('../app/win32.cjs');
+const { modifiersOf, foregroundInfo, foregroundHandle, copyItemForPrice, copyDeadline, COPY_WAIT_MS, restoreForeground, isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
@@ -178,11 +178,13 @@ function startPriceCheck(locked) {
   // Remembers the game window: if something steals its focus right after the price window opens, focus goes back.
   if (fg.poeFocused) priceState.gameHwnd = foregroundHandle();
   const accel = locked ? shared.config?.hotkeys?.priceLocked : shared.config?.hotkeys?.priceCheck;
-  priceState.pending = { locked, until: now + 1500 };
+  priceState.pending = { locked, since: now, until: now + COPY_WAIT_MS };
   copyItemForPrice(accel || '');
   // Checks the clipboard every 40 ms while waiting for the item (like Exiled Exchange 2: 48 ms).
   if (pricePoll) clearInterval(pricePoll);
   pricePoll = setInterval(() => {
+    // Keys still held: the game may only copy when they are let go, so the wait goes on.
+    if (priceState.pending) priceState.pending = { ...priceState.pending, until: copyDeadline(priceState.pending, accel || '') };
     if (!priceState.pending || Date.now() > priceState.pending.until) {
       // The game did not answer the item copy in time (no item under the cursor, or the keys did not reach it).
       if (priceState.pending) dlog('preço: o jogo não copiou o item a tempo', { locked: priceState.pending.locked });

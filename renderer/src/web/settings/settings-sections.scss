@@ -236,6 +236,11 @@ select.file {
   }
 }
 
+/* Note under the steps ("the background is transparent"): its own line, not glued to step 4. */
+.obs-steps + .set-note {
+  margin-top: var(--space-md);
+}
+
 .obs-private {
   flex-direction: column;
   gap: var(--space-xs);

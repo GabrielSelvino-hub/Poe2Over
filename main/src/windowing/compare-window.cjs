@@ -3,7 +3,7 @@
  * PoB2 item comparison overlay window: open, position, evaluate with the PoB2 engine, and close.
  */
 const { BrowserWindow, screen, ipcMain } = require('electron');
-const { foregroundInfo, copyItemForPrice, isKeyDown } = require('../app/win32.cjs');
+const { foregroundInfo, copyItemForPrice, copyDeadline, COPY_WAIT_MS, isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
@@ -260,11 +260,13 @@ function startCompareCheck() {
     return;
   }
   const accel = shared.config?.hotkeys?.pobCompare || 'Ctrl+Shift+C';
-  compareState.pending = { until: now + 1500 };
+  compareState.pending = { since: now, until: now + COPY_WAIT_MS };
   // Same single Ctrl+Alt+C the price check sends (one key from the player = one action).
   copyItemForPrice(accel);
   if (comparePoll) clearInterval(comparePoll);
   comparePoll = setInterval(() => {
+    // Keys still held (slow Ctrl → Shift → C): the game may only copy when they are let go, so the wait goes on.
+    if (compareState.pending) compareState.pending = { ...compareState.pending, until: copyDeadline(compareState.pending, accel) };
     if (!compareState.pending || Date.now() > compareState.pending.until) {
       // The game did not answer the item copy in time (no item under the cursor, or the keys did not reach it).
       if (compareState.pending) dlog('comparar: o jogo não copiou o item a tempo');

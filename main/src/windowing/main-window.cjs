@@ -39,8 +39,9 @@ function hideMain() {
   if (!shared.mainWin || shared.mainWin.isDestroyed()) return;
   shared.overGame = false;
   shared.mainWin.setAlwaysOnTop(false);
-  shared.mainWin.hide();
+  // Focus goes back first, while the Guide is still in front (Windows refuses it more often once the Guide is hidden).
   gameFocus.giveBackToGame();
+  shared.mainWin.hide();
 }
 
 let overGameAt = 0;

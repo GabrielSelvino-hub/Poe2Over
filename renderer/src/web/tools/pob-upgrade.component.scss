@@ -162,7 +162,7 @@
 
 .fields {
   display: grid;
-  grid-template-columns: minmax(13.75rem, 2fr) repeat(2, minmax(9.375rem, 1fr)) minmax(5.625rem, 0.5fr) minmax(16.875rem, 1.4fr);
+  grid-template-columns: minmax(13.75rem, 2fr) repeat(2, minmax(9rem, 1fr)) minmax(5rem, 0.45fr) minmax(7rem, 0.8fr) minmax(10rem, 1.1fr);
   gap: var(--space-sm) var(--space-md);
   align-items: end;
 }
@@ -210,9 +210,6 @@ input[type='url'] {
     flex: 1 1 160px;
     min-width: 160px;
   }
-  > .cur {
-    flex: 1.4;
-  }
 }
 
 .run-row {
@@ -220,7 +217,7 @@ input[type='url'] {
   align-items: center;
   gap: var(--space-md);
   flex-wrap: wrap;
-  .equipped {
+  .w-sum {
     flex: 1;
     min-width: 0;
     font-size: var(--fs-sm);
@@ -229,15 +226,20 @@ input[type='url'] {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /* The main action of the page. */
+  .btn.big {
+    padding: 10px 22px;
+    font-size: var(--fs-md);
+  }
 }
 .adv-toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  padding: 5px 10px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: none;
+  padding: 7px 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: #15110d;
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-sm);
@@ -294,8 +296,11 @@ input[type='url'] {
 
 .adv {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(18.75rem, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-md);
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  }
 }
 .box {
   display: flex;
@@ -309,9 +314,25 @@ input[type='url'] {
   h3 {
     margin: 0;
     font-family: var(--font-body);
-    font-size: var(--fs-lg);
+    font-size: var(--fs-md);
     font-weight: 600;
     color: #f4ebde;
+  }
+  /* Trade link: one row under the three filter boxes. */
+  &.wide {
+    grid-column: 1 / -1;
+  }
+  &.url {
+    display: grid;
+    grid-template-columns: minmax(12rem, auto) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-sm) var(--space-md);
+    .acts-end {
+      margin: 0;
+    }
+    @media (max-width: 900px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 }
 .box-head {
@@ -573,6 +594,14 @@ input[type='url'] {
       color: var(--muted);
       white-space: nowrap;
     }
+    .price {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      color: var(--text-2);
+      font-size: var(--fs-sm);
+      font-weight: 600;
+    }
   }
   .score {
     font-size: var(--fs-md);
@@ -717,8 +746,22 @@ input[type='url'] {
   .sub-acts {
     display: flex;
     flex-wrap: wrap;
+    justify-content: center;
     gap: var(--space-sm);
   }
+}
+
+/* Currency icon next to a price ("4 [Mirror]"). */
+.cur-ic {
+  width: 1.35em;
+  height: 1.35em;
+  object-fit: contain;
+  vertical-align: middle;
+}
+
+.buy {
+  gap: 6px;
+  font-size: var(--fs-md);
 }
 
 .c-head {
@@ -736,21 +779,41 @@ input[type='url'] {
     color: var(--muted);
   }
 }
-.score-box {
+/* Weighted stats of the selected listing (damage, effective life...) as tiles. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--space-sm);
+}
+.tile {
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 2px;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-sm);
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #15110d;
-}
-.s-row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-md);
-  font-size: var(--fs-sm);
-  color: var(--text-2);
+  text-align: center;
+  span {
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  b {
+    font-family: var(--font-title);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    &.pos {
+      color: var(--ok);
+    }
+    &.neg {
+      color: var(--danger);
+    }
+  }
 }
 .c-lines {
   display: flex;
@@ -763,6 +826,9 @@ input[type='url'] {
   max-height: 460px;
   overflow: auto;
   .lbl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin: var(--space-sm) 0 2px;
     font-weight: 600;
     color: var(--copper-2);

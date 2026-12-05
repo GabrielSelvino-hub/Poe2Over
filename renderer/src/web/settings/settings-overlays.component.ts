@@ -57,7 +57,8 @@ export class SettingsOverlaysComponent {
   private readonly open = signal<ReadonlySet<BlockId>>(new Set());
 
   protected isOpen(id: BlockId): boolean {
-    return this.open().has(id);
+    // While searching every block is open, so its rows can be found.
+    return this.state.searching() || this.open().has(id);
   }
 
   protected toggle(id: BlockId): void {

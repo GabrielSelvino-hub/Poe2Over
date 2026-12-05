@@ -44,6 +44,12 @@
   --font-title: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --font-body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  /* Background of every overlay over the game (price check, item, map, Upgrader, HUD, alarm, note, F3/F6 menus): the main window's warm gradient
+     (shell.component.scss) in card size, a bit lighter so text reads over the game. The price tooltip keeps the game's black on purpose. */
+  --overlay-bg:
+    radial-gradient(130% 55% at 85% 0%, rgba(150, 92, 48, 0.22), transparent 70%),
+    radial-gradient(120% 50% at 0% 100%, rgba(78, 52, 32, 0.34), transparent 70%),
+    linear-gradient(180deg, #221e1a, #191714);
   color-scheme: dark;
 }
 
@@ -308,6 +314,12 @@ input[type='range'] {
   background: transparent;
   box-shadow: none !important;
   cursor: pointer;
+}
+
+/* Settings search (settings-search.ts): what does not match is hidden; the section's own header gives way to the search result title. */
+.sr-hide,
+[data-sr-content] .set-head {
+  display: none !important;
 }
 
 /* ===== Settings screens pattern (app Settings and "Settings" of each tab) =====

@@ -9,7 +9,6 @@
     <header class="p-head">
       <div class="p-title">
         <h2><app-icon name="search" [size]="20" [stroke]="1.8" /> {{ 'pob.up.title' | t }}</h2>
-        <small>{{ 'pob.up.sub' | t }}</small>
       </div>
       <div class="auth" [class.on]="auth().loggedIn">
         <span class="dot"></span>
@@ -73,12 +72,13 @@
         <span class="lbl">{{ 'pob.up.pages' | t }}</span>
         <input type="number" min="1" max="10" [ngModel]="fetchPages()" (ngModelChange)="setPages($event)" />
       </label>
-      <div class="field price">
+      <label class="field">
         <span class="lbl">{{ 'pob.up.maxPrice' | t }}</span>
-        <div class="pair">
-          <input type="number" min="0" [placeholder]="'pob.up.noLimit' | t" [ngModel]="maxPrice()" (ngModelChange)="maxPrice.set(numOrNull($event))" [attr.aria-label]="'pob.up.maxPrice' | t" />
-          <app-select class="cur" [options]="currencyOptions()" [value]="maxPriceType()" (valueChange)="maxPriceType.set($any($event))" [sort]="false" />
-        </div>
+        <input type="number" min="0" [placeholder]="'pob.up.noLimit' | t" [ngModel]="maxPrice()" (ngModelChange)="maxPrice.set(numOrNull($event))" />
+      </label>
+      <div class="field">
+        <span class="lbl">{{ 'pob.up.currency' | t }}</span>
+        <app-select [options]="currencyOptions()" [value]="maxPriceType()" (valueChange)="maxPriceType.set($any($event))" [sort]="false" [label]="'pob.up.currency' | t" />
       </div>
     </div>
 
@@ -88,18 +88,9 @@
         {{ 'pob.up.adv' | t }}
         <app-icon name="chevronDown" [size]="14" class="chev" />
       </button>
-      <span class="equipped">
-        @if (activeSlot(); as s) {
-          @if (tempBaselineLabel()) {
-            {{ 'pob.up.vsTemp' | t: { item: tempBaselineLabel() } }}
-          } @else if (s.equipped) {
-            {{ 'pob.up.vsEquipped' | t: { item: itemName(s.equipped.name || s.equipped.base_name) } }}
-          } @else {
-            {{ 'pob.up.vsEmpty' | t }}
-          }
-        }
-      </span>
-      <button class="btn primary" [disabled]="searching() || loadingMeta() || !activeSlot()" (click)="runSearch()">
+      <!-- What the search looks for, in one line ("Damage 1 · EHP 0.5"). -->
+      <span class="w-sum">{{ weightsSummary() }}</span>
+      <button class="btn primary big" [disabled]="searching() || loadingMeta() || !activeSlot()" (click)="runSearch()">
         @if (searching()) {
           <span class="spin"></span> {{ 'pob.up.searching' | t }}
         } @else {
@@ -212,7 +203,7 @@
           }
         </div>
 
-        <div class="box">
+        <div class="box wide url">
           <h3>{{ 'pob.up.url.title' | t }}</h3>
           <p class="box-sub">{{ 'pob.up.url.sub' | t }}</p>
           <input type="url" placeholder="https://www.pathofexile.com/trade2/search/..." [ngModel]="pasteUrl()" (ngModelChange)="pasteUrl.set($event)" [attr.aria-label]="'pob.up.url.title' | t" />
@@ -281,7 +272,9 @@
                 </span>
                 <span class="r-side">
                   <b class="score" [class.pos]="it.score_percent > 0" [class.neg]="it.score_percent < 0">{{ fmtPct(it.score_percent) }}</b>
-                  <small>{{ priceText(it) }}</small>
+                  @if (pricePart(it); as pr) {
+                    <small class="price">{{ pr.amount }}<ng-container *ngTemplateOutlet="curTpl; context: { $implicit: pr }" /></small>
+                  }
                 </span>
               </button>
             }
@@ -346,9 +339,12 @@
                 }
               </div>
               <div class="i-acts">
-                <button class="btn primary" (click)="openListing(item)">
-                  <app-icon name="arrowRight" [size]="15" />
-                  {{ priceText(item) ? ('pob.up.buyFor' | t: { price: priceText(item) }) : ('pob.up.openListing' | t) }}
+                <button class="btn primary buy" (click)="openListing(item)">
+                  @if (pricePart(item); as pr) {
+                    {{ 'pob.up.buy' | t }} {{ pr.amount }}<ng-container *ngTemplateOutlet="curTpl; context: { $implicit: pr }" />
+                  } @else {
+                    <app-icon name="arrowRight" [size]="15" /> {{ 'pob.up.openListing' | t }}
+                  }
                 </button>
                 <div class="sub-acts">
                   @if (item.whisper) {
@@ -362,10 +358,13 @@
 
             <div class="cmp-col">
               <div class="c-head">
-                <b>{{ 'pob.up.c.in' | t: { slot: slotName(activeSlot()) } }}</b>
-                @if (r.equippedLabel) {
-                  <small>{{ 'pob.up.c.replacing' | t: { item: r.equippedLabel } }}</small>
-                }
+                <b>{{ 'pob.up.impact' | t }}</b>
+                <small>
+                  {{ slotName(activeSlot()) }}
+                  @if (r.equippedLabel) {
+                    · {{ 'pob.up.c.replacing' | t: { item: r.equippedLabel } }}
+                  }
+                </small>
               </div>
               <div class="verdict" [class]="'tone-' + activeTone()">
                 <div class="v-main">
@@ -374,10 +373,10 @@
                 </div>
                 <span class="v-num">{{ fmtPct(item.score_percent) }}</span>
               </div>
-              @if (item.stat_details.length > 1) {
-                <div class="score-box">
+              @if (item.stat_details.length) {
+                <div class="tiles">
                   @for (d of item.stat_details; track d.stat) {
-                    <div class="s-row">
+                    <div class="tile">
                       <span>{{ statLabel(d.stat, d.label) }}</span>
                       <b [class.pos]="d.percent_change > 0" [class.neg]="d.percent_change < 0">{{ fmtPct(d.percent_change) }}</b>
                     </div>
@@ -386,7 +385,7 @@
               }
               <div class="c-lines">
                 @for (g of activeGroups(); track g.id) {
-                  <span class="lbl">{{ 'pob.up.c.group.' + g.id | t }}</span>
+                  <span class="lbl"><app-icon [name]="groupIcon[g.id]" [size]="13" /> {{ 'pob.up.c.group.' + g.id | t }}</span>
                   @for (ln of g.lines; track $index) {
                     <div class="c-ln" [class]="'t-' + ln.tone">
                       <span class="c-l">{{ ln.label }}</span>
@@ -404,3 +403,12 @@
     </section>
   }
 }
+
+<!-- Price currency: its icon when the app has one, else its name. -->
+<ng-template #curTpl let-pr>
+  @if (pr.img) {
+    <img class="cur-ic" [src]="pr.img" [alt]="pr.name" [title]="pr.name" />
+  } @else {
+    {{ ' ' + pr.name }}
+  }
+</ng-template>

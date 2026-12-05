@@ -48,7 +48,8 @@ export class PobUpgradeStore {
   readonly fetchPages = signal(MAX_PAGES);
   readonly sortMode = signal<SortMode>('statValue');
   readonly maxPrice = signal<number | null>(null);
-  readonly maxPriceType = signal('');
+  /** Starts on the core currency of Settings › Price check (Exalted or Chaos); "any currency" stays one click away. */
+  readonly maxPriceType = signal<string>(this.cfg.config().price.coreCurrency ?? '');
   readonly advancedOpen = signal(false);
   readonly weightsOpen = signal(false);
   readonly statWeights = signal<PobTraderStatWeight[]>(DEFAULT_WEIGHTS);

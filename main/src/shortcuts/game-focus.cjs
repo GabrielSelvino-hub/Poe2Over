@@ -59,15 +59,27 @@ function forgetGame() {
   returnHwnd = null;
 }
 
-/** Gives focus back to the game when the Guide is hidden/minimized (otherwise the game stayed unfocused until a click). */
+/** Checks after giving focus back: Windows may still refuse it, so it is asked again (logged to explain a lost focus). */
+const GIVE_BACK_RETRY_MS = [80, 250];
+
+/**
+ * Gives focus back to the game when the Guide is hidden/minimized (otherwise the game stayed unfocused until a click).
+ * Called while the Guide is still in front: Windows lets the app in front hand the focus over, but often refuses a
+ * request from an app already in the background (opening/closing the Guide fast or Alt+Tab lost the game's focus).
+ */
 function giveBackToGame() {
   const h = returnHwnd;
   returnHwnd = null;
   if (!h) return;
-  setTimeout(() => {
-    const fg = foregroundInfo();
-    if (fg.available && !fg.poeFocused && (BrowserWindow.getFocusedWindow() === null)) restoreForeground(h);
-  }, 80);
+  restoreForeground(h);
+  for (const ms of GIVE_BACK_RETRY_MS) {
+    setTimeout(() => {
+      const fg = foregroundInfo();
+      if (!fg.available || fg.poeFocused || BrowserWindow.getFocusedWindow() !== null) return;
+      dlog('foco: devolvendo ao jogo de novo', { ms, classe: fg.className || '' });
+      restoreForeground(h);
+    }, ms);
+  }
 }
 
 /**

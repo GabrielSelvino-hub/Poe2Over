@@ -2,7 +2,7 @@
 
 .card {
   position: relative;
-  background: linear-gradient(180deg, rgba(24, 20, 16, 0.97), rgba(10, 8, 7, 0.98));
+  background: var(--overlay-bg);
   border: 1px solid #5a4733;
   border-radius: 10px;
   box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65),

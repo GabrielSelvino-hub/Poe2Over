@@ -275,6 +275,7 @@ function sendAdvancedCopy() {
 }
 
 const MOD_VK = { ctrl: 0x11, control: 0x11, alt: 0x12, shift: 0x10 };
+const VK_SHIFT = 0x10;
 
 /** Virtual key code of a piece of an Electron accelerator ("Ctrl", "D", "F7", "Space"...). */
 function vkOf(token) {
@@ -302,9 +303,11 @@ function modifiersOf(accelerator) {
  *  1. releases the hotkey's letter (the game never saw it go down: the hotkey took it);
  *  2. presses only the Ctrl/Alt the player is not holding right now and taps C;
  *  3. 10 ms later releases only what it pressed (the game sometimes ignores an immediate release).
- * Modifiers the player is still holding (Ctrl, Alt, Shift) are never released: releasing them made Windows think
- * they were up, so a second press of the letter (Ctrl+Shift held) reached the game as a plain "C" and the hotkey
- * did not fire.
+ * Ctrl and Alt the player is holding are never released: releasing them made Windows think they were up, so a second
+ * press of the letter reached the game as a plain "C" and the hotkey did not fire.
+ * Shift is the exception: held for a moment it puts the game in another cursor mode (the arrow changes colour) and the
+ * copy is ignored (debug.log, slow Ctrl → Shift → C: no copy even after letting go). So a held Shift is let go only
+ * for the copy and pressed again right after, which keeps the next press of the hotkey working.
  * @param accelerator hotkey used by the player (e.g. "Ctrl+Alt+D")
  */
 function copyItemForPrice(accelerator) {
@@ -318,14 +321,18 @@ function copyItemForPrice(accelerator) {
     const vk = vkOf(t);
     if (vk) kb(a, vk, KEYUP);
   }
-  // 2) modifiers needed for the advanced text (Ctrl+Alt), only the ones not already down
+  // 2) a held Shift is let go for the copy (Ctrl+Alt+Shift+C is not a copy for the game)
+  const shiftHeld = isKeyDown(VK_SHIFT);
+  if (shiftHeld) kb(a, VK_SHIFT, KEYUP);
+  // 3) modifiers needed for the advanced text (Ctrl+Alt), only the ones not already down
   const need = [0x11, 0x12].filter((vk) => !isKeyDown(vk));
   for (const vk of need) kb(a, vk, 0);
   kb(a, 0x43, 0);
   kb(a, 0x43, KEYUP);
-  // 3) release after a short delay
+  // 4) release after a short delay; the player's Shift goes back down so the hotkey still matches on the next press
   setTimeout(() => {
     for (const vk of [...need].reverse()) kb(a, vk, KEYUP);
+    if (shiftHeld) kb(a, VK_SHIFT, 0);
   }, 10);
   return true;
 }
@@ -386,6 +393,24 @@ function clipboardSequence() {
   } catch {
     return null;
   }
+}
+
+/** How long to wait for the copied item after the player lets go of the hotkey. */
+const COPY_WAIT_MS = 1500;
+/** Upper limit while the hotkey stays held (a stuck key must not keep the wait open forever). */
+const COPY_HOLD_MAX_MS = 10000;
+
+/**
+ * Deadline of the wait for the item copied by a hotkey (price check, PoB2 comparison). While the player still holds the
+ * hotkey's Ctrl/Alt/Shift the game may copy only when they are let go (debug.log: on a slow Ctrl → Shift → C the copy
+ * came ~1 s later, or after the 1.5 s were over), so the 1.5 s start counting after the release. Only reads the keys.
+ * @param {{ since: number, until: number }} pending
+ * @returns {number}
+ */
+function copyDeadline(pending, accelerator, now = Date.now()) {
+  const held = modifiersOf(accelerator).some((m) => isKeyDown(MOD_VK[m]));
+  if (held && now - pending.since < COPY_HOLD_MAX_MS) return Math.max(pending.until, now + COPY_WAIT_MS);
+  return pending.until;
 }
 
 /**
@@ -463,4 +488,4 @@ function watchForeground(onChange) {
   }
 }
 
-module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };
+module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };

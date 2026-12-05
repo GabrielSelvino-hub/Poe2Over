@@ -4,42 +4,79 @@
   gap: var(--space-lg);
 }
 
-/* Top row: Builds / Find upgrade on the left, Path of Building 2 status on the right. */
-.top {
+/* Title on the left, Path of Building 2 status on the right. */
+.hdr {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
+
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-family: var(--font-title);
+    font-size: var(--fs-2xl);
+    font-weight: 600;
+    color: var(--title);
+
+    app-icon {
+      color: var(--copper-2);
+    }
+  }
 }
 
-/* Same look as the mode buttons of Tools › Alarms. */
-.views {
-  display: flex;
-  gap: 8px;
+/* The three pages, as big cards with a short line under each name. */
+.nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-md);
 
   button {
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding: 8px 18px;
+    gap: 4px;
+    padding: var(--space-md) var(--space-sm);
     border: 1px solid var(--line);
-    border-radius: 9px;
-    background: #1a1510;
+    border-radius: 12px;
+    background: #15110d;
     color: var(--text-2);
     font: inherit;
-    font-size: var(--fs-md);
     cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+
+    app-icon {
+      color: var(--muted);
+    }
+
+    b {
+      color: var(--text);
+      font-size: var(--fs-md);
+      font-weight: 600;
+    }
+
+    small {
+      color: var(--muted);
+      font-size: var(--fs-xs);
+    }
 
     &:hover {
-      color: var(--text);
       border-color: var(--copper-dim);
     }
 
     &.on {
       border-color: var(--copper);
-      background: linear-gradient(180deg, #3a2416, #22150d);
-      color: #f6e2cc;
+      background: linear-gradient(180deg, rgba(194, 122, 67, 0.2), rgba(194, 122, 67, 0.06)), #15110d;
+
+      app-icon,
+      b {
+        color: #f6e2cc;
+      }
     }
   }
 }
@@ -387,20 +424,31 @@ h2 {
   }
 }
 
+/* "Before importing": the one thing to do in PoB first. */
 .skill-hint {
-  margin: 2px 0 0;
   display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  color: var(--muted);
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid rgba(201, 138, 82, 0.35);
+  border-radius: 8px;
+  background: rgba(201, 138, 82, 0.07);
+  color: var(--text-2);
   font-size: var(--fs-xs);
-  line-height: 1.4;
+  line-height: 1.45;
 
-  app-icon {
-    flex: none;
-    margin-top: 1px;
-    color: var(--accent);
+  b {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--copper-2);
+    font-size: var(--fs-sm);
   }
+}
+
+.btn.wide {
+  justify-content: center;
+  width: 100%;
 }
 
 .acts-end {
@@ -409,32 +457,38 @@ h2 {
   gap: 6px;
 }
 
-/* Active build */
-.b-head {
+/* Build sheet: the build as an RPG character page. */
+.sheet {
+  gap: var(--space-md);
+}
+
+.s-head {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--space-md);
+  border-bottom: 1px solid var(--line);
 
-  .b-title {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
+  .s-name {
+    font-family: var(--font-title);
+    font-size: var(--fs-2xl);
+    font-weight: 600;
+    color: #f4dfc2;
+  }
 
-    h2 {
-      font-family: var(--font-title);
-      font-size: var(--fs-lg);
-      font-weight: 600;
-      color: #f4dfc2;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
+  small {
+    color: var(--muted);
+    font-size: var(--fs-sm);
+  }
+}
 
-    small {
-      color: #c9a06a;
-      font-size: var(--fs-xs);
-    }
+.s-cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-md) var(--space-xl);
+
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -466,37 +520,6 @@ h2 {
   }
 }
 
-.seg {
-  display: flex;
-  border: 1px solid var(--line-2);
-  border-radius: 7px;
-  overflow: hidden;
-
-  button {
-    flex: 1;
-    border: none;
-    background: #100d0a;
-    color: var(--muted);
-    padding: 8px 10px;
-    font-size: var(--fs-md);
-    cursor: pointer;
-    white-space: nowrap;
-
-    &:hover:not(:disabled) {
-      color: var(--text);
-    }
-
-    &.on {
-      background: linear-gradient(180deg, rgba(194, 122, 67, 0.32), rgba(194, 122, 67, 0.18));
-      color: #fff3e2;
-    }
-
-    & + button {
-      border-left: 1px solid var(--line-2);
-    }
-  }
-}
-
 .setup {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -511,6 +534,7 @@ h2 {
 }
 
 .lbl,
+.f-lbl,
 .sec {
   font-size: var(--fs-xs);
   color: var(--muted);
@@ -519,9 +543,9 @@ h2 {
 }
 
 .sec {
-  margin: 4px 0 0;
-  font-weight: 600;
-  color: #a8957e;
+  margin: 4px 0 2px;
+  font-weight: 700;
+  color: var(--copper-2);
 }
 
 /* Build stats as a compact list. */
@@ -617,19 +641,6 @@ h2 {
 
   &.res-chaos {
     --res: #c08ae0;
-  }
-}
-
-/* Compare gear */
-.test {
-  .note {
-    margin: -4px 0 0;
-    color: var(--muted);
-  }
-
-  textarea {
-    resize: vertical;
-    min-height: 110px;
   }
 }
 

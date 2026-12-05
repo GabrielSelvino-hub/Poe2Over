@@ -19,6 +19,34 @@
   overflow-y: auto;
 }
 
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.2);
+  color: var(--muted);
+  transition: border-color 0.15s;
+  &:focus-within {
+    border-color: var(--copper);
+    color: var(--copper-2);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 0;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text);
+    font-size: var(--fs-sm);
+    outline: none;
+  }
+}
+
 .side-item {
   position: relative;
   display: flex;
@@ -80,4 +108,45 @@
   padding: 26px 40px 40px;
   overflow-y: auto;
   min-width: 0;
+}
+
+/* Search results: one block per section with a match, its name opens the section. */
+.sr-sec + .sr-sec {
+  margin-top: var(--space-xl);
+}
+
+.sr-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 0 10px;
+  border: none;
+  border-bottom: 1px solid var(--line-2);
+  background: none;
+  color: var(--title);
+  font: inherit;
+  font-size: var(--fs-lg);
+  text-align: left;
+  cursor: pointer;
+  app-icon {
+    color: var(--copper-2);
+  }
+  &:hover .sr-open {
+    color: var(--copper-2);
+  }
+}
+
+.sr-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.sr-none {
+  color: var(--muted);
+  font-size: var(--fs-md);
 }

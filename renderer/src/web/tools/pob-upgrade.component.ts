@@ -1,5 +1,6 @@
 // PoB2 Comparator → "Find upgrade": weighted search on the trade site (PoB2's own method), every listing simulated on the build.
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, output, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   bridge,
@@ -21,10 +22,12 @@ import { SelectComponent, type SelectOption } from '../ui/select.component';
 /** Required and blocked mods, each (same limit as PoB2). */
 const MAX_CONSTRAINTS = 5;
 const NOTICE_MS = 2200;
+/** Icons of the groups of PoB lines in "Impact on the build". */
+const GROUP_ICON: Record<string, string> = { offense: 'swords', defense: 'shield', cost: 'drop' };
 
 @Component({
   selector: 'app-pob-upgrade',
-  imports: [TPipe, IconComponent, FormsModule, SelectComponent],
+  imports: [TPipe, IconComponent, FormsModule, NgTemplateOutlet, SelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pob-upgrade.component.html',
   styleUrl: './pob-upgrade.component.scss',
@@ -33,6 +36,7 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
   /** Raw text of a listing to test in "Test copied item". */
   readonly testItem = output<string>();
   protected readonly maxConstraints = MAX_CONSTRAINTS;
+  protected readonly groupIcon = GROUP_ICON;
 
   /** The search lives in a service, so it stays when the sub-tab or the tab changes. */
   private readonly store = inject(PobUpgradeStore);
@@ -293,12 +297,23 @@ export class PobUpgradeComponent implements OnInit, OnDestroy {
     this.error.set(this.errorText({ error: err instanceof Error ? err.message : String(err) }));
   }
 
-  /** "3 Exalted Orb" with the currency in the game language. */
-  protected priceText(it: PobTraderResultItem): string {
-    if (it.price_amount === null || !it.price_currency) return '';
+  /** Price as amount + currency icon (the name, in the game language, when the app has no icon for it). */
+  protected pricePart(it: PobTraderResultItem): { amount: string; img: string; name: string } | null {
+    if (it.price_amount === null || !it.price_currency) return null;
     const cur = this.trade.currencies().find((c) => c.id === it.price_currency);
-    return `${this.fmtNum(it.price_amount)} ${cur ? this.data.gameName(cur.text) : it.price_currency}`;
+    return {
+      amount: this.fmtNum(it.price_amount),
+      img: cur ? this.trade.currencyImage(cur) : '',
+      name: cur ? this.data.gameName(cur.text) : it.price_currency,
+    };
   }
+
+  /** The weights the search uses, in one line ("Damage 1 · EHP 0.5"). */
+  protected readonly weightsSummary = computed(() =>
+    this.statWeights()
+      .map((w) => `${this.statLabel(w.stat, w.label)} ${this.fmtNum(w.weightMult)}`)
+      .join(' · '),
+  );
 
   // ---- login ----
 

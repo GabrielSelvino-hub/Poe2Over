@@ -74,10 +74,10 @@ function isPoints(row: CompareMetricRow): boolean {
   return row.key.endsWith('_res') || POINT_KEYS.has(row.key);
 }
 
-/** Main value of a row: the percent change, or points for resistances and movement speed. */
-export function rowDelta(row: CompareMetricRow, locale: string): string {
+/** Main value of a row: the percent change, or points for resistances, crit and movement speed (`pointUnit`: "%" or " p.p."). */
+export function rowDelta(row: CompareMetricRow, locale: string, pointUnit = '%'): string {
   const abs = row.absolute_delta ?? 0;
-  if (isPoints(row)) return signed(`${compact(Math.abs(abs), locale)}%`, abs);
+  if (isPoints(row)) return signed(`${compact(Math.abs(abs), locale)}${pointUnit}`, abs);
   const pct = row.percent_delta;
   if (pct === null || pct === undefined || !Number.isFinite(pct)) return signed(compact(Math.abs(abs), locale), abs);
   const fixed = Math.abs(pct).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });

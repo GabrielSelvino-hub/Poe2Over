@@ -39,6 +39,15 @@ const VERDICT_TONE: Record<string, 'good' | 'mid' | 'bad'> = {
 
 const GROUP_ORDER: RowGroup[] = ['offense', 'defense', 'utility'];
 
+/** Icons of the game card: section titles, resistance tiles and the verdict arrow. */
+const GROUP_ICON: Record<string, string> = { offense: 'swords', defense: 'shield', utility: 'drop', res: 'circleCheck', pob: 'list' };
+const RES_ICON: Record<string, string> = { fire: 'flame', cold: 'snowflake', lightning: 'bolt', chaos: 'skull' };
+const VERDICT_ICON: Record<string, string> = { good: 'trendUp', mid: 'minus', bad: 'trendDown' };
+/** Tools tab: the two numbers shown next to the verdict. */
+const KEY_METRICS = ['primary_offense', 'ehp'];
+/** Row drawn a bit stronger in the full view: the build's main damage. */
+const HEADLINE_KEY = 'primary_offense';
+
 /**
  * Result of one item comparison, shared by the game card ('overlay': short, with "see full comparison")
  * and the Tools tab ('panel': full table and PoB's own lines).
@@ -93,10 +102,15 @@ export class CompareResultComponent {
     return tr !== key ? tr : p.verdict_label || p.verdict;
   });
 
-  /** ExileLens's 0-100 score (50 = same as the equipped item). */
-  protected readonly scoreText = computed(() => {
+  protected readonly verdictIcon = computed(() => VERDICT_ICON[this.verdictTone()]);
+  protected readonly groupIcon = GROUP_ICON;
+  protected readonly resIcon = RES_ICON;
+  protected readonly headlineKey = HEADLINE_KEY;
+
+  /** ExileLens's 0-100 score as a bare number ("Score: 26/100"; 50 = same as the equipped item); null when PoB gave none. */
+  protected readonly scoreValue = computed(() => {
     const s = this.pres()?.score;
-    return typeof s === 'number' && Number.isFinite(s) ? this.i18n.t('compare.score', { n: Math.round(s) }) : '';
+    return typeof s === 'number' && Number.isFinite(s) ? Math.round(s) : null;
   });
 
   protected readonly replacingText = computed(() => {
@@ -113,7 +127,7 @@ export class CompareResultComponent {
     const p = this.pres();
     const row = p ? headlineRow(p) : null;
     if (!row || !isChanged(row)) return null;
-    return { label: rowLabel(this.i18n, row), delta: rowDelta(row, this.i18n.locale()), tone: rowTone(row) };
+    return { label: rowLabel(this.i18n, row), delta: rowDelta(row, this.i18n.locale(), this.pointUnit()), tone: rowTone(row) };
   });
 
   private readonly rows = computed<CompareMetricRow[]>(() => this.pres()?.rows ?? []);
@@ -125,6 +139,18 @@ export class CompareResultComponent {
 
   /** Every row, ordered damage → defence → utility. */
   protected readonly allRows = computed<RowView[]>(() => this.sorted(this.rows()).map((r) => this.view(r)));
+
+  /** Tools tab: damage and effective life, the two numbers next to the verdict. */
+  protected readonly keyMetrics = computed<RowView[]>(() =>
+    KEY_METRICS.map((k) => this.rows().find((r) => r.key === k))
+      .filter((r): r is CompareMetricRow => !!r)
+      .map((r) => this.view(r)),
+  );
+
+  /** Tools tab: every other row that changed (resistances included), damage → defence → utility. */
+  protected readonly otherRows = computed<RowView[]>(() =>
+    this.sorted(this.rows().filter((r) => !KEY_METRICS.includes(r.key) && isChanged(r))).map((r) => this.view(r)),
+  );
 
   /** Overlay, open: rows by group (resistances go to their own tiles). */
   protected readonly groups = computed(() =>
@@ -175,6 +201,11 @@ export class CompareResultComponent {
     return warningText(this.i18n, w);
   }
 
+  /** Change in points (crit, resistances) is written "p.p.", so it is not read as a percent change. */
+  private pointUnit(): string {
+    return this.i18n.t('compare.pp');
+  }
+
   private sorted(rows: CompareMetricRow[]): CompareMetricRow[] {
     return GROUP_ORDER.flatMap((g) => rows.filter((r) => rowGroup(r.key) === g));
   }
@@ -182,6 +213,6 @@ export class CompareResultComponent {
   private view(row: CompareMetricRow): RowView {
     const locale = this.i18n.locale();
     const v = rowValues(row, locale);
-    return { key: row.key, label: rowLabel(this.i18n, row), cur: v.cur, cand: v.cand, delta: rowDelta(row, locale), tone: rowTone(row) };
+    return { key: row.key, label: rowLabel(this.i18n, row), cur: v.cur, cand: v.cand, delta: rowDelta(row, locale, this.pointUnit()), tone: rowTone(row) };
   }
 }

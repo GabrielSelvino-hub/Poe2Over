@@ -8,7 +8,7 @@
     "dev": "tsx scripts/dev-server.mjs",
     "migrate": "node scripts/migrate.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "tsx scripts/test-api.mjs && tsx scripts/test-invites.mjs && tsx scripts/test-loot-filters.mjs"
+    "test": "tsx scripts/test-api.mjs && tsx scripts/test-invites.mjs && tsx scripts/test-loot-filters.mjs && tsx scripts/test-recovery-code.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",

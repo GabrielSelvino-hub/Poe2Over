@@ -89,7 +89,7 @@ export interface PobConfig {
 export interface AppConfig {
   version?: number;
   log: { file: string | null; character: string };
-  guide: { leagueStart: boolean; showOptionals: boolean; autoAdvance: boolean };
+  guide: { showOptionals: boolean; autoAdvance: boolean };
   timer: {
     enabled: boolean;
     autoStart: boolean;

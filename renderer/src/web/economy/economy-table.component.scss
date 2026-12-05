@@ -71,6 +71,12 @@
   cursor: default;
 }
 
+.r.head button.cur img {
+  width: 22px;
+  height: 22px;
+  vertical-align: middle;
+}
+
 .r.head button:hover {
   color: var(--text);
 }

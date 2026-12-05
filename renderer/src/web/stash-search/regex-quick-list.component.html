@@ -29,6 +29,6 @@
       <button class="ib star on" (click)="state.toggleFav(s.id)" [title]="'regex.saved.fav' | t" [attr.aria-label]="'regex.saved.fav' | t"><app-icon name="star" [size]="16" /></button>
     </div>
   } @empty {
-    <p class="muted pad">{{ 'regex.quick.empty' | t }}</p>
+    <p class="muted pad">{{ (state.savedFilter().trim() ? 'regex.saved.noMatch' : 'regex.quick.empty') | t }}</p>
   }
 </div>

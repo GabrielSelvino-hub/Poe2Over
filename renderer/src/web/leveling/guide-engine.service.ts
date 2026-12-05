@@ -37,8 +37,6 @@ export class GuideEngine {
     return this.data.allSteps().filter((s) => {
       const tags = s.tags ?? [];
       if (tags.includes('optional') && !g.showOptionals) return false;
-      if (tags.includes('leaguestart') && !g.leagueStart) return false;
-      if (tags.includes('twink') && g.leagueStart) return false;
       return true;
     });
   });

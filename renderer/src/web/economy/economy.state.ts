@@ -35,6 +35,8 @@ export interface Row {
   /** Price in Divine on each of the last 7 days (derived from poe.ninja's change). */
   series: number[];
   detailsId: string;
+  /** Favorite with no price in this league (poe.ninja does not list it). */
+  noPrice?: boolean;
 }
 
 export type SortKey = 'name' | 'div' | 'ex' | 'change';
@@ -42,6 +44,8 @@ export type SortKey = 'name' | 'div' | 'ex' | 'change';
 export interface Fav {
   k: string;
   id: string;
+  /** Item name, kept so a favorite with no price can still be listed. */
+  n?: string;
 }
 
 export const FAV_KEY = 'gde.econ.fav.v1';
@@ -79,6 +83,8 @@ export class EconomyState {
 
   /** When each loaded category was downloaded. */
   readonly times = signal<Record<string, number>>({});
+  /** Per category: items poe.ninja knows but has no price for in this league. */
+  readonly unpriced = signal<Record<string, Record<string, { name: string; image: string }>>>({});
 
   readonly currencyRows = computed(() => this.data()['Currency'] ?? []);
 
@@ -162,6 +168,7 @@ export class EconomyState {
       detailsId: l.detailsId,
     }));
     this.data.update((d) => ({ ...d, [kind]: rows }));
+    this.unpriced.update((u) => ({ ...u, [kind]: r.data!.unpriced ?? {} }));
     this.times.update((t) => ({ ...t, [kind]: at }));
   }
 
@@ -227,7 +234,36 @@ export class EconomyState {
 
   toggleFav(r: Row, ev?: Event): void {
     ev?.stopPropagation();
-    this.favs.update((l) => (this.isFav(r) ? l.filter((f) => !(f.k === r.kind && f.id === r.id)) : [...l, { k: r.kind, id: r.id }]));
+    this.favs.update((l) => (this.isFav(r) ? l.filter((f) => !(f.k === r.kind && f.id === r.id)) : [...l, { k: r.kind, id: r.id, n: r.name }]));
+  }
+
+  /**
+   * Favorites list: the priced rows, plus a "no price" row for a favorite poe.ninja does not list
+   * in this league or whose category failed to load (otherwise it would count in the menu but never show up).
+   */
+  favRows(): Row[] {
+    const all = this.data();
+    const out: Row[] = [];
+    for (const f of this.favs()) {
+      const list = all[f.k];
+      // Category still loading: wait. Loading over and still missing (download failed): list it without price.
+      if (!list && this.busy()) continue;
+      const row = list?.find((r) => r.id === f.id);
+      if (row) {
+        out.push(row);
+        continue;
+      }
+      const u = this.unpriced()[f.k]?.[f.id];
+      const name = u?.name || f.n || f.id;
+      const icon = this.icons.get(name) || (u?.image ? CDN + u.image : '');
+      out.push({ kind: f.k, id: f.id, name, icon, div: 0, ex: null, change: null, series: [], detailsId: '', noPrice: true });
+    }
+    return out;
+  }
+
+  /** Local picture of a currency (empty while the icons are not loaded). */
+  orbIcon(name: string): string {
+    return this.icons.get(name);
   }
 
   /** Category name in the game language (official English or PoE2DB Portuguese). */
@@ -241,6 +277,8 @@ export class EconomyState {
   }
 
   fmt(n: number): string {
+    // Tiny prices keep two significant digits ("0.0039"), so they never show up as 0.
+    if (n > 0 && n < 0.01) return n.toLocaleString(this.i18n.locale(), { maximumSignificantDigits: 2 });
     const r = n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
     return r.toLocaleString(this.i18n.locale());
   }

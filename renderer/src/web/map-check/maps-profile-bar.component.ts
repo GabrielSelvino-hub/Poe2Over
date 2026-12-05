@@ -68,6 +68,8 @@ export class MapsProfileBarComponent {
     if (!f) return;
     if (f.action === 'new') {
       if (!f.text.trim()) return;
+      // A name already in use: the form stays open so the player can pick another one.
+      if (this.taken(f.text)) return this.state.flash(this.i18n.t('map.profile.exists'));
       if (f.kind === 'build') this.maps.createProfile(f.text);
       else this.maps.createFarm(f.text, f.preset);
       this.state.form.set(null);
@@ -95,11 +97,20 @@ export class MapsProfileBarComponent {
     afterNextRender(() => this.host.nativeElement.querySelector<HTMLInputElement>('.rn, .prof-form .txt')?.focus(), { injector: this.injector });
   }
 
+  /** Name already used, also as shown on screen (the default risk profile is shown translated, e.g. "Default"). */
+  private taken(name: string, except = ''): boolean {
+    const t = name.trim().toLowerCase();
+    return this.names().some((n) => n !== except && (n.toLowerCase() === t || (this.kind() === 'build' && this.state.profileLabel(n).toLowerCase() === t)));
+  }
+
   protected commitRename(ev: Event): void {
     const r = this.state.renaming();
     if (!r || r.kind !== this.kind()) return;
     const to = (ev.target as HTMLInputElement).value;
-    if (r.kind === 'build') this.maps.renameProfile(r.from, to);
+    // The default profile is shown translated: leaving that text as is is not a rename.
+    if (r.kind === 'build' && to === this.state.profileLabel(r.from)) return void this.state.renaming.set(null);
+    if (to.trim() !== r.from && this.taken(to, r.from)) this.state.flash(this.i18n.t('map.profile.exists'));
+    else if (r.kind === 'build') this.maps.renameProfile(r.from, to);
     else this.maps.renameFarm(r.from, to);
     this.state.renaming.set(null);
   }

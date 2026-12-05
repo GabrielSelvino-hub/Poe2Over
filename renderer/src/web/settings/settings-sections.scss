@@ -12,6 +12,11 @@ select.file {
   margin-top: 30px;
 }
 
+/* Rows that only matter while their overlay is on. */
+.sub.off {
+  opacity: 0.5;
+}
+
 .set-note.foot {
   margin-top: 22px;
 }

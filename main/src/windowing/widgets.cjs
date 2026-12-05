@@ -171,6 +171,17 @@ function registerWidgetIpc() {
       obsMirror.obsPushOverlay(kind);
     }, DRAG_MS);
   });
+  // Settings › Overlays "Restore": back to the starting corner (also when the widget is closed: used next time it opens).
+  ipcMain.on('widget:reset-position', (_e, kind) => {
+    if (!WIDGET_KINDS.includes(kind)) return;
+    delete widgetPos[kind];
+    if (widgetStore) widgetStore.write(widgetPos);
+    const win = widgetWins[kind];
+    if (!win || win.isDestroyed()) return;
+    const z = kindZoom(kind);
+    win.setBounds({ ...widgetDefaultPosition(kind), width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
+    obsMirror.obsPushOverlay(kind);
+  });
   ipcMain.on('widget:drag-end', (_e, kind) => {
     if (!widgetDrag[kind]) return;
     clearInterval(widgetDrag[kind]);

@@ -81,6 +81,8 @@ export class RegexState {
 
   /** Saved search being customized: saving in Create updates it instead of adding a new one. */
   readonly fromSaved = signal<string | null>(null);
+  /** Search saved last from Create: saving again with other choices makes a new search instead of replacing it. */
+  justSavedId: string | null = null;
 
   /** The Create choices, stored with the saved search. */
   vendorSel(): SavedVendorSel {
@@ -103,6 +105,7 @@ export class RegexState {
     this.maxReqLevel.set(sel.maxReqLevel);
     this.saveName.set(from?.name ?? '');
     this.fromSaved.set(from?.id ?? null);
+    this.justSavedId = null;
     this.tab.set('vendor');
   }
 
@@ -229,11 +232,15 @@ export class RegexState {
   }
 
   deleteSaved(id: string): void {
+    const item = this.cfg.config().regex.saved.find((s) => s.id === id);
+    if (!item || !confirm(this.i18n.t('regex.saved.deleteConfirm', { name: item.name }))) return;
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.filter((s) => s.id !== id) } }));
     if (this.savedSel() === id) this.savedSel.set(null);
   }
 
   async copy(text: string): Promise<void> {
+    // Over the game limit the search would be cut in the middle of a term and match the wrong items.
+    if (text.length > this.limit) return this.flash(this.i18n.t('regex.saved.tooLong', { n: this.limit }));
     try {
       await bridge.clipboard.write(text);
       this.flash(this.i18n.t('regex.copied'));

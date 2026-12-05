@@ -35,10 +35,25 @@
 }
 
 @for (g of hotkeyGroups; track g.id) {
-  <h3 class="set-group">{{ 'set.hk.group.' + g.id | t }}</h3>
+  <h3 class="set-group" [class.gap]="!$first">{{ 'set.hk.group.' + g.id | t }}</h3>
+  @if (g.id === 'game') {
+    <!-- The omnikey can be turned off to copy items by hand -->
+    <label class="set-row">
+      <div class="set-label">
+        <span class="t">{{ 'settings.omnikeyEnabled' | t }}</span>
+        <span class="d">{{ 'fs.omnikey.note' | t }}</span>
+      </div>
+      <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().itemInfo.omnikey" (change)="state.patchBool('itemInfo', 'omnikey', $event)" /></div>
+    </label>
+  }
   @for (h of g.keys; track h) {
-    <div class="set-row">
-      <div class="set-label"><span class="t">{{ 'settings.hk.' + h | t }}</span></div>
+    <div class="set-row" [class.off]="h === 'omnikey' && !state.c().itemInfo.omnikey">
+      <div class="set-label">
+        <span class="t">{{ 'settings.hk.' + h | t }}</span>
+        @if (hint[h]; as d) {
+          <span class="d">{{ d | t }}</span>
+        }
+      </div>
       <div class="set-ctrl"><app-hotkey-field [name]="h" /></div>
     </div>
   }

@@ -1,6 +1,5 @@
-// Map overlay settings.
+// Settings › Regex and maps: putting the map criteria back to the default (the waystone overlay switch is in Settings › Overlays).
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ConfigService } from '../background/config.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { SETTINGS_PANEL_STYLES } from '../ui/settings-panel.styles';
 import { MapInfoService } from './map-info.service';
@@ -15,12 +14,7 @@ import { MapInfoService } from './map-info.service';
 })
 export class MapsSettingsComponent {
   protected maps = inject(MapInfoService);
-  protected cfg = inject(ConfigService);
   private i18n = inject(I18n);
-
-  protected opt(key: 'enabled', ev: Event): void {
-    this.cfg.patch('mapInfo', { [key]: (ev.target as HTMLInputElement).checked });
-  }
 
   protected reset(): void {
     if (confirm(this.i18n.t('map.resetConfirm'))) this.maps.resetAll();

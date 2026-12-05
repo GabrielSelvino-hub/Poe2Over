@@ -15,6 +15,6 @@
       <app-icon name="chevronRight" [size]="15" class="chev" />
     </button>
   } @empty {
-    <p class="muted pad">{{ 'regex.saved.empty' | t }}</p>
+    <p class="muted pad">{{ (state.savedFilter().trim() ? 'regex.saved.noMatch' : 'regex.saved.empty') | t }}</p>
   }
 </div>

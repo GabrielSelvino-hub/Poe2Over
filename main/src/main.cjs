@@ -19,7 +19,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { JsonStore } = require('./host-files/store.cjs');
 const storeProblem = require('./host-files/store-problem.cjs');
-const { foregroundInfo } = require('./app/win32.cjs');
+const { foregroundInfo, watchForeground } = require('./app/win32.cjs');
 const { TradeClient } = require('./trade/trade.cjs');
 const { Updater } = require('./app/updater.cjs');
 const { ChannelWatcher } = require('./app/channel.cjs');
@@ -174,6 +174,9 @@ app.whenReady().then(() => {
   envTimer = setInterval(safeTick('pollEnv', () => gameFocus.pollEnv()), 1000);
   // Game focus is checked every 250 ms so hotkeys apply as soon as the game gains focus.
   focusTimer = setInterval(safeTick('syncHotkeys', () => gameFocus.syncHotkeys()), 250);
+  // Like Exiled Exchange 2: Windows tells right away when the foreground window changes, so a key pressed just after the
+  // game gets focus already works (the two timers above stay as a fallback).
+  dlog('aviso de troca de janela', { ativo: watchForeground(safeTick('foreground', () => gameFocus.syncHotkeys())) });
 
   if (process.env.GDE_SNAPSHOT_DIR) snapshot.runSnapshot();
 });

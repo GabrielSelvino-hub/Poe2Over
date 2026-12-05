@@ -35,13 +35,6 @@
         <app-regex-settings />
         <app-maps-settings />
       }
-      @case ('item') {
-        <header class="set-head">
-          <h2>{{ 'set.nav.item' | t }}</h2>
-          <p>{{ 'set.item.sub' | t }}</p>
-        </header>
-        <app-item-settings />
-      }
       @case ('price') { <app-settings-price /> }
       @case ('pob') { <app-settings-pob /> }
       @case ('obs') { <app-settings-obs /> }

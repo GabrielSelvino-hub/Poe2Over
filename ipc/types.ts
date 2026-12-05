@@ -518,6 +518,8 @@ export interface ExiladoPriceApi {
           spark: number[];
         }
       >;
+      /** Items with no price in this league (name and image only). */
+      unpriced?: Record<string, { name: string; image: string }>;
     } | null>
   >;
 }
@@ -597,6 +599,8 @@ export interface ExiladoBridge {
     size(kind: WidgetKind, height: number): void;
     dragStart(kind: WidgetKind): void;
     dragEnd(kind: WidgetKind): void;
+    /** Back to the starting position (Settings › Overlays). */
+    resetPosition(kind: WidgetKind): void;
   };
   hud: {
     sendState(s: HudSnapshot): void;

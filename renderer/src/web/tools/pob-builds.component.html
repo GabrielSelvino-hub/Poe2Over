@@ -25,7 +25,7 @@
 
 @if (pob.error()) {
   <div class="err-banner">
-    <span>{{ pob.error() }}</span>
+    <span [title]="pob.errorDetail()">{{ pob.error() }}</span>
     <button class="x-btn" (click)="pob.clearError()" aria-label="close">×</button>
   </div>
 }
@@ -52,7 +52,7 @@
               <input class="rename-inp" [ngModel]="editingName()" (ngModelChange)="editingName.set($event)" (keydown.enter)="saveRename(prof.id)" (keydown.escape)="editingId.set('')" />
               <button class="icon-btn" (click)="saveRename(prof.id)" [attr.aria-label]="'pob.profiles.rename' | t"><app-icon name="check" [size]="14" /></button>
             } @else {
-              <button class="prof-main" (click)="pob.selectProfile(prof.id)">
+              <button class="prof-main" (click)="selectBuild(prof.id)">
                 <span class="pname">{{ prof.name }}</span>
                 <span class="pmeta">
                   <span class="tag">{{ 'pob.profiles.source.' + prof.sourceKind | t }}</span>
@@ -125,19 +125,19 @@
             @if (itemSetOptions().length > 1) {
               <label class="field">
                 <span class="lbl">{{ 'pob.presets.itemSet' | t }}</span>
-                <app-select [options]="itemSetOptions()" [value]="itemSetValue()" (valueChange)="pob.updatePreset({ itemSetId: $any($event) })" [sort]="false" />
+                <app-select [options]="itemSetOptions()" [value]="itemSetValue()" (valueChange)="changePreset({ itemSetId: $any($event) })" [sort]="false" />
               </label>
             }
             @if (treeSetOptions().length > 1) {
               <label class="field">
                 <span class="lbl">{{ 'pob.presets.treeSet' | t }}</span>
-                <app-select [options]="treeSetOptions()" [value]="treeSetValue()" (valueChange)="pob.updatePreset({ treeSetId: $any($event) })" [sort]="false" />
+                <app-select [options]="treeSetOptions()" [value]="treeSetValue()" (valueChange)="changePreset({ treeSetId: $any($event) })" [sort]="false" />
               </label>
             }
             @if (loadoutOptions().length > 1) {
               <label class="field">
                 <span class="lbl">{{ 'pob.presets.loadout' | t }}</span>
-                <app-select [options]="loadoutOptions()" [value]="loadoutValue()" (valueChange)="pob.updatePreset({ loadoutId: $any($event) })" [sort]="false" />
+                <app-select [options]="loadoutOptions()" [value]="loadoutValue()" (valueChange)="changePreset({ loadoutId: $any($event) })" [sort]="false" />
               </label>
             }
           </div>

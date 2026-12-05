@@ -154,14 +154,16 @@ function hidePrice() {
  */
 function startPriceCheck(locked) {
   const now = Date.now();
-  // Key auto-repeat (starts ~500 ms later): ignored while waiting for the item or right after opening.
+  // Key auto-repeat (starts ~500 ms later) and a press right after opening are ignored. A new press while still waiting
+  // for the item sends the copy again and restarts the wait (like Exiled Exchange 2): when the game missed the first copy,
+  // pressing again used to do nothing for 1.5 s.
   // Logged so a "nothing happened" report can be told apart from a key that never reached the app.
-  const busy = now - priceState.lastKey < 350 ? 'repetida' : priceState.pending ? 'esperando item' : priceState.visible && now - priceState.shownAt < 1200 ? 'recém-aberta' : '';
+  const busy = now - priceState.lastKey < 350 ? 'repetida' : !priceState.pending && priceState.visible && now - priceState.shownAt < 1200 ? 'recém-aberta' : '';
   if (busy) {
     dlog('preço: tecla ignorada', { motivo: busy });
     return;
   }
-  dlog('preço: tecla', { locked: !!locked });
+  dlog('preço: tecla', { locked: !!locked, deNovo: !!priceState.pending });
   priceState.lastKey = now;
   const fg = foregroundInfo();
   const ours = !!shared.priceWin && !shared.priceWin.isDestroyed() && shared.priceWin.isFocused();

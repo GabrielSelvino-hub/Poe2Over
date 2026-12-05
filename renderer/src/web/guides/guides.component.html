@@ -11,11 +11,11 @@
       @for (g of filtered(); track g.id) {
         <app-guide-card [g]="g" />
       } @empty {
-        <p class="empty">{{ 'guides.empty' | t }}</p>
+        <p class="empty">{{ emptyKey() | t }}</p>
       }
     </div>
 
-    <p class="lib-note">{{ 'guides.count' | t: { n: filtered().length } }}</p>
+    <p class="lib-note">{{ (filtered().length === 1 ? 'guides.count.one' : 'guides.count') | t: { n: filtered().length } }}</p>
   } @else {
     <!-- ===================== Reader ===================== -->
     @let g = state.guide()!;

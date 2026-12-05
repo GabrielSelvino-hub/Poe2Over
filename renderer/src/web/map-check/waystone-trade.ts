@@ -25,10 +25,15 @@ export interface WaystoneTradeOptions {
   /** "Players in area are #% delirious": yes = must have it, no = must not have it. */
   delirious?: FlagState;
   sanctified?: FlagState;
-  /** Item rarity (map_iir), pack size (map_packsize) and waystone drop chance (map_bonus): minimums in %. */
+  /**
+   * Waystone properties, minimums in %: item rarity (map_iir), pack size (map_packsize), waystone drop chance (map_bonus),
+   * monster rarity (map_rare_monsters) and monster effectiveness (map_magic_monsters: the site shows it as "Monster Effectiveness").
+   */
   itemRarity?: number;
   packSize?: number;
   dropChance?: number;
+  monsterRarity?: number;
+  effectiveness?: number;
   /** Trade ids (e.g. "explicit.stat_123") of the wanted modifiers. */
   want?: string[];
   /** "all" = every wanted modifier; "any" = at least one. */
@@ -62,6 +67,8 @@ export function buildWaystoneTradeQuery(o: WaystoneTradeOptions = {}): Record<st
   if (positive(o.itemRarity)) mapFilters['map_iir'] = { min: o.itemRarity };
   if (positive(o.packSize)) mapFilters['map_packsize'] = { min: o.packSize };
   if (positive(o.dropChance)) mapFilters['map_bonus'] = { min: o.dropChance };
+  if (positive(o.monsterRarity)) mapFilters['map_rare_monsters'] = { min: o.monsterRarity };
+  if (positive(o.effectiveness)) mapFilters['map_magic_monsters'] = { min: o.effectiveness };
   if (Object.keys(mapFilters).length) filters['map_filters'] = { disabled: false, filters: mapFilters };
 
   const misc: Record<string, unknown> = {};

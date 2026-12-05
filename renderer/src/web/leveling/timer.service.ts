@@ -37,7 +37,7 @@ export function formatSeconds(total: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-export type TimerReason = '' | 'manual' | 'focus' | 'afk' | 'hideout' | 'login';
+export type TimerReason = '' | 'off' | 'manual' | 'focus' | 'afk' | 'hideout' | 'login';
 
 /**
  * TimerService — campaign Total/Act timer.
@@ -67,6 +67,7 @@ export class TimerService {
   readonly pauseReason = computed<TimerReason>(() => {
     const t = this.cfg.config().timer;
     const env = this.log.env();
+    if (!t.enabled) return 'off';
     if (this.manualPause()) return 'manual';
     if (this.log.onLoginScreen()) return 'login';
     if (t.pauseInHideout && this.data.isHideout(this.log.areaId())) return 'hideout';
@@ -148,7 +149,7 @@ export class TimerService {
     const delta = Math.min(2, (now - this.lastTick) / 1000);
     this.lastTick = now;
     const r = this.run();
-    if (!this.cfg.config().timer.enabled || !r || r.finished || this.pauseReason()) return;
+    if (!r || r.finished || this.pauseReason()) return;
     const acts = [...r.acts];
     acts[this.currentAct() - 1] += delta;
     this.run.set({ ...r, acts });

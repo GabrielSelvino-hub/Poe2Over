@@ -38,6 +38,8 @@ export class ModRegexStore {
 
   /** Saved search being customized in a builder: saving there updates it instead of adding a new one. */
   readonly fromSaved = signal<{ kind: ModKind; id: string; name: string } | null>(null);
+  /** Search saved last from Create: saving again with other choices makes a new search instead of replacing it. */
+  justSavedId: string | null = null;
   /** Builder that must open on Create (set by "Customize", read once by the builder). */
   readonly openCreate = signal<ModKind | null>(null);
 
@@ -45,6 +47,7 @@ export class ModRegexStore {
   openSaved(kind: ModKind, sel: SavedModSel, from: { id: string; name: string }): void {
     this.selections.update((s) => ({ ...s, [kind]: { ...sel } }));
     this.fromSaved.set({ kind, ...from });
+    this.justSavedId = null;
     this.openCreate.set(kind);
     this.category.set(kind);
   }

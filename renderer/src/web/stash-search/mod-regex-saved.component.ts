@@ -5,6 +5,7 @@ import { I18n, TPipe } from '../i18n/i18n';
 import type { SavedString } from '../background/models';
 import { IconComponent } from '../ui/icon.component';
 import { ModRegexStore, type ModKind } from './mod-regex.store';
+import { SEARCH_LIMIT } from './regex';
 import { isModSel } from './saved-sel';
 
 /** Saved searches of one tablet, relic or base builder: filter, open, star, copy, customize (back to Create), rename and delete. */
@@ -57,10 +58,18 @@ export class ModRegexSavedComponent {
   }
 
   protected remove(id: string): void {
+    const item = this.cfg.config().regex.saved.find((s) => s.id === id);
+    if (!item || !confirm(this.i18n.t('regex.saved.deleteConfirm', { name: item.name }))) return;
     this.cfg.update((c) => ({ ...c, regex: { ...c.regex, saved: c.regex.saved.filter((s) => s.id !== id) } }));
   }
 
   protected async copy(text: string): Promise<void> {
+    // Over the game limit the search would be cut in the middle of a term and match the wrong items.
+    if (text.length > SEARCH_LIMIT) {
+      this.toast.set(this.i18n.t('regex.saved.tooLong', { n: SEARCH_LIMIT }));
+      setTimeout(() => this.toast.set(''), 2200);
+      return;
+    }
     if (!(await bridge.clipboard.write(text).catch(() => false))) return;
     this.toast.set(this.i18n.t('regex.copied'));
     setTimeout(() => this.toast.set(''), 2200);

@@ -69,7 +69,7 @@
 
   <div class="foot">
     @if (skipped().length) {
-      <p class="muted warn" [title]="skipped().join(', ')"><app-icon name="info" [size]="16" /> {{ 'mp.t.skipped' | t }}</p>
+      <p class="muted warn"><app-icon name="info" [size]="16" /> {{ 'mp.t.skipped' | t: { names: skipped().join(', ') } }}</p>
     } @else {
       <span></span>
     }

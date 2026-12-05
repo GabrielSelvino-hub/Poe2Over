@@ -2,7 +2,7 @@
   <span class="lbl">{{ (kind() === 'build' ? 'mp.build' : 'mp.farm') | t }}</span>
   <div class="prof-row">
     @if (renaming()) {
-      <input class="txt rn" type="text" maxlength="40" [value]="active()" (keydown.enter)="commitRename($event)" (keydown.escape)="state.renaming.set(null)" (blur)="commitRename($event)" [attr.aria-label]="'map.profile.rename' | t" />
+      <input class="txt rn" type="text" maxlength="40" [value]="kind() === 'build' ? state.profileLabel(active()) : active()" (keydown.enter)="commitRename($event)" (keydown.escape)="state.renaming.set(null)" (blur)="commitRename($event)" [attr.aria-label]="'map.profile.rename' | t" />
     } @else {
       <app-select [options]="options()" [value]="active()" (valueChange)="choose($any($event))" />
     }

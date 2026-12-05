@@ -169,24 +169,28 @@
           "t": "code",
           "label": "Elemental resistances",
           "pattern": "\"re res|ld res|ng res\"",
+          "patternPt": "",
           "note": "Highlights pieces with fire, cold or lightning resistance."
         },
         {
           "t": "code",
           "label": "Life and resistances",
           "pattern": "\"m life|re res|ld res|ng res\"",
+          "patternPt": "",
           "note": "Good for the daily campaign: maximum life or any elemental resistance."
         },
         {
           "t": "code",
           "label": "Rings and amulets with resistance",
           "pattern": "\"s: ri|s: am\" \"re res|ld res|ng res|os res|l ele\"",
+          "patternPt": "",
           "note": "Only rings and amulets, and only those with some resistance (including chaos and \"all elemental\")."
         },
         {
           "t": "code",
           "label": "Chaos resistance",
           "pattern": "\"os res\"",
+          "patternPt": "",
           "note": "For when chaos starts to hurt, in the later acts."
         },
         {

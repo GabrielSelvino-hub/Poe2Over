@@ -26,9 +26,7 @@ export class EconomyTableComponent {
       // With text in the search, looks in all categories (the ones already loaded).
       list = Object.values(all).flat();
     } else if (this.state.view() === 'fav') {
-      list = this.state.favs()
-        .map((f) => (all[f.k] ?? []).find((r) => r.id === f.id))
-        .filter((r): r is Row => !!r);
+      list = this.state.favRows();
     } else {
       list = all[this.state.view()] ?? [];
     }
@@ -55,6 +53,7 @@ export class EconomyTableComponent {
   }
 
   protected pick(r: Row): void {
+    if (r.noPrice) return;
     this.state.selected.set({ kind: r.kind, id: r.id });
   }
 

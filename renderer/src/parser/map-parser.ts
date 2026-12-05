@@ -30,6 +30,7 @@ export interface MapInfo {
   mods: MapModHit[];
   unknown: string[];
   corrupted: boolean;
+  sanctified: boolean;
   /** Highest rating among the modifiers (sets the border color). */
   danger: number;
 }
@@ -86,6 +87,7 @@ export function parseMap(
     mods: [],
     unknown: [],
     corrupted: item.corrupted,
+    sanctified: item.sanctified,
     danger: 0,
   };
 

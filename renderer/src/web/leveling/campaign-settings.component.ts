@@ -4,25 +4,17 @@ import { bridge } from '../background/bridge';
 import { ConfigService } from '../background/config.service';
 import { TPipe } from '../i18n/i18n';
 import { LogWatcherService } from '../background/log-watcher.service';
-import { HotkeyFieldComponent } from '../ui/hotkey-field.component';
 import { SETTINGS_PANEL_STYLES } from '../ui/settings-panel.styles';
 
-/** Campaign settings: guide, timer, HUD and navigation hotkeys. */
+/** Campaign settings: guide and timer (the HUD is in Settings › Overlays, the hotkeys in Settings › Hotkeys). */
 @Component({
   selector: 'app-campaign-settings',
-  imports: [TPipe, FormsModule, HotkeyFieldComponent],
+  imports: [TPipe, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: SETTINGS_PANEL_STYLES,
   template: `
     <div class="panel">
       <h3 class="set-group">{{ 'settings.guide' | t }}</h3>
-      <label class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'settings.leagueStart' | t }}</span>
-          <span class="d">{{ 'fs.leagueStart.d' | t }}</span>
-        </div>
-        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().guide.leagueStart" (change)="bool('guide', 'leagueStart', $event)" /></div>
-      </label>
       <label class="set-row">
         <div class="set-label">
           <span class="t">{{ 'settings.showOptionals' | t }}</span>
@@ -71,7 +63,7 @@ import { SETTINGS_PANEL_STYLES } from '../ui/settings-panel.styles';
         <div class="set-label">
           <span class="t">{{ 'settings.afkSeconds' | t }}</span>
         </div>
-        <div class="set-ctrl"><input type="number" min="5" max="600" class="num" [ngModel]="c().timer.afkSeconds" (change)="setAfk($any($event.target).value)" /></div>
+        <div class="set-ctrl"><input type="number" min="5" max="600" class="num" [ngModel]="c().timer.afkSeconds" (change)="setAfk($any($event.target))" /></div>
       </div>
       <label class="set-row">
         <div class="set-label">
@@ -79,59 +71,6 @@ import { SETTINGS_PANEL_STYLES } from '../ui/settings-panel.styles';
         </div>
         <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().timer.pauseInHideout" (change)="bool('timer', 'pauseInHideout', $event)" /></div>
       </label>
-
-      <h3 class="set-group gap">{{ 'settings.hud' | t }}</h3>
-      <label class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'settings.hudEnabled' | t }}</span>
-          <span class="d">{{ 'fs.hud.d' | t }}</span>
-        </div>
-        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.enabled" (change)="bool('hud', 'enabled', $event)" /></div>
-      </label>
-      <label class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'settings.hudOnlyGame' | t }}</span>
-        </div>
-        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.onlyWithGame" (change)="bool('hud', 'onlyWithGame', $event)" /></div>
-      </label>
-      <label class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'settings.hudCampaignOnly' | t }}</span>
-          <span class="d">{{ 'fs.hudCampaignOnly.d' | t }}</span>
-        </div>
-        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.hideOutsideCampaign" (change)="bool('hud', 'hideOutsideCampaign', $event)" /></div>
-      </label>
-      <label class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'settings.hudTimers' | t }}</span>
-        </div>
-        <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="c().hud.showTimers" (change)="bool('hud', 'showTimers', $event)" /></div>
-      </label>
-      <div class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'settings.hudOpacity' | t }}</span>
-        </div>
-        <div class="set-ctrl">
-          <input type="range" min="0.4" max="1" step="0.02" [value]="c().hud.opacity" (input)="setOpacity($any($event.target).value)" />
-          <span class="val">{{ (c().hud.opacity * 100).toFixed(0) }}%</span>
-        </div>
-      </div>
-      <div class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'fs.hudPos' | t }}</span>
-          <span class="d">{{ 'fs.hudPos.d' | t }}</span>
-        </div>
-        <div class="set-ctrl"><button class="btn small" (click)="resetHud()">{{ 'fs.hudPos.btn' | t }}</button></div>
-      </div>
-
-      <h3 class="set-group gap">{{ 'settings.hotkeys' | t }}</h3>
-      <p class="set-note">{{ 'set.hotkeys.sub' | t }}</p>
-      @for (h of keys; track h) {
-        <div class="set-row">
-          <div class="set-label"><span class="t">{{ 'settings.hk.' + h | t }}</span></div>
-          <div class="set-ctrl"><app-hotkey-field [name]="h" /></div>
-        </div>
-      }
     </div>
   `,
 })
@@ -139,26 +78,21 @@ export class CampaignSettingsComponent {
   protected cfg = inject(ConfigService);
   protected log = inject(LogWatcherService);
   protected readonly isElectron = bridge.isElectron;
-  protected readonly keys = ['prev', 'next', 'pause', 'toggleHud'] as const;
 
   protected c() {
     return this.cfg.config();
   }
 
-  protected bool(section: 'guide' | 'timer' | 'hud', key: string, ev: Event): void {
+  protected bool(section: 'guide' | 'timer', key: string, ev: Event): void {
     this.cfg.patch(section, { [key]: (ev.target as HTMLInputElement).checked } as never);
   }
 
-  protected setAfk(v: number): void {
-    this.cfg.patch('timer', { afkSeconds: Math.max(5, Math.min(600, Math.round(Number(v) || 10))) });
-  }
-
-
-  protected setOpacity(v: number): void {
-    this.cfg.patch('hud', { opacity: Math.max(0.4, Math.min(1, Number(v))) });
-  }
-
-  protected resetHud(): void {
-    bridge.hud.resetPosition();
+  protected setAfk(input: HTMLInputElement): void {
+    const current = this.c().timer.afkSeconds;
+    const typed = input.value.trim() === '' ? NaN : Number(input.value);
+    const afkSeconds = Number.isFinite(typed) ? Math.max(5, Math.min(600, Math.round(typed))) : current;
+    this.cfg.patch('timer', { afkSeconds });
+    // Empty or invalid text keeps the saved value: show it again (ngModel does not refresh when nothing changed).
+    input.value = String(afkSeconds);
   }
 }

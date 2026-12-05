@@ -8,6 +8,11 @@ import { I18n } from '../i18n/i18n';
 import { MapInfoService } from '../map-check/map-info.service';
 import { ItemLangService } from './item-lang.service';
 
+/** Lowest rating with a skull (rating 1 = easy, no skull). */
+const DANGER_RANK = 2;
+/** Id of the "unknown modifiers" rating (map-mods.json). */
+const UNKNOWN_ID = '000';
+
 @Injectable()
 export class ItemInfoState {
   private i18n = inject(I18n);
@@ -33,33 +38,22 @@ export class ItemInfoState {
   readonly expanded = signal(false);
 
   /**
-   * Waystone summary: the modifiers that matter (rating 3–4; or 2 if there is none)
-   * stay in view, the rest goes to "See others".
+   * Waystone summary: every modifier with a skull (rating 2–4) goes to "Avoid", worst first, plus one
+   * "Unknown modifiers" row when some lines were not recognized; starred ones go to "Find"; the easy ones
+   * (rating 1) stay in "See all". Neutral modifiers (rating 0) are never listed.
    */
   readonly verdict = computed(() => {
     const mp = this.mapInfo();
     const empty = [] as MapModHit[];
-    if (!mp) return { key: empty, wanted: empty, rest: empty, interest: 0, dangerText: '' };
-    // Points of attention: ratings 3–4 (or 2, if there is nothing worse).
-    const cut = mp.mods.some((m) => m.rank >= 3) ? 3 : 2;
-    const key = mp.mods.filter((m) => m.rank >= cut);
-    const wanted = mp.mods.filter((m) => (m.interest ?? 0) > 0 && m.rank < cut).sort((x, y) => (y.interest ?? 0) - (x.interest ?? 0));
-    // Neutral modifiers (rank 0) never show up in the full list.
-    const rest = mp.mods.filter((m) => m.rank < cut && !(m.interest ?? 0) && m.rank !== 0);
-    // Map interest: the highest star among the mods; properties that reach the minimum count as desirable.
-    let interest = Math.max(0, ...mp.mods.map((m) => m.interest ?? 0));
-    if (!interest && mp.summary.some((s) => s.ok)) interest = 1;
-    const n = key.length;
-    const one = n === 1 ? '1' : 'N';
-    const dangerText =
-      mp.danger >= 4
-        ? this.i18n.t('map.verdict.avoid' + one, { n })
-        : mp.danger === 3
-          ? this.i18n.t('map.verdict.danger' + one, { n })
-          : mp.danger === 2
-            ? this.i18n.t('map.verdict.warn' + one, { n })
-            : this.i18n.t('map.verdict.ok');
-    return { key, wanted, rest, interest, dangerText };
+    if (!mp) return { key: empty, wanted: empty, rest: empty };
+    const key = mp.mods.filter((m) => m.rank >= DANGER_RANK);
+    if (mp.unknown.length && !this.maps.isHidden(UNKNOWN_ID) && this.maps.rank(UNKNOWN_ID) >= DANGER_RANK) {
+      key.push({ id: UNKNOWN_ID, type: 'area', label: this.maps.label(UNKNOWN_ID), value: '', rank: this.maps.rank(UNKNOWN_ID) });
+    }
+    key.sort((a, b) => b.rank - a.rank);
+    const wanted = mp.mods.filter((m) => (m.interest ?? 0) > 0 && m.rank < DANGER_RANK).sort((x, y) => (y.interest ?? 0) - (x.interest ?? 0));
+    const rest = mp.mods.filter((m) => m.rank > 0 && m.rank < DANGER_RANK && !(m.interest ?? 0));
+    return { key, wanted, rest };
   });
 
   /**

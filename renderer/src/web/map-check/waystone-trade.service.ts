@@ -64,11 +64,13 @@ const FALLBACK_CURRENCIES: TradeCurrency[] = [
 
 const FILTERS_KEY = 'gde.waystonetrade.v2';
 
-/** Starred waystone property → trade minimum filter. The others have no filter on the site. */
-const PROP_FILTER: Record<string, 'itemRarity' | 'packSize' | 'dropChance'> = {
+/** Starred waystone property → trade minimum filter. Item Quantity has no filter on the site. */
+const PROP_FILTER: Record<string, 'itemRarity' | 'packSize' | 'dropChance' | 'monsterRarity' | 'effectiveness'> = {
   'p-rarity': 'itemRarity',
   'p-pack': 'packSize',
   'p-waystones': 'dropChance',
+  'p-monsterRarity': 'monsterRarity',
+  'p-effectiveness': 'effectiveness',
 };
 
 export interface WaystoneTradeResult {
@@ -192,11 +194,13 @@ export class WaystoneTradeService {
         if (prop) props.push({ id, prop });
         else mods.push(id);
       }
-      // Property minimums are always required on the site; in "any" mode they cannot be OR-ed with other wanted
-      // modifiers, so they only become filters when they are mandatory anyway (search would be narrower than the regex).
-      const propsRequired = o.all || props.length + mods.length === 1;
+      // Property minimums are always required on the site (no "one or another"). In "any" mode only the properties
+      // with the most stars become filters (the author's choice); the others are reported as left out.
+      const usable = props.filter((p) => PROP_FILTER[p.id]);
+      const top = Math.max(0, ...usable.map((p) => this.maps.interest(p.id)));
       for (const { id, prop } of props) {
-        if (propsRequired && PROP_FILTER[id]) opts[PROP_FILTER[id]] = Math.max(1, mins[prop] ?? 0);
+        const required = o.all || this.maps.interest(id) === top;
+        if (required && PROP_FILTER[id]) opts[PROP_FILTER[id]] = Math.max(1, mins[prop] ?? 0);
         else skipped.push(id);
       }
       const r = tradeIdsFor(mods, match, 'want');

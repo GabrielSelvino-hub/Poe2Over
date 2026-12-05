@@ -171,30 +171,35 @@
           "t": "code",
           "label": "Nível 5: Shortbow",
           "pattern": "\"shortbow\"",
+          "patternPt": "",
           "note": "Destaca só os Shortbows do vendedor."
         },
         {
           "t": "code",
           "label": "Nível 16: Recurve Bow",
           "pattern": "\"recurve\"",
+          "patternPt": "",
           "note": "Destaca só os Recurve Bows."
         },
         {
           "t": "code",
           "label": "Níveis 28 e 33: Dualstring ou Cultist",
           "pattern": "\"dualstring|cultist\"",
+          "patternPt": "",
           "note": "Destaca as duas bases boas dessa faixa."
         },
         {
           "t": "code",
           "label": "Nível 45: Artillery Bow",
           "pattern": "\"artillery\"",
+          "patternPt": "",
           "note": "Destaca o grande degrau da campanha."
         },
         {
           "t": "code",
           "label": "Todos os degraus de uma vez",
           "pattern": "\"shortbow|recurve|dualstring|cultist|artillery\"",
+          "patternPt": "",
           "note": "Boa para deixar salva e usar em qualquer vendedor."
         },
         {

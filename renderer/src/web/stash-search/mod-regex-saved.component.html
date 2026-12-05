@@ -25,7 +25,7 @@
       <button class="ib danger" (click)="remove(s.id)" [title]="'regex.delete' | t"><app-icon name="trash" [size]="17" /></button>
     </div>
   } @empty {
-    <p class="muted pad">{{ 'regex.saved.empty' | t }}</p>
+    <p class="muted pad">{{ (savedFilter().trim() ? 'regex.saved.noMatch' : 'regex.saved.empty') | t }}</p>
   }
 </div>
 

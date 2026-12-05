@@ -91,8 +91,9 @@ function startHudHitTest() {
   if (hudHitTimer) return;
   hudHitTimer = true;
   const loop = () => {
-    // Far from the HUD an occasional check is enough; close to it, 25 ms so the first click is not lost.
-    const next = hudHitNear ? 25 : 100;
+    // Far from the HUD a check every 50 ms is enough; within 200 px of it, every 10 ms. With 100/25 ms a quick flick onto
+    // a button followed by a click (under ~100 ms) went through to the game: the arrows, × and drag handle "sometimes" failed.
+    const next = hudHitNear ? 10 : 50;
     setTimeout(loop, next);
     hudHitNear = false;
     hudHitTick();
@@ -107,6 +108,9 @@ function hudHitTick() {
   const p = screen.getCursorScreenPoint();
   const b = shared.hudWin.getBounds();
   // Outside the HUD window there is nothing to test (and the click is never ours).
+  // "Near" = within 200 px of the window: the fast checks start before the cursor arrives.
+  const NEAR = 200;
+  if (p.x >= b.x - NEAR && p.x <= b.x + b.width + NEAR && p.y >= b.y - NEAR && p.y <= b.y + b.height + NEAR) hudHitNear = true;
   if (p.x < b.x - 20 || p.x > b.x + b.width + 20 || p.y < b.y - 20 || p.y > b.y + b.height + 20) {
     if (hudHit && !isKeyDown(0x01)) {
       hudHit = false;
@@ -114,10 +118,9 @@ function hudHitTick() {
     }
     return;
   }
-  hudHitNear = true;
   const z = kindZoom('hud');
-  // 8 px margin: the mouse is released a bit BEFORE reaching the button, so the first click is not lost.
-  const m = 8;
+  // 16 px margin: the mouse is released a bit BEFORE reaching the button, so the first click is not lost.
+  const m = 16;
   const inside = hudRects.some((r) => p.x >= b.x + r.x * z - m && p.x <= b.x + (r.x + r.w) * z + m && p.y >= b.y + r.y * z - m && p.y <= b.y + (r.y + r.h) * z + m);
   // While the mouse button is held it is not released (clicking and dragging slightly outside still completes the click).
   if (!inside && hudHit && isKeyDown(0x01)) return;

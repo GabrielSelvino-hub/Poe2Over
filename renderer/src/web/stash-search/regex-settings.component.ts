@@ -2,25 +2,18 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ConfigService } from '../background/config.service';
 import { TPipe } from '../i18n/i18n';
 import type { AppConfig } from '../background/models';
-import { HotkeyFieldComponent } from '../ui/hotkey-field.component';
 import { SETTINGS_PANEL_STYLES } from '../ui/settings-panel.styles';
 
-/** Regex tab settings: quick menu key and behavior when a search is chosen. */
+/** Regex tab settings: how the quick menu behaves when a search is chosen (its key is in Settings › Hotkeys). */
 @Component({
   selector: 'app-regex-settings',
-  imports: [TPipe, HotkeyFieldComponent],
+  imports: [TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: SETTINGS_PANEL_STYLES,
   template: `
     <div class="panel">
       <h3 class="set-group">{{ 'settings.quick' | t }}</h3>
       <p class="set-note">{{ 'fs.quick.d' | t }}</p>
-      <div class="set-row">
-        <div class="set-label">
-          <span class="t">{{ 'fs.quickKey' | t }}</span>
-        </div>
-        <div class="set-ctrl"><app-hotkey-field name="regexMenu" /></div>
-      </div>
       <label class="set-row">
         <div class="set-label">
           <span class="t">{{ 'settings.quickFavs' | t }}</span>

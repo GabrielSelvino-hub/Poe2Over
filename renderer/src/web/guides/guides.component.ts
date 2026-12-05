@@ -104,6 +104,16 @@ export class GuidesComponent {
     return view === 'recent' ? [...list].sort((a, b) => s.recent.indexOf(a.id) - s.recent.indexOf(b.id)) : list;
   });
 
+  /** Empty library text: search or level hide everything, or the list/category itself is empty. */
+  protected readonly emptyKey = computed(() => {
+    if (this.state.query().trim() || this.state.level()) return 'guides.empty';
+    const view = this.state.view();
+    if (view === 'fav') return 'guides.emptyFav';
+    if (view === 'later') return 'guides.emptyLater';
+    if (view === 'recent') return 'guides.emptyRecent';
+    return 'guides.emptyCat';
+  });
+
   constructor() {
     this.icons.load();
     effect(() => {

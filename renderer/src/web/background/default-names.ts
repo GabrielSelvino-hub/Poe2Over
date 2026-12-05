@@ -22,6 +22,9 @@ const SEEDS: Record<string, Pair> = {
 
 const CATEGORY: Pair = { pt: 'Vendedor', en: 'Vendor' };
 
+/** Categories the app gives to saved searches (tablets and relics follow the game names, not the interface). */
+const CATEGORIES: Pair[] = [CATEGORY, { pt: 'Biblioteca', en: 'Library' }, { pt: 'Mapas', en: 'Maps' }, { pt: 'Bases de itens', en: 'Item bases' }];
+
 export const ALARM_PRESETS: Record<string, Pair> = {
   p1: { pt: 'Pausa rápida', en: 'Quick break' },
   p2: { pt: 'Verificar trade', en: 'Check trade' },
@@ -50,7 +53,11 @@ export function translateDefaults(cfg: AppConfig, to: UiLang): AppConfig {
     macros: { ...cfg.macros, items: cfg.macros.items.map((m) => ({ ...m, label: swapName(m.label, MACROS[m.id], to) })) },
     regex: {
       ...cfg.regex,
-      saved: cfg.regex.saved.map((s) => (SEEDS[s.id] ? { ...s, name: swapName(s.name, SEEDS[s.id], to), category: swapName(s.category, CATEGORY, to) } : s)),
+      saved: cfg.regex.saved.map((s) => ({
+        ...s,
+        name: swapName(s.name, SEEDS[s.id], to),
+        category: swapName(s.category, CATEGORIES.find((p) => s.category === p.pt || s.category === p.en), to),
+      })),
     },
   };
 }

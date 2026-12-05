@@ -183,7 +183,19 @@ export class PobBuildsComponent implements OnInit {
   }
 
   protected setContext(context: PobContext): void {
-    void this.pob.updatePreset({ context });
+    void this.changePreset({ context });
+  }
+
+  /** Map/Boss, item set, tree set or loadout changed: a comparison on screen is worked out again with the new choice. */
+  protected async changePreset(patch: Parameters<PobService['updatePreset']>[0]): Promise<void> {
+    const ok = await this.pob.updatePreset(patch);
+    if (ok && this.testResult()) await this.runTest();
+  }
+
+  /** Another build: the comparison on screen belonged to the old one, so it is worked out again. */
+  protected async selectBuild(id: string): Promise<void> {
+    await this.pob.selectProfile(id);
+    if (this.testResult()) await this.runTest();
   }
 
   /** "Test" on a trade listing: the listing goes to "Test copied item" on the Builds sub-tab. */

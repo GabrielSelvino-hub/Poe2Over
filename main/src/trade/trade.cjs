@@ -406,7 +406,10 @@ class TradeClient {
     const primary = j.core?.primary || 'divine';
     const pit = names.get(primary);
     if (pit && !lines[primary]) lines[primary] = { name: pit.name, value: 1, change: null, volume: null, detailsId: pit.detailsId || '', image: pit.image || '', spark: [] };
-    return { rates: j.core?.rates || {}, primary, lines, at: Date.now() };
+    // Items the site knows but has no price for this league (e.g. Mirror): a favorite of one still shows up, without price.
+    const unpriced = {};
+    for (const [id, it] of names) if (!lines[id]) unpriced[id] = { name: it.name || id, image: it.image || '' };
+    return { rates: j.core?.rates || {}, primary, lines, unpriced, at: Date.now() };
   }
 
   // ---- PoB2 upgrade search (port of PoB2's TradeQueryRequests) ----

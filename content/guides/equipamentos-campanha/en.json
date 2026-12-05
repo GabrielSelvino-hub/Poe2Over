@@ -168,30 +168,35 @@
           "t": "code",
           "label": "Level 5: Shortbow",
           "pattern": "\"shortbow\"",
+          "patternPt": "",
           "note": "Highlights only the vendor Shortbows."
         },
         {
           "t": "code",
           "label": "Level 16: Recurve Bow",
           "pattern": "\"recurve\"",
+          "patternPt": "",
           "note": "Highlights only the Recurve Bows."
         },
         {
           "t": "code",
           "label": "Levels 28 and 33: Dualstring or Cultist",
           "pattern": "\"dualstring|cultist\"",
+          "patternPt": "",
           "note": "Highlights the two good bases of this range."
         },
         {
           "t": "code",
           "label": "Level 45: Artillery Bow",
           "pattern": "\"artillery\"",
+          "patternPt": "",
           "note": "Highlights the big step of the campaign."
         },
         {
           "t": "code",
           "label": "All the steps at once",
           "pattern": "\"shortbow|recurve|dualstring|cultist|artillery\"",
+          "patternPt": "",
           "note": "Good to save and use at any vendor."
         },
         {

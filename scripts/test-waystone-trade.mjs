@@ -51,6 +51,10 @@ test('propriedades só com valor > 0', () => {
   assert.deepEqual(filtersOf({ itemRarity: 30, packSize: 0, dropChance: 200 }).map_filters.filters, { map_iir: { min: 30 }, map_bonus: { min: 200 } });
 });
 
+test('monster rarity e effectiveness viram filtros do site', () => {
+  assert.deepEqual(filtersOf({ monsterRarity: 45, effectiveness: 65 }).map_filters.filters, { map_rare_monsters: { min: 45 }, map_magic_monsters: { min: 65 } });
+});
+
 test('desejados: "todos" vira grupo and', () => {
   assert.deepEqual(statsOf({ want: ['explicit.stat_1', 'explicit.stat_2'], wantMode: 'all' }), [
     { type: 'and', filters: [{ id: 'explicit.stat_1' }, { id: 'explicit.stat_2' }] },

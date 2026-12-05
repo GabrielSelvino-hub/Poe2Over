@@ -62,6 +62,8 @@
 }
 
 .side-sep {
+  /* A long menu shrinks its children: without flex: none the 1px line collapses to 0. */
+  flex: none;
   height: 1px;
   margin: 14px 4px;
   background: var(--line-2);

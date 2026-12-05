@@ -127,9 +127,10 @@ export class DataService {
   }
 
   /** Game term (rarity, item state, category) in the language chosen for the game. */
-  term(key: string): string {
+  term(key: string, feminine = false): string {
     const t = GAME_TERMS[key];
-    return t ? (this.namesMode() === 'pt' ? t.pt : t.en) : key;
+    if (!t) return key;
+    return this.namesMode() === 'pt' ? (feminine ? (t.ptF ?? t.pt) : t.pt) : t.en;
   }
 
   namesMode(): 'en' | 'pt' {

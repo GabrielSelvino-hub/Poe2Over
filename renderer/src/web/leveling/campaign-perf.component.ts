@@ -40,10 +40,10 @@ export class CampaignPerfComponent {
     const best = this.state.best();
     const run = this.timer.run();
     if (!best || !run) return null;
-    const rows = this.state.perfActs().filter((a) => a.secs > 0 && a.rec > 0);
+    const rows = this.state.perfActs().filter((a) => a.comparable);
     if (!rows.length) return null;
     const d = rows.reduce((n, a) => n + (a.secs - a.rec), 0);
-    return { text: this.state.signed(d), neg: d < 0 };
+    return { text: this.state.signed(d), neg: d < 0, pos: d > 0 };
   });
 
   protected resetTimer(): void {

@@ -26,7 +26,7 @@
             <button class="chip small clear" (click)="clear()">{{ 'builds.clear' | t }}</button>
           }
         </div>
-        <span class="count">{{ 'builds.count' | t: { n: filtered().length } }}</span>
+        <span class="count">{{ (filtered().length === 1 ? 'builds.count.one' : 'builds.count') | t: { n: filtered().length } }}</span>
       </div>
     </div>
 

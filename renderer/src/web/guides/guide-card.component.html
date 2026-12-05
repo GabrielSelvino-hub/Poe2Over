@@ -1,13 +1,13 @@
 <div class="g-card" role="button" tabindex="0" (click)="open(g)" (keydown.enter)="$event.target === $event.currentTarget && open(g)">
-  <div class="g-art" aria-hidden="true">
+  <div class="g-art">
     @if (g.cover) {
-      <img [src]="g.cover" alt="" />
+      <img [src]="g.cover" alt="" aria-hidden="true" />
     } @else {
-      <app-icon name="hammer" [size]="64" [stroke]="1.1" />
+      <app-icon name="hammer" [size]="64" [stroke]="1.1" aria-hidden="true" />
     }
     <span class="g-actions">
-      <button type="button" [class.on]="state.isLater(g.id)" [title]="(state.isLater(g.id) ? 'guides.delLater' : 'guides.addLater') | t" (click)="state.toggle('later', g.id, $event)"><app-icon name="bookmark" [size]="17" /></button>
-      <button type="button" [class.on]="state.isFav(g.id)" [title]="(state.isFav(g.id) ? 'guides.delFav' : 'guides.addFav') | t" (click)="state.toggle('fav', g.id, $event)"><app-icon name="star" [size]="17" /></button>
+      <button type="button" [class.on]="state.isLater(g.id)" [title]="(state.isLater(g.id) ? 'guides.delLater' : 'guides.addLater') | t" [attr.aria-label]="(state.isLater(g.id) ? 'guides.delLater' : 'guides.addLater') | t" (click)="state.toggle('later', g.id, $event)"><app-icon name="bookmark" [size]="17" /></button>
+      <button type="button" [class.on]="state.isFav(g.id)" [title]="(state.isFav(g.id) ? 'guides.delFav' : 'guides.addFav') | t" [attr.aria-label]="(state.isFav(g.id) ? 'guides.delFav' : 'guides.addFav') | t" (click)="state.toggle('fav', g.id, $event)"><app-icon name="star" [size]="17" /></button>
     </span>
   </div>
   <div class="g-info">

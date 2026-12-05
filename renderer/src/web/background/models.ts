@@ -12,7 +12,7 @@ export interface AreaInfo {
   levelMax?: number;
 }
 
-export type StepTag = 'optional' | 'leaguestart' | 'twink';
+export type StepTag = 'optional';
 
 /** Quest reward: items in English as in game ("100 Gold, Uncut Support Gem"). */
 export interface QuestReward {

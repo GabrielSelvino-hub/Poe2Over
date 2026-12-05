@@ -292,15 +292,21 @@ export class ModRegexComponent implements OnInit {
     const sel = { ...this.sel() };
     // Opened with "Customize": updates that saved search (keeping its star unless "Save and favorite").
     const from = this.state.fromSaved();
-    const fromId = from?.kind === this.kind() ? from.id : null;
+    const prev = from?.kind === this.kind() ? this.cfg.config().regex.saved.find((s) => s.id === from.id) : undefined;
+    // Saving the same search again updates it instead of adding a copy; a different search after a save is a new one
+    // (only a search opened with "Customize" is updated whatever changed).
+    const fromId = prev && (prev.id !== this.state.justSavedId || prev.variants[0] === text) ? prev.id : null;
+    const id = fromId ?? crypto.randomUUID();
     this.cfg.update((c) => {
       const old = c.regex.saved.find((s) => s.id === fromId);
       const item: SavedString = old
         ? { ...old, name, variants: [text], fav: fav || !!old.fav, sel }
-        : { id: crypto.randomUUID(), kind: this.kind(), name, category: this.category(), variants: [text], fav, sel };
+        : { id, kind: this.kind(), name, category: this.category(), variants: [text], fav, sel };
       const saved = old ? c.regex.saved.map((s) => (s.id === old.id ? item : s)) : [item, ...c.regex.saved];
       return { ...c, regex: { ...c.regex, saved } };
     });
+    this.state.fromSaved.set({ kind: this.kind(), id, name });
+    this.state.justSavedId = id;
     this.confirm(fav ? 'star' : 'save');
   }
 }

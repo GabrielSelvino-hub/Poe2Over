@@ -1,6 +1,6 @@
 {
   "name": "guia-do-exilado",
-  "version": "0.6.6",
+  "version": "0.7.0",
   "scripts": {
     "ng": "ng",
     "content": "node dataParser/build-content.mjs",

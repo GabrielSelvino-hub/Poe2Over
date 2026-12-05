@@ -120,13 +120,20 @@ export class RegexVendorSummaryComponent {
     if (!text || !name || this.result().over) return;
     const sel = this.state.vendorSel();
     const fromId = this.state.fromSaved();
+    // Saving the same search again updates it instead of adding a copy; a different search after a save is a new one
+    // (only a search opened with "Customize" is updated whatever changed).
+    const prev = this.cfg.config().regex.saved.find((s) => s.id === fromId);
+    const sameAsJustSaved = !prev || fromId !== this.state.justSavedId || prev.variants[0] === text;
+    const id = prev && sameAsJustSaved ? prev.id : crypto.randomUUID();
     this.cfg.update((c) => {
-      const old = c.regex.saved.find((s) => s.id === fromId);
+      const old = c.regex.saved.find((s) => s.id === id);
       const saved = old
         ? c.regex.saved.map((s) => (s.id === old.id ? { ...s, name, variants: [text], fav: fav || !!s.fav, sel } : s))
-        : [{ id: crypto.randomUUID(), name, category: this.i18n.t('regex.vendor.category'), variants: [text], fav, sel }, ...c.regex.saved];
+        : [{ id, name, category: this.i18n.t('regex.vendor.category'), variants: [text], fav, sel }, ...c.regex.saved];
       return { ...c, regex: { ...c.regex, saved } };
     });
+    this.state.fromSaved.set(id);
+    this.state.justSavedId = id;
     this.confirm(fav ? 'star' : 'save');
   }
 }

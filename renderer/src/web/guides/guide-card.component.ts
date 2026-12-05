@@ -20,7 +20,9 @@ export class GuideCardComponent {
   protected open(g: Guide): void {
     this.state.openId.set(g.id);
     const stopped = this.state.progress[g.id] ?? 0;
-    this.state.chapter.set(stopped > 0 ? Math.min(stopped, g.chapters.length - 1) : -1);
+    // A finished guide opens from the start again; one read halfway continues where it stopped.
+    const resume = stopped > 0 && !this.isDone(g.id);
+    this.state.chapter.set(resume ? Math.min(stopped, g.chapters.length - 1) : -1);
     this.state.saved.update((s) => ({ ...s, recent: [g.id, ...s.recent.filter((i) => i !== g.id)].slice(0, 20) }));
   }
 

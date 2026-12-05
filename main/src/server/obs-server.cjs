@@ -209,7 +209,7 @@ const SHIM = `(function () {
   var offs = function () { return noop; };
   var api = {
     hud: { onState: on('hud:state'), ready: noop, sendState: noop, onRequestState: offs, command: noop, onCommand: offs, setRects: noop, dragStart: noop, dragEnd: noop, resetPosition: noop },
-    widgets: { onState: on('widgets:state'), ready: noop, sendState: noop, onRequestState: offs, command: noop, onCommand: offs, size: noop, dragStart: noop, dragEnd: noop },
+    widgets: { onState: on('widgets:state'), ready: noop, sendState: noop, onRequestState: offs, command: noop, onCommand: offs, size: noop, dragStart: noop, dragEnd: noop, resetPosition: noop },
     macros: { onShow: on('macros:show'), run: noop, close: noop, size: noop },
     regex: { onShow: on('regex:show'), onKey: on('regex:key'), pick: noop, close: noop, size: noop },
     item: { onShow: on('item:show'), size: noop, hide: noop, interactive: noop, craftOfExile: noop },

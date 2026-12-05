@@ -57,6 +57,10 @@ export class CampaignState {
       const done = steps.filter((s) => all.indexOf(s) < behind).length;
       const secs = act <= TIMER_ACTS ? (run?.acts[act - 1] ?? 0) : 0;
       const rec = act <= TIMER_ACTS ? (best?.acts[act - 1] ?? 0) : 0;
+      // The act being played is still open: comparing it now would always look ahead. It only counts once it is
+      // over, or once it is already slower than the record (that cannot get better).
+      const live = !!run && !run.finished && act === this.timer.currentAct();
+      const comparable = secs > 0 && rec > 0 && (!live || secs > rec);
       return {
         act,
         total: steps.length,
@@ -67,9 +71,10 @@ export class CampaignState {
         time: secs > 0 ? formatSeconds(secs) : '—',
         rec,
         recTime: rec > 0 ? formatSeconds(rec) : '—',
-        diff: secs > 0 && rec > 0 ? this.signed(secs - rec) : '—',
-        diffNeg: secs > 0 && rec > 0 && secs < rec,
-        diffPos: secs > 0 && rec > 0 && secs > rec,
+        comparable,
+        diff: comparable ? this.signed(secs - rec) : '—',
+        diffNeg: comparable && secs < rec,
+        diffPos: comparable && secs > rec,
       };
     });
   });

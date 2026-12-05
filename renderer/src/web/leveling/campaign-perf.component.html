@@ -15,7 +15,7 @@
     @if (overallDiff(); as od) {
       <div class="stat">
         <span class="lbl">{{ 'camp.compare' | t }}</span>
-        <span class="v" [class.good]="od.neg" [class.bad]="!od.neg">{{ od.text }}</span>
+        <span class="v" [class.good]="od.neg" [class.bad]="od.pos">{{ od.text }}</span>
       </div>
     }
   </section>

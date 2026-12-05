@@ -431,4 +431,37 @@ function sendCtrlTap(vk) {
   return true;
 }
 
-module.exports = { setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };
+/**
+ * Calls `onChange` as soon as Windows reports that the foreground window changed (SetWinEventHook, EVENT_SYSTEM_FOREGROUND,
+ * out of context: Windows only sends the notice to this process; nothing is injected into the game). The same signal
+ * Exiled Exchange 2's overlay library uses: without it, hotkeys only came back on the next check (0–400 ms after the game
+ * got focus), and a key pressed right after clicking the game or closing the Guide was lost.
+ * Returns false when the hook is not available (the periodic check keeps working alone).
+ */
+let fgHook = null;
+function watchForeground(onChange) {
+  const a = load();
+  if (!a || fgHook) return !!fgHook;
+  try {
+    const { koffi } = a;
+    const user32 = koffi.load('user32.dll');
+    const WinEventProc = koffi.proto('void __stdcall GdeWinEventProc(void* hook, uint32_t event, void* hwnd, int32_t idObject, int32_t idChild, uint32_t thread, uint32_t time)');
+    const SetWinEventHook = user32.func('void* __stdcall SetWinEventHook(uint32_t min, uint32_t max, void* mod, GdeWinEventProc* cb, uint32_t pid, uint32_t tid, uint32_t flags)');
+    const EVENT_SYSTEM_FOREGROUND = 0x0003;
+    const WINEVENT_OUTOFCONTEXT = 0x0000;
+    // Runs on the main thread's message loop: the work is deferred so the notice returns right away.
+    const cb = koffi.register(() => setImmediate(onChange), koffi.pointer(WinEventProc));
+    const hook = SetWinEventHook(EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND, null, cb, 0, 0, WINEVENT_OUTOFCONTEXT);
+    if (!hook) {
+      koffi.unregister(cb);
+      return false;
+    }
+    fgHook = { hook, cb }; // kept referenced for the whole run (a collected callback would crash the process)
+    return true;
+  } catch (err) {
+    console.warn('[win32] aviso de troca de janela indisponível:', err.message);
+    return false;
+  }
+}
+
+module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, copyItemForPrice, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, sendKeyTap, sendCtrlTap };

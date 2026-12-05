@@ -126,6 +126,7 @@ function browserFallback(): ExiladoBridge {
       size: () => {},
       dragStart: () => {},
       dragEnd: () => {},
+      resetPosition: () => {},
     },
     hud: {
       sendState: () => {},

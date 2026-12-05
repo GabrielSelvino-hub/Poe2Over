@@ -46,7 +46,8 @@ export class MapsState {
       .map((m) => ({
         ...m,
         label: this.maps.label(m.id),
-        example: m.patterns[0]?.join(' / ') ?? '',
+        // The game text under the name only when it adds something (not the same words again).
+        example: exampleOf(m.patterns[0]?.join(' / ') ?? '', this.maps.label(m.id)),
         skulls: skullsOf(this.maps.rank(m.id)),
         interest: this.maps.interest(m.id),
       }));
@@ -133,4 +134,15 @@ export class MapsState {
     this.toast.set(msg);
     setTimeout(() => this.toast.set(''), 3000);
   }
+}
+
+/** Empty when the game text has the same words as the name (numbers, "#", "+" and "%" left out, case ignored). */
+function exampleOf(example: string, label: string): string {
+  const norm = (t: string) =>
+    t
+      .toLowerCase()
+      .replace(/[-+#%\d.]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  return norm(example) === norm(label) ? '' : example;
 }

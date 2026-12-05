@@ -202,7 +202,9 @@ function compareTick() {
 
 function startCompareCheck() {
   const now = Date.now();
-  if (now - compareState.lastKey < 350 || compareState.pending) return;
+  // Auto-repeat is ignored; a new press while still waiting for the item copies again and restarts the wait (like
+  // Exiled Exchange 2), so pressing again after a missed copy works right away.
+  if (now - compareState.lastKey < 350) return;
   compareState.lastKey = now;
   const fg = foregroundInfo();
   if (!fg.poeFocused) return;

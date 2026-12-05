@@ -102,19 +102,3 @@
   </div>
   <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().price.defaultAll" (change)="state.patchBool('price', 'defaultAll', $event)" /></div>
 </label>
-
-<h3 class="set-group gap">{{ 'set.price.keys' | t }}</h3>
-<div class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'set.price.key1' | t }}</span>
-    <span class="d">{{ 'set.price.key1.d' | t }}</span>
-  </div>
-  <div class="set-ctrl"><app-hotkey-field name="priceCheck" /></div>
-</div>
-<div class="set-row">
-  <div class="set-label">
-    <span class="t">{{ 'set.price.key2' | t }}</span>
-    <span class="d">{{ 'set.price.key2.d' | t }}</span>
-  </div>
-  <div class="set-ctrl"><app-hotkey-field name="priceLocked" /></div>
-</div>

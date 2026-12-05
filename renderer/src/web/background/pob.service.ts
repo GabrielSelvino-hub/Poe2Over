@@ -10,6 +10,7 @@ import {
   type PobWorkerStatus,
 } from './bridge';
 import { ConfigService } from './config.service';
+import { I18n } from '../i18n/i18n';
 import type { PobBuildProfile, PobContext } from './models';
 
 /**
@@ -20,6 +21,7 @@ import type { PobBuildProfile, PobContext } from './models';
 @Injectable({ providedIn: 'root' })
 export class PobService implements OnDestroy {
   private cfg = inject(ConfigService);
+  private i18n = inject(I18n);
   private unsubStatus: (() => void) | null = null;
 
   readonly workerStatus = signal<PobWorkerStatus>({
@@ -37,6 +39,8 @@ export class PobService implements OnDestroy {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly errorCode = signal('');
+  /** Technical text of the last error (for the tooltip and bug reports); the screen shows a plain message. */
+  readonly errorDetail = signal('');
 
   readonly pobConfig = computed(() => this.cfg.config().pob);
   readonly profiles = computed(() => this.pobConfig().profiles ?? []);
@@ -64,6 +68,7 @@ export class PobService implements OnDestroy {
   clearError(): void {
     this.error.set('');
     this.errorCode.set('');
+    this.errorDetail.set('');
   }
 
   /** Item sent by "Find upgrade" on the item card; the upgrade search picks it up and clears it. */
@@ -77,9 +82,14 @@ export class PobService implements OnDestroy {
     this.pendingTradeItem.set(null);
   }
 
-  private setErr(res: { error?: string; code?: string }): void {
-    this.error.set(String(res.error || 'Unknown error in PoB2.'));
-    this.errorCode.set(String(res.code || ''));
+  /** Shows a plain message for the error (never the engine's technical text); `kind` picks the fallback. */
+  private setErr(res: { error?: string; code?: string }, kind: 'import' | 'item' | 'build' = 'build'): void {
+    const code = String(res.code || '');
+    const key = ERROR_KEYS[code] ?? (kind === 'import' ? 'pob.err.import' : kind === 'item' ? 'pob.err.item' : 'pob.err.generic');
+    // Messages the main process already writes for the player (e.g. an invalid search link) are kept as they are.
+    this.error.set(code === 'INVALID_URL' && res.error ? res.error : this.i18n.t(key));
+    this.errorCode.set(code);
+    this.errorDetail.set(String(res.error || ''));
   }
 
   async discover(autoSelect = true): Promise<PobDiscoveryData | null> {
@@ -125,9 +135,11 @@ export class PobService implements OnDestroy {
         return null;
       }
       this.validation.set(res.data);
-      if (!res.data.valid && res.data.message) {
-        this.error.set(res.data.message);
+      if (!res.data.valid) {
+        // Plain message on screen; the engine's technical text (missing files) stays in the tooltip.
+        this.error.set(this.i18n.t('pob.err.path'));
         this.errorCode.set(res.data.code || 'POB_PATH_INVALID');
+        this.errorDetail.set(res.data.message || '');
       }
       return res.data;
     } finally {
@@ -183,6 +195,12 @@ export class PobService implements OnDestroy {
     return profile;
   }
 
+  /** "Pathfinder · Nv. 98": ascendancy (or class) and level, with the level word in the app language. */
+  private defaultName(meta?: { className?: string; ascendClassName?: string; level?: string }): string {
+    const asc = meta?.ascendClassName && meta.ascendClassName.toLowerCase() !== 'none' ? meta.ascendClassName : meta?.className;
+    return [asc, meta?.level ? `${this.i18n.t('level.char')} ${meta.level}` : ''].filter(Boolean).join(' · ');
+  }
+
   async addProfileFromCode(input: string, customName = ''): Promise<PobBuildProfile | null> {
     if (!bridge.isElectron) return null;
     const clean = input.trim();
@@ -193,10 +211,10 @@ export class PobService implements OnDestroy {
     try {
       const res = await bridge.pob.importCode(clean, id);
       if (!res.ok) {
-        this.setErr(res);
+        this.setErr(res, 'import');
         return null;
       }
-      const name = (customName.trim() || res.data.meta?.suggestedName || 'Build PoB2').slice(0, 50);
+      const name = (customName.trim() || this.defaultName(res.data.meta) || 'Build PoB2').slice(0, 50);
       const profile: PobBuildProfile = {
         id,
         name,
@@ -352,10 +370,24 @@ export class PobService implements OnDestroy {
         treeSet: prof.treeSetId || '',
         loadout: prof.loadoutId || '',
       });
-      if (!res.ok) this.setErr(res);
+      if (!res.ok) this.setErr(res, 'item');
       return res;
     } finally {
       this.busy.set(false);
     }
   }
 }
+
+/** Error code of the PoB2 engine → plain message shown on screen. */
+const ERROR_KEYS: Record<string, string> = {
+  UNSUPPORTED_GAME_LANGUAGE: 'pob.err.lang',
+  ITEM_PARSE_FAILED: 'pob.err.item',
+  ITEM_UNSUPPORTED: 'pob.err.item',
+  ITEM_INCOMPATIBLE: 'pob.err.slot',
+  SLOT_INVALID: 'pob.err.slot',
+  WORKER_UNHEALTHY: 'pob.err.worker',
+  POB_PATH_INVALID: 'pob.err.path',
+  BUILD_NOT_FOUND: 'pob.err.build',
+  BUILD_PARSE_FAILED: 'pob.err.build',
+  NO_BUILD_LOADED: 'pob.err.noBuild',
+};

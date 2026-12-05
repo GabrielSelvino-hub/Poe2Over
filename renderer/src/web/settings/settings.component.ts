@@ -6,7 +6,6 @@ import { NavigationEnd, Router } from '@angular/router';
 import { filter } from 'rxjs';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
-import { ItemSettingsComponent } from '../item-check/item-settings.component';
 import { CampaignSettingsComponent } from '../leveling/campaign-settings.component';
 import { MapsSettingsComponent } from '../map-check/maps-settings.component';
 import { RegexSettingsComponent } from '../stash-search/regex-settings.component';
@@ -28,7 +27,6 @@ import { SettingsSupportComponent } from './settings-support.component';
   imports: [
     TPipe,
     IconComponent,
-    ItemSettingsComponent,
     CampaignSettingsComponent,
     RegexSettingsComponent,
     MapsSettingsComponent,

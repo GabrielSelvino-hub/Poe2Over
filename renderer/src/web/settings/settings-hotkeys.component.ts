@@ -22,6 +22,13 @@ export class SettingsHotkeysComponent {
     { id: 'game', keys: ['omnikey', 'pobCompare', 'priceLocked', 'priceCheck', 'regexMenu', 'macroMenu', 'hideout'] },
   ];
 
+  /** Short explanation under some keys (what the key does beyond its name). */
+  protected readonly hint: Partial<Record<HotkeyName, string>> = {
+    pobCompare: 'set.pob.key.d',
+    priceLocked: 'set.price.key2.d',
+    priceCheck: 'set.price.key1.d',
+  };
+
   /** Hotkeys Windows refused (another program uses the combination). */
   protected readonly conflicts = computed(() => this.log.env().hotkeyConflicts ?? []);
 }

@@ -137,6 +137,7 @@ contextBridge.exposeInMainWorld('exilado', {
     size: (kind, h) => ipcRenderer.send('widget:size', kind, h),
     dragStart: (kind) => ipcRenderer.send('widget:drag-start', kind),
     dragEnd: (kind) => ipcRenderer.send('widget:drag-end', kind),
+    resetPosition: (kind) => ipcRenderer.send('widget:reset-position', kind),
   },
   hud: {
     sendState: (snapshot) => ipcRenderer.send('hud:state', snapshot),

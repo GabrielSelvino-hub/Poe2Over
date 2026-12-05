@@ -12,6 +12,7 @@ import {
   type LootfilterView,
 } from '../background/bridge';
 import { DataService } from '../background/data.service';
+import { plainText as fold } from '../background/plain-text';
 import { I18n } from '../i18n/i18n';
 import type { SelectOption } from '../ui/select.component';
 import { LootfilterNoticeService } from './lootfilter-notice.service';
@@ -26,9 +27,6 @@ export const HELP = 'help';
 const TOAST_MS = 5000;
 const MIN_QUERY = 2;
 const MAX_HITS = 80;
-
-/** Lowercase without accents, so "exaltacao" finds "Exaltação". */
-const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** A base found by the search, with the tier that lists it. */
 export interface BaseHit {

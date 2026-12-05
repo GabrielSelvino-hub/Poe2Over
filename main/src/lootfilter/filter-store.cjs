@@ -65,13 +65,30 @@ function update(change) {
 
 const setGameDir = (gameDir) => update({ gameDir: gameDir || null });
 const setActive = (active) => update({ active });
+
+/**
+ * The followed filter is now known by another file or `#name:` (renamed on the site, downloaded again): the changes and
+ * the "applied" mark go with it, so the player does not lose them.
+ */
+function followActive(file, name) {
+  const from = data.active ? data.active.name : '';
+  if (!from || (data.active.file === file && from === name)) return;
+  // What was kept under the new name belongs to another filter followed before: replaced (or dropped) here.
+  const move = (map) => {
+    if (from === name) return map;
+    const { [from]: moved, [name]: _stale, ...rest } = map;
+    return moved ? { ...rest, [name]: moved } : rest;
+  };
+  update({ active: { file, name }, intents: move(data.intents), applied: move(data.applied) });
+}
 const intentsFor = (name) => (name && data.intents[name]) || [];
 const setIntents = (name, list) => update({ intents: { ...data.intents, [name]: list.slice(-MAX_INTENTS) } });
 const markApplied = (name, hash, changes) => update({ applied: { ...data.applied, [name]: { hash, at: Date.now(), changes } } });
 /** Fingerprint of a list of changes, to tell whether the game already has them. */
 const changesKey = (list) => crypto.createHash('sha1').update(JSON.stringify(list)).digest('hex');
 
-const stamp = (d) => d.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+/** Down to the millisecond: two Applies in the same second must not overwrite each other's backup. */
+const stamp = (d) => d.toISOString().replace(/[-:.]/g, '').replace('T', '-').slice(0, 18);
 
 /** Copies the current local filter aside before it is overwritten; keeps the newest few. */
 function backupLocal(filePath) {
@@ -106,6 +123,7 @@ Object.assign(exports, {
   getData,
   setGameDir,
   setActive,
+  followActive,
   intentsFor,
   setIntents,
   markApplied,

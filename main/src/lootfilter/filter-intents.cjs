@@ -143,9 +143,10 @@ function setEnabled(block, enabled) {
       return parsed && KNOWN_KEYS.has(parsed.key) && (parsed.key !== 'BaseType' || parsed.values.length > 0);
     });
     if (!safe) return null;
-    return makeBlock(block.lines.map((l) => ({ text: l.text.replace(/^#/, ''), eol: l.eol })));
+    return makeBlock(block.lines.map((l, i) => ({ text: i ? l.text.replace(/^#/, '') : l.text.replace(/^([ \t]*)#/, '$1'), eol: l.eol })));
   }
-  return makeBlock(block.lines.map((l) => ({ text: '#' + l.text, eol: l.eol })));
+  // The header's `#` goes after its indentation, right before Show/Hide (where the parser looks for it).
+  return makeBlock(block.lines.map((l, i) => ({ text: i ? '#' + l.text : l.text.replace(/^([ \t]*)/, '$1#'), eol: l.eol })));
 }
 
 /* ---------- bases ---------- */

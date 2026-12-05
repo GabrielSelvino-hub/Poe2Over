@@ -1714,6 +1714,7 @@ export const PT_BR: Record<string, string> = {
   'lf.hint': 'Marque para mostrar e desmarque para esconder. Abra um tier e arraste os itens para outro tier.',
   'lf.dropHere': 'Solte aqui para mover {base} para {tier}',
   'lf.add': 'Adicionar',
+  'lf.addLocked': 'Esse item já está num tier que o Guia não consegue mudar, então não dá para trazer ele para cá.',
   'lf.resetGroup': 'Voltar ao original',
   'lf.resetGroupConfirm': 'Apagar as suas mudanças nesta categoria?',
   'lf.moveMenu': 'Mover {base} para',

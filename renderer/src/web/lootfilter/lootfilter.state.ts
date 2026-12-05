@@ -238,6 +238,11 @@ export class LootfilterState {
     const base = this.knownBase(tier.type, name);
     if (!base || tier.bases.includes(base)) return Promise.resolve();
     const holder = (this.byType().get(tier.type) ?? []).find((t) => t.enabled && tierId(t) !== tierId(tier) && t.bases.includes(base));
+    // A tier the app cannot edit keeps the item: a move would only become a change that never applies.
+    if (holder && !holder.editable) {
+      this.say(this.i18n.t('lf.addLocked'));
+      return Promise.resolve();
+    }
     if (holder) return this.moveBase(holder, base, tierId(tier));
     return this.edit({ type: 'add-base', target: { type: tier.type, tier: tier.tier }, base });
   }

@@ -385,5 +385,71 @@ test('only PoE2 online filters are listed', () => {
   }
 });
 
+test('a tier with an indented header can be switched off and on again', () => {
+  const text = '  Show # $type->currency $tier->t1\n\tBaseType == "Divine Orb"\n\tSetFontSize 45\n\n';
+  const target = { type: 'currency', tier: 't1' };
+  const off = applyIntents(parseFilter(text), [{ type: 'set-enabled', target, enabled: false }]);
+  assert.deepEqual(off.unresolved, []);
+  assert.equal(serializeFilter(off.filter), '  #Show # $type->currency $tier->t1\n#\tBaseType == "Divine Orb"\n#\tSetFontSize 45\n\n');
+  // Read again from disk, it is still one switched-off tier, and switching it on gives back the original text.
+  const reread = parseFilter(serializeFilter(off.filter));
+  assert.equal(reread.chunks[findTier(reread, 'currency', 't1')].enabled, false);
+  const on = applyIntents(off.filter, [{ type: 'set-enabled', target, enabled: true }]);
+  assert.equal(serializeFilter(on.filter), text);
+  // Taking out the last base switches it off the same way (no error).
+  const emptied = applyIntents(parseFilter(text), [{ type: 'remove-base', target, base: 'Divine Orb' }]);
+  assert.deepEqual(emptied.unresolved, []);
+  assert.match(serializeFilter(emptied.filter), /^ {2}#Show/);
+});
+
+test('the changes follow the filter when its name or file changes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gde-lootfilter-'));
+  try {
+    const store = require('../main/src/lootfilter/filter-store.cjs');
+    store.initStore(dir, () => {});
+    const intent = { type: 'set-visibility', target: { type: 'currency', tier: 't1' }, visibility: 'Hide' };
+    store.setActive({ file: 'abc123', name: 'Old' });
+    store.setIntents('Old', [intent]);
+    store.markApplied('Old', 'h1', 'c1');
+    store.followActive('abc123', 'New');
+    assert.deepEqual(store.getData().active, { file: 'abc123', name: 'New' });
+    assert.deepEqual(store.intentsFor('New'), [intent]);
+    assert.deepEqual(store.intentsFor('Old'), []);
+    assert.equal(store.getData().applied.New.hash, 'h1');
+    store.followActive('xyz789', 'New');
+    assert.deepEqual(store.getData().active, { file: 'xyz789', name: 'New' });
+    assert.deepEqual(store.intentsFor('New'), [intent]);
+    // Saved on disk too.
+    store.initStore(dir, () => {});
+    assert.deepEqual(store.intentsFor('New'), [intent]);
+    // Changes left under the new name by a filter followed before are not inherited.
+    store.setActive({ file: 'f2', name: 'Plain' });
+    store.followActive('f2', 'New');
+    assert.deepEqual(store.intentsFor('New'), []);
+    assert.equal(store.getData().applied.New, undefined);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('two backups in the same second do not overwrite each other', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gde-lootfilter-'));
+  try {
+    const store = require('../main/src/lootfilter/filter-store.cjs');
+    store.initStore(dir, () => {});
+    const local = path.join(dir, 'GuiaDoExilado.filter');
+    fs.writeFileSync(local, 'one');
+    store.backupLocal(local);
+    // Same second, a couple of milliseconds later (two Applies are never closer than that).
+    for (const until = Date.now() + 2; Date.now() < until; );
+    fs.writeFileSync(local, 'two');
+    store.backupLocal(local);
+    const kept = fs.readdirSync(path.join(dir, 'lootfilter-backups')).map((f) => fs.readFileSync(path.join(dir, 'lootfilter-backups', f), 'utf8'));
+    assert.deepEqual(kept.sort(), ['one', 'two']);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 console.log(errors ? `\n${errors} de ${checked} testes falharam.` : `Filtro de itens: ${checked} testes ok.`);
 process.exit(errors ? 1 : 0);

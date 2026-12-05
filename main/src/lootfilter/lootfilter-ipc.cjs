@@ -42,13 +42,24 @@ function gameDir() {
   return paths.findGameDir(paths.gameDirCandidates(app.getPath('documents')));
 }
 
+/**
+ * The followed filter in the list: by its file first (a `#name:` changed on the site), else by its name (downloaded
+ * again under another file). When either changed, the player's changes follow it (see filter-store followActive).
+ */
+function findActive(list) {
+  const active = lfStore.getData().active;
+  if (!active) return null;
+  const found = list.find((f) => f.file === active.file) || list.find((f) => f.name === active.name) || null;
+  if (found) lfStore.followActive(found.file, found.name);
+  return found;
+}
+
 /** The online filter being edited, as it is on disk now, or an error code for the tab. */
 function activeOnline() {
   const dir = gameDir();
   if (!dir) return { error: 'no-game-folder' };
-  const active = lfStore.getData().active;
-  if (!active) return { error: 'no-filter', dir };
-  const online = paths.listOnlineFilters(dir).find((f) => f.file === active.file || f.name === active.name);
+  if (!lfStore.getData().active) return { error: 'no-filter', dir };
+  const online = findActive(paths.listOnlineFilters(dir));
   if (!online) return { error: 'filter-missing', dir };
   return { dir, online };
 }
@@ -61,9 +72,10 @@ function loadBase(online) {
 
 function status() {
   const dir = gameDir();
-  const data = lfStore.getData();
   const online = dir ? paths.listOnlineFilters(dir) : [];
-  const current = data.active ? online.find((f) => f.file === data.active.file || f.name === data.active.name) : null;
+  const current = findActive(online);
+  // Read after findActive: it may have moved the changes to the filter's new name.
+  const data = lfStore.getData();
   const applied = current ? data.applied[current.name] : null;
   return {
     gameDir: dir,

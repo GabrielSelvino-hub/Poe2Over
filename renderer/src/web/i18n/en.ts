@@ -1715,6 +1715,7 @@ export const EN: Record<string, string> = {
   'lf.hint': 'Tick to show and untick to hide. Open a tier and drag its items to another tier.',
   'lf.dropHere': 'Drop here to move {base} to {tier}',
   'lf.add': 'Add',
+  'lf.addLocked': "This item is already in a tier the Guide can't change, so it can't be brought here.",
   'lf.resetGroup': 'Reset',
   'lf.resetGroupConfirm': 'Delete your changes in this category?',
   'lf.moveMenu': 'Move {base} to',

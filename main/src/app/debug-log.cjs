@@ -9,7 +9,7 @@ let debugFile = null;
 
 /**
  * The player sends this file for support: the Windows user folder (which holds the account name) becomes "~",
- * in any spelling it may take in a line (C:\Users\Name, C:/Users/Name or the JSON-escaped C:\\Users\\Name), any letter case.
+ * in any spelling it may take in a line (backslashes, forward slashes or JSON-escaped backslashes), any letter case.
  */
 let homePatterns = null;
 function scrubPersonal(line) {

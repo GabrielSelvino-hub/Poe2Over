@@ -28,10 +28,10 @@
   }
 }
 
-/* The three pages, as big cards with a short line under each name. */
+/* The four pages, as big cards with a short line under each name (the window is never narrower than 1200px). */
 .nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-md);
 
   button {

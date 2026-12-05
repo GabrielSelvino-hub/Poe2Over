@@ -182,7 +182,7 @@ test('a base moved back to a tier that was emptied switches it on again', () => 
 });
 
 test('switched-off tiers do not count as where a base is', () => {
-  // t2 switched off still lists Chaos Orb: the move takes it from t3 (the active one) without calling it ambiguous.
+  // t2 switched off still lists Chaos Orb: the move takes it from t3 (the active one).
   const text = SAMPLE.replace('"Regal Orb"', '"Regal Orb" "Chaos Orb"');
   const { filter, unresolved } = applyIntents(parseFilter(text), [
     intent({ type: 'set-enabled', target: { type: 'currency', tier: 't2' }, enabled: false }),
@@ -190,6 +190,41 @@ test('switched-off tiers do not count as where a base is', () => {
   ]);
   assert.equal(unresolved.length, 0);
   assert.doesNotMatch(blockText(filter, 'currency', 't3'), /Chaos Orb/);
+});
+
+test('an item listed in two tiers after an update leaves the first one (the one the game uses)', () => {
+  // Like NeverSink's "exhide": a hiding tier at the end repeats items of the tiers above. The online filter moved
+  // Chaos Orb from t2 to t3, so the player's "from t2" no longer holds it: t3 (first in the file) is where it is.
+  const text = SAMPLE.replace('"Exalted Orb" "Chaos Orb"', '"Exalted Orb"')
+    .replace('"Regal Orb"', '"Regal Orb" "Chaos Orb"')
+    .replace('BaseType == "Scroll of Wisdom"', 'BaseType == "Scroll of Wisdom" "Chaos Orb"');
+  const { filter, unresolved } = applyIntents(parseFilter(text), [
+    intent({ type: 'move-base', target: { type: 'currency', tier: 't1' }, from: 't2', base: 'Chaos Orb' }),
+  ]);
+  assert.equal(unresolved.length, 0);
+  assert.match(blockText(filter, 'currency', 't1'), /"Chaos Orb"/);
+  assert.doesNotMatch(blockText(filter, 'currency', 't3'), /Chaos Orb/);
+  // The later hiding tier keeps it (t1 comes first in the file, so it wins in the game).
+  assert.match(blockText(filter, 'currency', 'trash'), /"Chaos Orb"/);
+});
+
+test('an item in two tiers with different conditions is not guessed', () => {
+  // Same base in a low area tier and in another tier: removing it from the first one would change other drops.
+  const text = [
+    'Show # $type->cur $tier->low',
+    '\tAreaLevel <= 30',
+    '\tBaseType == "Orb A" "Orb B"',
+    '',
+    'Show # $type->cur $tier->high',
+    '\tBaseType == "Orb A" "Orb C"',
+    '',
+    'Show # $type->cur $tier->top',
+    '\tBaseType == "Orb D"',
+    '',
+  ].join('\n');
+  const r = applyIntents(parseFilter(text), [intent({ type: 'move-base', target: { type: 'cur', tier: 'top' }, from: 'gone', base: 'Orb A' })]);
+  assert.equal(r.unresolved.length, 1);
+  assert.equal(r.unresolved[0].reason, 'ambiguous');
 });
 
 test('blocks broken by a comment or blank line in the middle are never edited', () => {

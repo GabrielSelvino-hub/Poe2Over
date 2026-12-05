@@ -1,13 +1,11 @@
 <!-- With a filter loaded: side menu of groups + page. Before that (folder, filter to pick): the page alone. -->
 <div [class.side-shell]="state.groups().length">
   @if (state.groups().length) {
-    <app-side-nav title="lf.categories" [items]="navItems()" [active]="state.searching() ? '' : state.open()" (select)="openEntry($event)" />
+    <app-side-nav title="lf.categories" [oneLine]="true" [items]="navItems()" [active]="state.searching() ? '' : state.open()" (select)="openEntry($event)" />
   }
 
   <div class="side-main">
     <div class="lf">
-      <p class="lang-note"><app-icon name="info" [size]="16" /> {{ 'lf.englishOnly' | t }}</p>
-
       <!-- A missing game folder has its own card below, not an error line -->
       @if (state.error() && state.error() !== 'no-game-folder') {
         <p class="err">{{ 'lf.err.' + state.error() | t }}</p>
@@ -83,9 +81,23 @@
                 </section>
               } @else if (state.searching()) {
                 <app-lootfilter-search />
+              } @else if (state.open() === HELP) {
+                <app-lootfilter-help />
               } @else if (state.open() === CHANGES) {
                 <app-lootfilter-changes />
               } @else if (state.current(); as g) {
+                <div class="cat-head">
+                  @if (groupImage(g); as src) {
+                    <img [src]="src" alt="" />
+                  } @else {
+                    <app-icon [name]="g.icon" [size]="26" />
+                  }
+                  <h2>{{ g.label | t }}</h2>
+                  @if (state.groupChanges().get(g.id); as n) {
+                    <span class="cat-changes">{{ 'lf.changesCount' | t: { n } }}</span>
+                    <button class="btn small" (click)="state.resetGroup(g)" [disabled]="state.busy()">{{ 'lf.resetGroup' | t }}</button>
+                  }
+                </div>
                 <app-lootfilter-tiers [group]="g" />
               }
             }

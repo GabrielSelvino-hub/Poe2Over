@@ -18,6 +18,7 @@
     "craft:data": "node dataParser/import-poe2db-craft.mjs",
     "icons": "node dataParser/import-icons.mjs",
     "icons:extra": "node dataParser/import-poe2db-icons.mjs",
+    "icons:bases": "node dataParser/build-base-icons.mjs",
     "electron": "electron .",
     "app": "npm run build && electron .",
     "dev": "npm run content && concurrently -k -n ng,electron \"ng serve --port 4300\" \"wait-on http-get://localhost:4300 && node scripts/dev-electron.mjs\"",

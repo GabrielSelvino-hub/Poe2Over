@@ -292,7 +292,6 @@ function formatLine(prefix, key, op, values, quote, trail = '') {
 }
 
 Object.assign(exports, {
-  ACTION_KEYS,
   KNOWN_KEYS,
   LINE_PREFIX_RE,
   parseFilter,

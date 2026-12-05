@@ -38,7 +38,12 @@
   </div>
 }
 
-<app-pob-build-bar />
+<!-- "How to use" needs no build: the bar of the active build is left out there -->
+@if (view() === 'help') {
+  <app-pob-help />
+} @else {
+  <app-pob-build-bar />
+}
 
 @if (view() === 'upgrade') {
   <app-pob-upgrade (testItem)="testFromTrade($event)" />

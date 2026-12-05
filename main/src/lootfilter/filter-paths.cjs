@@ -115,11 +115,9 @@ const localFilterPath = (gameDir) => path.join(gameDir, LOCAL_NAME + '.filter');
 
 Object.assign(exports, {
   LOCAL_NAME,
-  MAX_FILTER_BYTES,
   readHeader,
   gameDirCandidates,
   findGameDir,
-  onlineDirOf,
   listOnlineFilters,
   localFilterPath,
 });

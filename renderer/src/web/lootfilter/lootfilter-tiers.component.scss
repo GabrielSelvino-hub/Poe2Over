@@ -2,66 +2,158 @@
   display: block;
 }
 
+.hint {
+  margin: 0 0 var(--space-sm);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
 .tiers {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, rgba(27, 23, 19, 0.92), rgba(18, 15, 13, 0.92));
-  overflow: hidden;
+  gap: var(--space-sm);
 }
 
-// One tier: open button, the label as the game shows it, its marks and show/hide.
-.tier {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-md);
-  padding: var(--space-sm) var(--space-md);
-  border-top: 1px solid var(--line);
-  transition: background 0.15s;
+// Title of a part of the group (e.g. "Lineage gems"), like the online editor.
+.sub {
+  margin: var(--space-md) 0 0;
+  padding: var(--space-xs) var(--space-md);
+  border-left: 3px solid var(--copper);
+  background: var(--panel-2);
+  font-family: var(--font-title);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--title);
   &:first-child {
-    border-top: 0;
+    margin-top: 0;
   }
-  &:hover {
-    background: rgba(255, 255, 255, 0.02);
+}
+
+// One tier: a block with its header (show/hide box, name, first pictures, marks, look in the game).
+.tier {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  // Same surface as the Craft panels: lighter than the page, so the tiers are easy to tell apart.
+  background: var(--panel);
+  transition:
+    border-color 0.15s,
+    opacity 0.15s,
+    background 0.15s;
+  &.open {
+    border-color: var(--line-2);
   }
-  // A hidden tier stays readable but steps back.
+  // A hidden tier stays readable but steps back; a tier off in the filter steps back more.
+  &.is-hidden .head .name,
   &.is-hidden .preview {
-    opacity: 0.45;
-    filter: grayscale(0.6);
+    opacity: 0.5;
   }
-  &.off .preview {
+  &.off .head .name,
+  &.off .preview,
+  &.off .peek {
     opacity: 0.35;
     filter: grayscale(1);
   }
-  .preview {
-    justify-self: start;
+  // While dragging: the tier under the item that accepts it, and the tiers that do not.
+  &.drop-ok {
+    border-color: var(--copper);
+    background: linear-gradient(180deg, rgba(58, 36, 22, 0.95), rgba(34, 21, 13, 0.95));
+  }
+  &.drop-no {
+    opacity: 0.4;
   }
 }
 
-.expand {
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 0 var(--space-md);
+}
+
+.vis {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  accent-color: var(--copper);
+  cursor: pointer;
+}
+
+.lock {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
+  width: 17px;
   color: var(--muted);
+}
+
+// The rest of the header opens and closes the block.
+.title {
+  display: grid;
+  grid-template-columns: minmax(6rem, 1fr) auto auto minmax(0, 18rem) auto;
+  align-items: center;
+  gap: var(--space-md);
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-sm) 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-body);
+  text-align: left;
   cursor: pointer;
-  &:hover {
-    color: var(--text);
-    background: rgba(255, 255, 255, 0.04);
+  &:hover .name {
+    color: var(--title);
   }
+  .preview {
+    display: block;
+    justify-self: end;
+    max-width: 100%;
+  }
+}
+
+.name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-family: var(--font-title);
+  font-size: var(--fs-md);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: color 0.15s;
+}
+
+// First item pictures of the tier, then "+N".
+.peek {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+  .more {
+    margin-left: 4px;
+    color: var(--text-2);
+    font-size: var(--fs-sm);
+  }
+}
+
+.glyph {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
 }
 
 .marks {
   display: inline-flex;
   align-items: center;
   gap: var(--space-sm);
-  color: var(--text-2);
-  font-size: var(--fs-sm);
 }
 
 .mark {
@@ -85,29 +177,93 @@
   box-shadow: 0 0 8px currentColor;
 }
 
-.count {
-  min-width: 5.5rem;
-  text-align: right;
+.chev {
   color: var(--muted);
-  font-size: var(--fs-xs);
 }
 
-.acts {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-sm);
-  min-width: 11rem;
-}
-
-// Items of an opened tier.
-.items {
+// Opened block: item cards, add item and the rules.
+.body {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: var(--space-sm) var(--space-md) var(--space-md) calc(var(--space-md) + 26px + var(--space-md));
-  border-top: 1px dashed var(--line);
-  background: rgba(0, 0, 0, 0.18);
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md) var(--space-md);
+  border-top: 1px solid var(--line);
+  background: var(--bg-2);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.card-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 4px 3px 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  transition:
+    border-color 0.15s,
+    transform 0.1s;
+  img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+  .glyph {
+    width: 22px;
+    height: 22px;
+  }
+  .label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  &.draggable {
+    cursor: grab;
+  }
+  &:hover,
+  &:focus-visible {
+    border-color: var(--copper-dim);
+    outline: none;
+  }
+  &:active {
+    cursor: grabbing;
+  }
+  .x {
+    display: inline-grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: var(--fs-md);
+    line-height: 1;
+    cursor: pointer;
+    &:hover:not(:disabled) {
+      background: rgba(255, 90, 70, 0.15);
+      color: var(--danger);
+    }
+  }
+}
+
+.add {
+  display: flex;
+  gap: var(--space-sm);
+  input {
+    width: min(100%, 22rem);
+    padding: var(--space-xs) var(--space-sm);
+    font-size: var(--fs-sm);
+  }
 }
 
 .rules {
@@ -115,7 +271,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-sm);
-  margin: 0 0 var(--space-sm);
+  margin: 0;
   color: var(--muted);
   font-size: var(--fs-sm);
   code {
@@ -127,22 +283,65 @@
   }
 }
 
-.item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-sm);
-  min-height: 34px;
-  padding: 0 var(--space-sm);
-  border-radius: 6px;
-  &:hover {
-    background: rgba(255, 255, 255, 0.03);
+.drop-hint {
+  margin: 0;
+  padding: 0 var(--space-md) var(--space-sm);
+  color: var(--copper-2);
+  font-size: var(--fs-sm);
+}
+
+// Right-click menu of an item card.
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+
+.menu {
+  position: fixed;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  min-width: 13rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: var(--space-xs);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  .menu-title {
+    margin: var(--space-xs) var(--space-sm);
+    color: var(--muted);
+    font-size: var(--fs-xs);
+    letter-spacing: 0.04em;
   }
-  .name {
-    color: var(--text);
-    font-size: var(--fs-md);
+  button {
+    padding: var(--space-xs) var(--space-sm);
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-2);
+    font-family: var(--font-body);
+    font-size: var(--fs-sm);
+    text-align: left;
+    cursor: pointer;
+    &:hover {
+      background: rgba(194, 122, 67, 0.15);
+      color: var(--text);
+    }
+    &.danger:hover {
+      background: rgba(255, 90, 70, 0.15);
+      color: #ffd2cb;
+    }
   }
-  .move {
-    min-width: 12rem;
+  hr {
+    width: 100%;
+    margin: var(--space-xs) 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  .muted {
+    padding: var(--space-xs) var(--space-sm);
   }
 }

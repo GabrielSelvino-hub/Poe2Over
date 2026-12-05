@@ -276,10 +276,22 @@ function registerLootfilterIpc() {
   ipcMain.handle('lootfilter:undo', call(undo));
   ipcMain.handle(
     'lootfilter:reset',
-    call(() => {
+    call((categories) => {
       const ctx = activeOnline();
       if (ctx.error) return { error: ctx.error };
-      lfStore.setIntents(ctx.online.name, []);
+      // A list of kinds of tier (full `$type`) undoes only their changes; none = every change.
+      if (categories === undefined || categories === null) {
+        lfStore.setIntents(ctx.online.name, []);
+        return view();
+      }
+      // Same rule as the parser for a `$type` (anything without spaces), so a new kind from the online filter can be reset too.
+      const valid =
+        Array.isArray(categories) &&
+        categories.length <= 100 &&
+        categories.every((c) => typeof c === 'string' && c.length > 0 && c.length <= 120 && !/\s/.test(c));
+      if (!valid) return { error: 'invalid' };
+      const drop = new Set(categories);
+      lfStore.setIntents(ctx.online.name, lfStore.intentsFor(ctx.online.name).filter((i) => !drop.has(i.target.type)));
       return view();
     }),
   );

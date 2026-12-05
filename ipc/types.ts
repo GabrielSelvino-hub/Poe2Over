@@ -499,6 +499,8 @@ export interface LootfilterTier {
   thresholds: { key: string; op: string; value: number }[];
   style: LootfilterStyle;
   hasContinue: boolean;
+  /** Position of the block in the file (screen order inside a group follows it). */
+  order: number;
 }
 
 export interface LootfilterView {
@@ -519,7 +521,8 @@ export interface ExiladoLootfilterApi {
   view(): Promise<LootfilterReply<LootfilterView>>;
   edit(intent: LootfilterIntent): Promise<LootfilterReply<LootfilterView>>;
   undo(index: number): Promise<LootfilterReply<LootfilterView>>;
-  reset(): Promise<LootfilterReply<LootfilterView>>;
+  /** Undoes every change, or only those of these kinds of tier (full `$type`). */
+  reset(types?: string[]): Promise<LootfilterReply<LootfilterView>>;
   apply(): Promise<LootfilterReply<{ written: boolean; sent: boolean; unresolved: number; command: string }>>;
   fetchUpdate(): Promise<LootfilterReply<{ sent: boolean; command: string }>>;
   /** The followed online filter got (or no longer has) a version newer than the one last applied. */

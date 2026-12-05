@@ -15,7 +15,12 @@ import { LootfilterState } from './lootfilter.state';
     <div class="hits">
       @for (h of state.shownHits(); track h.base + '|' + tierId(h.tier)) {
         <div class="hit">
-          <span class="name">{{ h.base }}</span>
+          <span class="name">
+            @if (state.icons.get(h.base); as pic) {
+              <img [src]="pic" alt="" />
+            }
+            {{ state.displayName(h.base) }}
+          </span>
           <span [class]="'preview ' + size(h.tier)" [style]="look(h.tier)">{{ state.tierLabel(h.tier.type, h.tier.tier) }}</span>
           <span class="where">
             @if (!h.tier.enabled) {
@@ -54,7 +59,7 @@ import { LootfilterState } from './lootfilter.state';
       flex-direction: column;
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: linear-gradient(180deg, rgba(27, 23, 19, 0.92), rgba(18, 15, 13, 0.92));
+      background: var(--panel);
     }
     .hits > .muted {
       padding: var(--space-lg);
@@ -77,8 +82,16 @@ import { LootfilterState } from './lootfilter.state';
       }
     }
     .name {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
       color: var(--text);
       font-size: var(--fs-md);
+      img {
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+      }
     }
     .acts {
       display: inline-flex;

@@ -26,8 +26,9 @@ function styleOf(block) {
   return style;
 }
 
-function tierOf(block) {
+function tierOf(block, order) {
   return {
+    order,
     type: block.tag.type,
     tier: block.tag.tier,
     visibility: block.visibility,
@@ -49,15 +50,15 @@ function tierOf(block) {
 function buildView(filter) {
   const byId = new Map();
   let untagged = 0;
-  for (const block of filter.blocks) {
+  filter.blocks.forEach((block, order) => {
     if (!block.tag) {
       untagged++;
-      continue;
+      return;
     }
     const id = block.tag.type.split('->')[0];
     if (!byId.has(id)) byId.set(id, { id, tiers: [] });
-    byId.get(id).tiers.push(tierOf(block));
-  }
+    byId.get(id).tiers.push(tierOf(block, order));
+  });
   return { categories: [...byId.values()], untagged };
 }
 

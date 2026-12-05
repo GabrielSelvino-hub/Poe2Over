@@ -12,19 +12,21 @@ import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { PobBuildBarComponent } from './pob-build-bar.component';
 import { PobCompareComponent } from './pob-compare.component';
 import { sheetResists, sheetStats } from './pob-sheet';
+import { PobHelpComponent } from './pob-help.component';
 import { PobUpgradeComponent } from './pob-upgrade.component';
 
-type View = 'builds' | 'compare' | 'upgrade';
+type View = 'builds' | 'compare' | 'upgrade' | 'help';
 
 const VIEWS: { id: View; icon: string }[] = [
   { id: 'builds', icon: 'library' },
   { id: 'compare', icon: 'swords' },
   { id: 'upgrade', icon: 'search' },
+  { id: 'help', icon: 'help' },
 ];
 
 @Component({
   selector: 'app-pob-builds',
-  imports: [TPipe, IconComponent, FormsModule, NgTemplateOutlet, SelectComponent, PobBuildBarComponent, PobCompareComponent, PobUpgradeComponent],
+  imports: [TPipe, IconComponent, FormsModule, NgTemplateOutlet, SelectComponent, PobBuildBarComponent, PobCompareComponent, PobUpgradeComponent, PobHelpComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pob-builds.component.html',
   styleUrl: './pob-builds.component.scss',

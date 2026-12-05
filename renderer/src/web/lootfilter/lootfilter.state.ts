@@ -11,16 +11,24 @@ import {
   type LootfilterTier,
   type LootfilterView,
 } from '../background/bridge';
+import { DataService } from '../background/data.service';
 import { I18n } from '../i18n/i18n';
 import type { SelectOption } from '../ui/select.component';
 import { LootfilterNoticeService } from './lootfilter-notice.service';
-import { buildGroups, groupLabel, tierId, tierName } from './lootfilter-text';
+import { LootfilterIconsService } from './lootfilter-icons.service';
+import { FilterGroup, buildGroups, groupLabelKey } from './lootfilter-groups';
+import { tierId, tierName } from './lootfilter-text';
 
 /** Side menu entry with the list of changes (the other entries are the filter groups). */
 export const CHANGES = 'changes';
+/** Side menu entry with the "How to use" page. */
+export const HELP = 'help';
 const TOAST_MS = 5000;
 const MIN_QUERY = 2;
 const MAX_HITS = 80;
+
+/** Lowercase without accents, so "exaltacao" finds "Exaltação". */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 /** A base found by the search, with the tier that lists it. */
 export interface BaseHit {
@@ -35,6 +43,9 @@ const isError = <T>(r: LootfilterReply<T> | undefined): r is { error: Lootfilter
 export class LootfilterState {
   private i18n = inject(I18n);
   private notice = inject(LootfilterNoticeService);
+  private data = inject(DataService);
+  /** Item pictures (stored inside the app). */
+  readonly icons = inject(LootfilterIconsService);
   /** Bridge to the main process (a browser preview may put a stand-in here). */
   api: ExiladoLootfilterApi = bridge.lootfilter;
 
@@ -79,15 +90,20 @@ export class LootfilterState {
   /** Typing at least a couple of letters shows the search results in place of the open group. */
   readonly searching = computed(() => this.query().trim().length >= MIN_QUERY);
 
-  /** Bases whose name has the searched text (game names, in English): one more than shown, to know there are more. */
+  /** Item name in the language chosen for the game (the filter itself always uses the English name). */
+  displayName(base: string): string {
+    return this.data.gameName(base);
+  }
+
+  /** Bases whose name (English or Portuguese) has the searched text: one more than shown, to know there are more. */
   private readonly hits = computed<BaseHit[]>(() => {
     if (!this.searching()) return [];
-    const q = this.query().trim().toLowerCase();
+    const q = fold(this.query().trim());
     const hits: BaseHit[] = [];
     scan: for (const g of this.groups())
       for (const tier of g.tiers)
         for (const base of tier.bases) {
-          if (!base.toLowerCase().includes(q)) continue;
+          if (!fold(base).includes(q) && !fold(this.data.ptName(base) ?? '').includes(q)) continue;
           hits.push({ base, tier });
           if (hits.length > MAX_HITS) break scan;
         }
@@ -103,8 +119,7 @@ export class LootfilterState {
 
   /** Group name + tier name, for lists that mix groups. */
   tierLabel(type: string, tier: string): string {
-    const g = groupLabel(type);
-    return `${g.key ? this.i18n.t(g.key) : g.text} › ${tierName(type, tier)}`;
+    return `${this.i18n.t(groupLabelKey(type))} › ${tierName(type, tier)}`;
   }
 
   /**
@@ -139,6 +154,96 @@ export class LootfilterState {
     return this.edit({ type: 'remove-base', target: { type: tier.type, tier: tier.tier }, base });
   }
 
+  /* ---------- drag and drop between tiers ---------- */
+
+  /** Item being dragged and the tier it comes from (null when nothing is dragged). */
+  readonly dragging = signal<{ base: string; from: LootfilterTier } | null>(null);
+
+  /** Ids of the tiers that accept the dragged item (same kind of tier, with a list of names). */
+  readonly dropTargets = computed(() => {
+    const d = this.dragging();
+    return new Set(d ? this.moveTargets(d.from).map(tierId) : []);
+  });
+
+  canDrop(tier: LootfilterTier): boolean {
+    return this.dropTargets().has(tierId(tier));
+  }
+
+  /** Dropping the dragged item on a tier moves it there (same rules as "Move to…"). */
+  dropOn(tier: LootfilterTier): Promise<void> {
+    const d = this.dragging();
+    // Checked before the drag ends: the accepted tiers come from the dragged item.
+    const accepted = !!d && this.canDrop(tier);
+    this.dragging.set(null);
+    if (!d || !accepted) return Promise.resolve();
+    return this.moveBase(d.from, d.base, tierId(tier));
+  }
+
+  /* ---------- per group: changes, reset, add ---------- */
+
+  /** How many changes each group has (by its categories). */
+  readonly groupChanges = computed(() => {
+    const counts = new Map<string, number>();
+    const groupOfType = new Map<string, string>();
+    for (const g of this.groups()) for (const t of g.types) groupOfType.set(t, g.id);
+    for (const i of this.view()?.intents ?? []) {
+      const g = groupOfType.get(i.target.type);
+      if (g) counts.set(g, (counts.get(g) ?? 0) + 1);
+    }
+    return counts;
+  });
+
+  async resetGroup(group: FilterGroup): Promise<void> {
+    if (!confirm(this.i18n.t('lf.resetGroupConfirm'))) return;
+    await this.change(() => this.api.reset(group.types));
+  }
+
+  /**
+   * Item names the filter knows, per kind of tier (full `$type`; lowercase without accents → name as written). Only these can be added:
+   * a typo would break the filter in the game, and an item of another kind would never match the tier.
+   */
+  private readonly knownBases = computed(() => {
+    const byType = new Map<string, Map<string, string>>();
+    for (const g of this.groups())
+      for (const t of g.tiers) {
+        const map = byType.get(t.type) ?? new Map<string, string>();
+        for (const b of t.bases) {
+          map.set(fold(b), b);
+          // The Portuguese name also finds the item (the filter gets the English one).
+          const pt = this.data.ptName(b);
+          if (pt) map.set(fold(pt), b);
+        }
+        byType.set(t.type, map);
+      }
+    return byType;
+  });
+
+  /** "Add item" suggestions for a kind of tier, in alphabetical order (built once per view). */
+  private readonly namesByType = computed(() => {
+    const collator = new Intl.Collator('en', { sensitivity: 'base' });
+    return new Map(
+      [...this.knownBases()].map(([type, map]) => [type, [...new Set(map.values())].map((b) => this.displayName(b)).sort(collator.compare)]),
+    );
+  });
+
+  baseNamesFor(type: string): string[] {
+    return this.namesByType().get(type) ?? [];
+  }
+
+  /** The name as the filter writes it for this kind of tier, or '' when it does not know it. */
+  knownBase(type: string, name: string): string {
+    return this.knownBases().get(type)?.get(fold(name.trim())) ?? '';
+  }
+
+  /** Adds a known item; one already in another tier of the same kind is moved instead (never listed twice). */
+  addBase(tier: LootfilterTier, name: string): Promise<void> {
+    const base = this.knownBase(tier.type, name);
+    if (!base || tier.bases.includes(base)) return Promise.resolve();
+    const holder = (this.byType().get(tier.type) ?? []).find((t) => t.enabled && tierId(t) !== tierId(tier) && t.bases.includes(base));
+    if (holder) return this.moveBase(holder, base, tierId(tier));
+    return this.edit({ type: 'add-base', target: { type: tier.type, tier: tier.tier }, base });
+  }
+
   /** Taking the only item out of a tier switches the tier off (an empty list would catch every item): asked first. */
   private lastBaseOk(tier: LootfilterTier): boolean {
     return tier.bases.length > 1 || confirm(this.i18n.t('lf.lastBaseConfirm'));
@@ -153,6 +258,7 @@ export class LootfilterState {
   }
 
   async start(): Promise<void> {
+    void this.icons.load();
     await this.refresh();
     this.loaded.set(true);
   }

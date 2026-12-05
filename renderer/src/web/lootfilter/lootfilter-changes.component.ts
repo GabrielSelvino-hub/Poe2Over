@@ -46,7 +46,7 @@ interface ChangeRow {
       flex-direction: column;
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: linear-gradient(180deg, rgba(27, 23, 19, 0.92), rgba(18, 15, 13, 0.92));
+      background: var(--panel);
     }
     .changes > .muted {
       padding: var(--space-lg);
@@ -94,7 +94,8 @@ export class LootfilterChangesComponent {
       const d = describeIntent(intent);
       const tier = this.state.tierLabel(intent.target.type, intent.target.tier);
       const from = d.params['from'] ? this.state.tierLabel(intent.target.type, d.params['from']) : '';
-      return { index, text: this.i18n.t(d.key, { ...d.params, tier, from }), reason: unresolved.get(index) ?? '' };
+      const base = d.params['base'] ? this.state.displayName(d.params['base']) : '';
+      return { index, text: this.i18n.t(d.key, { ...d.params, base, tier, from }), reason: unresolved.get(index) ?? '' };
     });
   });
 }

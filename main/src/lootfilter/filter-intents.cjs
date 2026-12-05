@@ -175,18 +175,30 @@ function withBase(block, base) {
   return next;
 }
 
-/** Where a moved base is now: the tier it was moved from, or the only other active tier of the same type that lists it. */
+/** Everything a block asks of an item except its base list (two tiers with the same rules catch the same items). */
+const rulesOf = (block) =>
+  block.conditions
+    .filter((c) => c.key !== 'BaseType')
+    .map((c) => `${c.key}${c.op}${c.values.join('|')}`)
+    .sort()
+    .join(';');
+
+/**
+ * Where a moved base is now: the tier it was moved from or, when a newer online version moved it, the only active tier
+ * of the same type that lists it. Generated filters also repeat items in a hiding tier further down ("exhide") with the
+ * same rules: then the first one in the file is the one the game uses. Tiers with different rules (area level, stack
+ * size...) catch different drops, so that case is reported instead of guessed.
+ */
 function sourceOfBase(filter, intent, targetIndex) {
   const holds = (c) => c.kind === 'block' && c.enabled && !!baseLineOf(c, intent.base);
   const from = findTier(filter, intent.target.type, intent.from);
   if (from >= 0 && from !== targetIndex && holds(filter.chunks[from])) return { index: from };
-  const others = [];
+  const found = [];
   filter.chunks.forEach((c, i) => {
-    if (i === targetIndex || c.kind !== 'block' || !c.tag || c.tag.type !== intent.target.type) return;
-    if (holds(c)) others.push(i);
+    if (i !== targetIndex && c.kind === 'block' && c.tag && c.tag.type === intent.target.type && holds(c)) found.push(i);
   });
-  if (others.length > 1) return { ambiguous: true };
-  return { index: others.length ? others[0] : -1 };
+  if (found.length > 1 && new Set(found.map((i) => rulesOf(filter.chunks[i]))).size > 1) return { ambiguous: true };
+  return { index: found.length ? found[0] : -1 };
 }
 
 /* ---------- applying ---------- */

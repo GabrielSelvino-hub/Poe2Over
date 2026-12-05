@@ -9,11 +9,13 @@ import { SideNavComponent, SideNavItem } from '../ui/side-nav.component';
 import { LootfilterChangesComponent } from './lootfilter-changes.component';
 import { LootfilterSearchComponent } from './lootfilter-search.component';
 import { LootfilterTiersComponent } from './lootfilter-tiers.component';
-import { CHANGES, LootfilterState } from './lootfilter.state';
+import { FilterGroup } from './lootfilter-groups';
+import { LootfilterHelpComponent } from './lootfilter-help.component';
+import { CHANGES, HELP, LootfilterState } from './lootfilter.state';
 
 @Component({
   selector: 'app-lootfilter',
-  imports: [TPipe, IconComponent, PageHeadComponent, SelectComponent, SideNavComponent, LootfilterTiersComponent, LootfilterSearchComponent, LootfilterChangesComponent],
+  imports: [TPipe, IconComponent, PageHeadComponent, SelectComponent, SideNavComponent, LootfilterTiersComponent, LootfilterSearchComponent, LootfilterChangesComponent, LootfilterHelpComponent],
   providers: [LootfilterState],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './lootfilter.component.html',
@@ -23,12 +25,30 @@ export class LootfilterComponent implements OnInit {
   private i18n = inject(I18n);
   protected readonly state = inject(LootfilterState);
   protected readonly CHANGES = CHANGES;
+  protected readonly HELP = HELP;
 
-  /** "Your changes" on top, then the filter groups. */
+  /** "Your changes" on top, then the filter groups by section, each with the picture of one of its items. */
   protected readonly navItems = computed<SideNavItem[]>(() => [
+    { id: HELP, icon: 'help', label: 'lf.howTo' },
     { id: CHANGES, icon: 'list', label: 'lf.changes', count: this.state.view()?.intents.length ?? 0 },
-    ...this.state.groups().map((g) => ({ id: g.id, icon: g.icon, label: g.label || g.text || g.id, count: g.tiers.length })),
+    ...this.state.groups().map((g) => ({
+      id: g.id,
+      icon: g.icon,
+      label: g.label,
+      count: g.tiers.length,
+      section: g.section,
+      image: this.groupImage(g),
+    })),
   ]);
+
+  /** Picture of the first item of the group that has one ('' = the group icon). */
+  protected groupImage(g: FilterGroup): string {
+    for (const t of g.tiers) for (const b of t.bases) {
+      const src = this.state.icons.get(b);
+      if (src) return src;
+    }
+    return '';
+  }
 
   protected readonly filterOptions = computed<SelectOption[]>(() =>
     (this.state.status()?.online ?? []).map((f) => ({ value: f.file, label: f.version ? `${f.name} (${f.version})` : f.name })),

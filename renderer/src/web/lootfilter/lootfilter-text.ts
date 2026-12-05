@@ -1,74 +1,43 @@
-// Loot Filter tab: friendly names for the filter's categories, descriptions of the player's changes and the tier look.
-import type { LootfilterIntent, LootfilterStyle, LootfilterTier, LootfilterView } from '../background/bridge';
+// Loot Filter tab: descriptions of the player's changes, tier names, the look of a tier in the game and item class icons.
+import type { LootfilterIntent, LootfilterStyle } from '../background/bridge';
 
-/** Group shown in the side menu: several `$type` categories of the generated filter can share one. */
-export interface FilterGroup {
-  id: string;
-  /** i18n key of the label (unknown categories use their own name in `text`). */
-  label: string;
-  text?: string;
-  icon: string;
-  tiers: LootfilterTier[];
-}
+/** App icon for an item without a picture, from the item class of its tier. */
+const CLASS_ICONS: [RegExp, string][] = [
+  [/body armour/i, 'armour'],
+  [/helmet/i, 'helmet'],
+  [/glove/i, 'glove'],
+  [/boot/i, 'boot'],
+  [/buckler|shield/i, 'buckler'],
+  [/foci|focus/i, 'focus'],
+  [/quiver/i, 'quiver'],
+  [/wand/i, 'wand'],
+  [/sceptre/i, 'sceptre'],
+  [/axe/i, 'axe'],
+  [/mace/i, 'mace'],
+  [/spear/i, 'spear'],
+  [/claw/i, 'claw'],
+  [/dagger/i, 'dagger'],
+  [/flail/i, 'flail'],
+  [/crossbow/i, 'crossbow'],
+  [/bow/i, 'bow'],
+  [/quarterstaff|quarterstaves/i, 'qstaff'],
+  [/staff|staves/i, 'staff'],
+  [/talisman/i, 'talisman'],
+  [/trap/i, 'trap'],
+  [/belt/i, 'belt'],
+  [/jewel/i, 'diamond'],
+  [/ring|amulet/i, 'gem'],
+  [/gem/i, 'gem'],
+  [/currency/i, 'coins'],
+  [/waystone|map/i, 'map'],
+  [/relic/i, 'library'],
+  [/socket|rune/i, 'spark'],
+  [/flask|charm/i, 'drop'],
+];
 
-/** Which group each known category of the generated filters goes to, with its icon. */
-const GROUPS: Record<string, { group: string; icon: string }> = {
-  currency: { group: 'currency', icon: 'coins' },
-  gold: { group: 'gold', icon: 'bag' },
-  uniques: { group: 'uniques', icon: 'star' },
-  gems: { group: 'gems', icon: 'gem' },
-  waystones: { group: 'waystones', icon: 'map' },
-  waystone: { group: 'waystones', icon: 'map' },
-  fragments: { group: 'fragments', icon: 'layers' },
-  maplike: { group: 'mapitems', icon: 'compass' },
-  miscmapitemsextra: { group: 'mapitems', icon: 'compass' },
-  sockets: { group: 'sockets', icon: 'spark' },
-  jewels: { group: 'jewels', icon: 'diamond' },
-  relics: { group: 'relics', icon: 'library' },
-  leveling: { group: 'leveling', icon: 'steps' },
-  anyremaining: { group: 'leveling', icon: 'steps' },
-  rr: { group: 'rares', icon: 'target' },
-  rare: { group: 'rares', icon: 'target' },
-  ut: { group: 'unid', icon: 'help' },
-  exotic: { group: 'exotic', icon: 'gift' },
-  chancing: { group: 'exotic', icon: 'gift' },
-  exoticbases: { group: 'exoticbases', icon: 'helmet' },
-  questlikeexception: { group: 'exoticbases', icon: 'helmet' },
-  artifact: { group: 'exoticbases', icon: 'helmet' },
-  exoticmods: { group: 'exoticmods', icon: 'flame' },
-  decorators: { group: 'decorators', icon: 'edit' },
-  endgame: { group: 'hiding', icon: 'minus' },
-  special: { group: 'hiding', icon: 'minus' },
-  lowstrictnessshowlayer: { group: 'hiding', icon: 'minus' },
-  hidelayer: { group: 'hiding', icon: 'minus' },
-  conditionalhide: { group: 'hiding', icon: 'minus' },
-  xenotiering: { group: 'newleague', icon: 'bolt' },
-  legacytemp: { group: 'newleague', icon: 'bolt' },
-  verisium: { group: 'newleague', icon: 'bolt' },
-};
-
-/** Groups in a sensible order for a player (most used first); unknown ones go to the end, in file order. */
-const ORDER = ['currency', 'gold', 'uniques', 'waystones', 'fragments', 'mapitems', 'gems', 'sockets', 'jewels', 'relics', 'leveling', 'rares', 'unid', 'exotic', 'exoticbases', 'exoticmods', 'decorators', 'hiding', 'newleague'];
-
-const groupOf = (category: string) => GROUPS[category]?.group ?? category;
-
-/** The side menu groups, built from the categories of the filter. */
-export function buildGroups(view: LootfilterView): FilterGroup[] {
-  const map = new Map<string, FilterGroup>();
-  for (const cat of view.categories) {
-    const known = GROUPS[cat.id];
-    const id = groupOf(cat.id);
-    const group = map.get(id) ?? (known ? { id, label: `lf.cat.${id}`, icon: known.icon, tiers: [] } : { id, label: '', text: cat.id, icon: 'list', tiers: [] });
-    map.set(id, { ...group, tiers: [...group.tiers, ...cat.tiers] });
-  }
-  const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
-  return [...map.values()].sort((a, b) => rank(a.id) - rank(b.id));
-}
-
-/** Label key and name of the group a tier belongs to (first part of its `$type`). */
-export function groupLabel(type: string): { key: string; text?: string } {
-  const category = type.split('->')[0];
-  return GROUPS[category] ? { key: `lf.cat.${groupOf(category)}` } : { key: '', text: category };
+export function classIcon(classes: readonly string[]): string {
+  for (const c of classes) for (const [re, icon] of CLASS_ICONS) if (re.test(c)) return icon;
+  return 'bag';
 }
 
 /** Same tier, as a stable string (track by, selection). */

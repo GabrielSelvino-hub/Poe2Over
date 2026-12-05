@@ -64,6 +64,20 @@
   }
 }
 
+.empty {
+  max-width: 34rem;
+  margin: 12vh auto 0;
+  text-align: center;
+  h2 {
+    color: var(--title);
+    margin: 0 0 8px;
+  }
+  p {
+    color: var(--text-2);
+    margin: 0 0 18px;
+  }
+}
+
 .body {
   padding: 26px 40px 40px;
   overflow-y: auto;

@@ -47,7 +47,14 @@ export interface GearItemData {
   corrupted?: boolean;
   properties?: { label: string; value: string }[];
   mods: { kind: string; tier?: number; name?: string; text: string }[];
-  dps?: { total: number; physical: number; elemental: number; chaos: number; aps: number; crit: number };
+  dps?: {
+    total: number;
+    physical: number;
+    elemental: number;
+    chaos: number;
+    aps: number;
+    crit: number;
+  };
   capturedAt?: string;
 }
 
@@ -69,6 +76,7 @@ export interface UserProfile {
   poeAccount: string;
   shareCode: string;
   shareEnabled: boolean;
+  dev: boolean;
   createdAt: string;
   lastSeenAt: string;
 }
@@ -97,6 +105,8 @@ export interface CharacterSummary {
   currency: CurrencyHoldings;
   isActive: boolean;
   updatedAt: string;
+  /** Stable client-side profile id (additive; null for rows created before profiles existed). */
+  profileId?: string | null;
 }
 
 export interface PlaySessionRecord {
@@ -124,6 +134,11 @@ export interface MapRunRecord {
   startedAt: string;
 }
 
+export interface MemberCharacterGear {
+  character: CharacterSummary;
+  gear: GearSnapshot;
+}
+
 export interface MemberStatsView {
   userId: string;
   displayName: string;
@@ -134,6 +149,11 @@ export interface MemberStatsView {
   lastSeenAt: string;
   character: CharacterSummary | null;
   gear: GearSnapshot | null;
+  /**
+   * Additive: every character of this user (in the requested league filter) that has a shared gear snapshot,
+   * newest first. `character`/`gear` above stay as before (most recently updated character) for old clients.
+   */
+  characters?: MemberCharacterGear[];
   metrics: {
     playedSecsTotal: number;
     sessionsCount: number;
@@ -167,6 +187,8 @@ export interface ClanInfo {
   createdAt: string;
   role: ClanRole;
   memberCount: number;
+  /** Owner option: show an active invite code to authenticated members of this clan. Default false. */
+  inviteVisibleToMembers: boolean;
 }
 
 export interface ClanInvite {
@@ -279,8 +301,22 @@ export interface ClanLoan {
   payments: ClanLoanPayment[];
 }
 
+export interface SyncGearProfile {
+  /** Stable client-side id of the character profile; survives renames. */
+  profileId: string;
+  name: string;
+  className: string;
+  level: number;
+  league: string;
+  gear: GearSnapshot;
+}
+
 export interface SyncPayload {
+  /** Additive: gear of the other character profiles (the live character keeps using `character` + `gear`). */
+  gearProfiles?: SyncGearProfile[];
   character?: {
+    /** Stable client-side id; lets a renamed character update its own row instead of creating another. */
+    profileId?: string;
     name: string;
     className: string;
     level: number;
@@ -316,52 +352,155 @@ export interface SyncPayload {
   }>;
 }
 
+/** Immutable revision of a loot filter (metadata only; the text is served by the download route). */
+export interface LootFilterRevisionInfo {
+  id: string;
+  /** 1, 2, 3... per filter. */
+  revision: number;
+  /** Version the author declares (not the game patch). */
+  filterVersion: string;
+  /** Empty string = all leagues. */
+  league: string;
+  /** Game patch, optional. */
+  patch: string;
+  credits: string;
+  thirdParty: boolean;
+  sizeBytes: number;
+  sha256: string;
+  createdAt: string;
+}
+
+export interface LootFilterPublicationInfo {
+  clanId: string;
+  revisionId: string;
+  publishedAt: string;
+}
+
+/** A filter in its owner's private library, with the clans it is currently shared with. */
+export interface OwnLootFilter {
+  id: string;
+  title: string;
+  description: string;
+  createdAt: string;
+  updatedAt: string;
+  /** Newest first. */
+  revisions: LootFilterRevisionInfo[];
+  publications: LootFilterPublicationInfo[];
+}
+
+/** What other members of a clan see: only the published revision, never private data. */
+export interface ClanLootFilter {
+  filterId: string;
+  ownerId: string;
+  ownerName: string;
+  title: string;
+  description: string;
+  publishedAt: string;
+  revision: LootFilterRevisionInfo;
+}
+
+export interface LootFilterRevisionInput {
+  filterVersion: string;
+  league: string;
+  patch: string;
+  credits: string;
+  thirdParty: boolean;
+  content: string;
+}
+
 export interface SocialStore {
   readonly kind: 'neon' | 'local';
   health(): Promise<{ ok: boolean; kind: 'neon' | 'local' }>;
 
   // Auth & Profile
-  registerUser(displayName: string, poeAccount: string): Promise<{ user: UserProfile; token: string; recoveryCode: string }>;
+  registerUser(
+    displayName: string,
+    poeAccount: string,
+  ): Promise<{ user: UserProfile; token: string; recoveryCode: string }>;
   recoverUser(recoveryCode: string): Promise<{ user: UserProfile; token: string } | null>;
   findUserByToken(token: string): Promise<UserProfile | null>;
   updateProfile(
     userId: string,
-    patch: { displayName?: string; poeAccount?: string; shareEnabled?: boolean; regenerateShareCode?: boolean },
+    patch: {
+      displayName?: string;
+      poeAccount?: string;
+      shareEnabled?: boolean;
+      regenerateShareCode?: boolean;
+    },
   ): Promise<UserProfile>;
 
   // Sync
-  syncUserData(userId: string, payload: SyncPayload): Promise<{ syncedAt: string; characterId: string | null }>;
+  syncUserData(
+    userId: string,
+    payload: SyncPayload,
+  ): Promise<{ syncedAt: string; characterId: string | null }>;
 
   // Clans & Invites
   listUserClans(userId: string): Promise<ClanInfo[]>;
   createClan(
     ownerId: string,
-    input: { name: string; tag: string; description?: string; gggGuildName?: string; gggGuildTag?: string; gggGuildUrl?: string },
+    input: {
+      name: string;
+      tag: string;
+      description?: string;
+      gggGuildName?: string;
+      gggGuildTag?: string;
+      gggGuildUrl?: string;
+    },
   ): Promise<{ clan: ClanInfo; invite: ClanInvite }>;
   updateClan(
     clanId: string,
     userId: string,
-    patch: { name?: string; tag?: string; description?: string; gggGuildName?: string; gggGuildTag?: string; gggGuildUrl?: string },
+    patch: {
+      name?: string;
+      tag?: string;
+      description?: string;
+      gggGuildName?: string;
+      gggGuildTag?: string;
+      gggGuildUrl?: string;
+    },
   ): Promise<ClanInfo>;
   joinClanByCode(userId: string, code: string): Promise<{ clan: ClanInfo; alreadyMember: boolean }>;
   leaveClan(clanId: string, userId: string): Promise<{ deletedClan: boolean }>;
   getClanRole(clanId: string, userId: string): Promise<ClanRole | null>;
-  getClanDetail(clanId: string, league?: string, range?: '7d' | '30d' | 'all'): Promise<{ clan: ClanInfo; members: MemberStatsView[]; leagues: string[] }>;
+  getClanDetail(
+    clanId: string,
+    league?: string,
+    range?: '7d' | '30d' | 'all',
+  ): Promise<{ clan: ClanInfo; members: MemberStatsView[]; leagues: string[] }>;
 
   listInvites(clanId: string): Promise<ClanInvite[]>;
-  createInvite(clanId: string, userId: string, opts: { maxUses?: number | null; expiresInHours?: number | null }): Promise<ClanInvite>;
+  createInvite(
+    clanId: string,
+    userId: string,
+    opts: { maxUses?: number | null; expiresInHours?: number | null },
+  ): Promise<ClanInvite>;
   revokeInvite(clanId: string, code: string): Promise<boolean>;
+  /** Owner-only option (checked by the router): show an active invite code to members. */
+  setInviteVisibility(clanId: string, visible: boolean): Promise<boolean>;
+  getInviteVisibility(clanId: string): Promise<boolean>;
+  /** Owner-only (checked by the router): designate/demote an officer. Never changes ownership. */
+  setMemberRole(clanId: string, userId: string, role: 'officer' | 'member'): Promise<boolean>;
 
   // Share / Deep-link lookup
-  lookupCode(code: string): Promise<
-    | { kind: 'clan'; clan: { id: string; name: string; tag: string; memberCount: number }; code: string }
+  lookupCode(
+    code: string,
+  ): Promise<
+    | {
+        kind: 'clan';
+        clan: { id: string; name: string; tag: string; memberCount: number };
+        code: string;
+      }
     | { kind: 'profile'; profile: MemberStatsView; code: string }
     | null
   >;
   getSharedProfile(code: string, league?: string): Promise<MemberStatsView | null>;
 
   // Guild Stash
-  listStash(clanId: string, league?: string): Promise<{ items: GuildStashItem[]; logs: GuildStashLog[] }>;
+  listStash(
+    clanId: string,
+    league?: string,
+  ): Promise<{ items: GuildStashItem[]; logs: GuildStashLog[] }>;
   addStashItem(
     clanId: string,
     userId: string,
@@ -389,8 +528,17 @@ export interface SocialStore {
 
   // Wishlist
   listWishlist(clanId: string, league?: string): Promise<GuildWishlistItem[]>;
-  addWishlistItem(clanId: string, userId: string, input: { league: string; title: string; category?: string; details?: string }): Promise<GuildWishlistItem>;
-  toggleWishlistItem(clanId: string, wishId: string, userId: string, fulfilled: boolean): Promise<GuildWishlistItem>;
+  addWishlistItem(
+    clanId: string,
+    userId: string,
+    input: { league: string; title: string; category?: string; details?: string },
+  ): Promise<GuildWishlistItem>;
+  toggleWishlistItem(
+    clanId: string,
+    wishId: string,
+    userId: string,
+    fulfilled: boolean,
+  ): Promise<GuildWishlistItem>;
   deleteWishlistItem(clanId: string, wishId: string, userId: string): Promise<boolean>;
 
   // Guild Currencies
@@ -398,7 +546,13 @@ export interface SocialStore {
   adjustCurrency(
     clanId: string,
     userId: string,
-    input: { league: string; currencyId: string; delta?: number; setQuantity?: number; note?: string },
+    input: {
+      league: string;
+      currencyId: string;
+      delta?: number;
+      setQuantity?: number;
+      note?: string;
+    },
   ): Promise<GuildCurrencyEntry>;
 
   // Loans
@@ -435,4 +589,35 @@ export interface SocialStore {
     amount: number,
     note?: string,
   ): Promise<ClanLoan>;
+
+  // Loot filters (private library + explicit per-clan publication). Content is validated by the router.
+  /** Throws LootFilterError when the per-user limit is reached. */
+  createLootFilter(
+    userId: string,
+    input: { title: string; description: string } & LootFilterRevisionInput,
+  ): Promise<OwnLootFilter>;
+  /** Returns null when the filter does not exist or is not owned by the user. Same content as the latest revision is not duplicated. */
+  addLootFilterRevision(
+    userId: string,
+    filterId: string,
+    input: LootFilterRevisionInput,
+  ): Promise<OwnLootFilter | null>;
+  listOwnLootFilters(userId: string): Promise<OwnLootFilter[]>;
+  deleteLootFilter(userId: string, filterId: string): Promise<boolean>;
+  /** Publishes a revision (default: latest) to a clan the owner belongs to. Null when filter/revision/membership is invalid. */
+  publishLootFilter(
+    userId: string,
+    filterId: string,
+    clanId: string,
+    revisionId: string | null,
+    redistributionConfirmed: boolean,
+  ): Promise<OwnLootFilter | null>;
+  unpublishLootFilter(userId: string, filterId: string, clanId: string): Promise<boolean>;
+  /** Only filters this member published in this clan, and only while the member is still in it. */
+  listClanMemberLootFilters(clanId: string, memberId: string): Promise<ClanLootFilter[]>;
+  /** Null unless the publication is active and its author is still a member of the clan. */
+  getClanLootFilterDownload(
+    clanId: string,
+    filterId: string,
+  ): Promise<{ filter: ClanLootFilter; content: string } | null>;
 }

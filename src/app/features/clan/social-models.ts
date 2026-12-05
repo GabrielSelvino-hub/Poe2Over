@@ -38,7 +38,14 @@ export interface GearItemData {
   corrupted?: boolean;
   properties?: { label: string; value: string }[];
   mods: { kind: string; tier?: number; name?: string; text: string }[];
-  dps?: { total: number; physical: number; elemental: number; chaos: number; aps: number; crit: number };
+  dps?: {
+    total: number;
+    physical: number;
+    elemental: number;
+    chaos: number;
+    aps: number;
+    crit: number;
+  };
   capturedAt?: string;
 }
 
@@ -60,6 +67,7 @@ export interface SocialUser {
   poeAccount: string;
   shareCode: string;
   shareEnabled: boolean;
+  dev?: boolean;
   createdAt?: string;
   lastSeenAt?: string;
 }
@@ -88,6 +96,7 @@ export interface CharacterSummary {
   currency?: CurrencyHoldings;
   isActive: boolean;
   updatedAt: string;
+  profileId?: string | null;
 }
 
 export interface MemberStatsView {
@@ -100,6 +109,8 @@ export interface MemberStatsView {
   lastSeenAt: string;
   character: CharacterSummary | null;
   gear: GearSnapshot | null;
+  /** Every character of this player with gear already shared with the clan (newest first). Absent on old servers. */
+  characters?: { character: CharacterSummary; gear: GearSnapshot }[];
   metrics: {
     playedSecsTotal: number;
     sessionsCount: number;
@@ -133,6 +144,8 @@ export interface ClanInfo {
   createdAt: string;
   role: ClanRole;
   memberCount: number;
+  /** Owner option: an active invite code is shown to plain members. Absent on old servers = hidden. */
+  inviteVisibleToMembers?: boolean;
 }
 
 export interface ClanInvite {

@@ -8,7 +8,7 @@
   </div>
 
   <nav class="topnav">
-    @for (item of nav; track item.path) {
+    @for (item of nav(); track item.path) {
       <a [routerLink]="item.path" routerLinkActive="active" class="nav-item">{{ item.label | t }}</a>
     }
   </nav>

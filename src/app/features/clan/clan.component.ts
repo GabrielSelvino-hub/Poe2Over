@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { bridge } from '../../core/bridge';
 import { TPipe } from '../../core/i18n/i18n';
+import { CLAN_TABS, NAV_SETTINGS_PATH, NavVisibilityService, type ClanTabId } from '../../core/nav-visibility.service';
 import { IconComponent } from '../../shared/icon.component';
 import { ClanCompareComponent } from './clan-compare.component';
 import { ClanInspectComponent } from './clan-inspect.component';
@@ -13,13 +14,11 @@ import { ClanProfileComponent } from './clan-profile.component';
 import { GuildStashComponent } from './guild-stash.component';
 import { SocialApiService } from './social-api.service';
 
-type ClanTab = 'members' | 'profile' | 'compare' | 'stash' | 'loans' | 'inspect';
-const TAB_IDS: ClanTab[] = ['members', 'profile', 'compare', 'stash', 'loans', 'inspect'];
-
 @Component({
   selector: 'app-clan',
   imports: [
     FormsModule,
+    RouterLink,
     TPipe,
     IconComponent,
     ClanMembersComponent,
@@ -36,7 +35,13 @@ const TAB_IDS: ClanTab[] = ['members', 'profile', 'compare', 'stash', 'loans', '
 export class ClanComponent {
   protected api = inject(SocialApiService);
 
-  protected readonly tab = signal<ClanTab>('members');
+  protected readonly visibility = inject(NavVisibilityService);
+  protected readonly settingsPath = inject(Router).parseUrl(NAV_SETTINGS_PATH);
+  protected readonly tabs = this.visibility.visibleClan;
+  protected readonly selectedTab = signal<ClanTabId>('members');
+  protected readonly tab = computed(() =>
+    this.visibility.clanVisible(this.selectedTab()) ? this.selectedTab() : this.tabs()[0]?.id,
+  );
   protected readonly compareTargetId = signal<string | null>(null);
   protected readonly inspectInitialCode = signal<string | null>(null);
   protected readonly copiedRecovery = signal(false);
@@ -45,28 +50,16 @@ export class ClanComponent {
   protected regAccount = '';
   protected recoverInput = '';
 
-  protected readonly tabs: { id: ClanTab; icon: string; title: string }[] = [
-    { id: 'members', icon: 'users', title: 'clan.tab.members' },
-    { id: 'profile', icon: 'shield', title: 'clan.tab.profile' },
-    { id: 'compare', icon: 'scale', title: 'clan.tab.compare' },
-    { id: 'stash', icon: 'chest', title: 'clan.tab.stash' },
-    { id: 'loans', icon: 'handshake', title: 'clan.tab.loans' },
-    { id: 'inspect', icon: 'key', title: 'clan.tab.inspect' },
-  ];
-
   constructor() {
     void this.api.init();
 
     inject(ActivatedRoute)
       .queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((p) => {
-        const t = p.get('tab') as ClanTab | null;
-        if (t && TAB_IDS.includes(t)) this.tab.set(t);
+        const requested = CLAN_TABS.find((t) => t.id === p.get('tab'));
         const code = p.get('code');
-        if (code) {
-          this.inspectInitialCode.set(code.toUpperCase());
-          this.tab.set('inspect');
-        }
+        this.inspectInitialCode.set(code?.toUpperCase() ?? null);
+        this.selectedTab.set(code ? 'inspect' : requested?.id ?? 'members');
       });
   }
 
@@ -82,8 +75,9 @@ export class ClanComponent {
   }
 
   protected openCompareWith(userId: string): void {
+    if (!this.visibility.clanVisible('compare')) return;
     this.compareTargetId.set(userId);
-    this.tab.set('compare');
+    this.selectedTab.set('compare');
   }
 
   protected async copyRecovery(code: string): Promise<void> {

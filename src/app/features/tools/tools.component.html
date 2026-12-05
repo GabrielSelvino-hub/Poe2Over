@@ -1,7 +1,7 @@
 <div class="page">
   <nav class="side">
-    @for (t of tabs; track t.id) {
-      <button class="side-item" [class.on]="tab() === t.id" (click)="tab.set(t.id)">
+    @for (t of tabs(); track t.id) {
+      <button class="side-item" [class.on]="tab() === t.id" (click)="select(t.id)">
         <app-icon [name]="t.icon" [size]="18" />
         <span>{{ t.title | t }}</span>
       </button>
@@ -27,6 +27,13 @@
       }
       @case ('trades') {
         <app-trades />
+      }
+      @default {
+        <div class="empty">
+          <h2>{{ 'tools.allHidden.title' | t }}</h2>
+          <p>{{ 'tools.allHidden.text' | t }}</p>
+          <button class="btn primary" (click)="openSettings()">{{ 'tools.allHidden.open' | t }}</button>
+        </div>
       }
     }
   </div>

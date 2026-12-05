@@ -46,6 +46,11 @@ try {
   assert.notEqual(u1.data.user.shareCode, u2.data.user.shareCode);
 
   const t1 = u1.data.token;
+  assert.equal(u1.data.user.dev, false);
+  await api('PATCH', '/api/profile', { token: t1, body: { dev: true } });
+  const regularProfile = await api('GET', '/api/profile', { token: t1 });
+  assert.equal(regularProfile.status, 200);
+  assert.equal(regularProfile.data.user.dev, false);
   const t2 = u2.data.token;
 
   // 3. Create clan with 4-char invite code & optional GGG guild tag

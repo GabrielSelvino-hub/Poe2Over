@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { NAV_SETTINGS_PATH, NavVisibilityService } from '../../core/nav-visibility.service';
 import { TPipe } from '../../core/i18n/i18n';
 import { CraftDataService } from '../craft/craft-data.service';
 import { ToolsService } from './tools.service';
@@ -18,7 +26,16 @@ const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'alarm', 'notes', 'trades']
 /** Tools tab: side menu (as in Settings) with Macros, Craft, Profit Calculator, Alarms, Notes and Trades. Opens on one of them with ?tab=alarm etc. */
 @Component({
   selector: 'app-tools',
-  imports: [TPipe, IconComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent],
+  imports: [
+    TPipe,
+    IconComponent,
+    AlarmsComponent,
+    CraftComponent,
+    NotesComponent,
+    TradesComponent,
+    MacrosComponent,
+    ComingSoonComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
@@ -27,15 +44,30 @@ export class ToolsComponent {
   /** Instantiates the service here too so the alarms show on the tab card. */
   protected tools = inject(ToolsService);
 
-  protected readonly tab = signal<Tab>('macros');
-  protected readonly tabs: { id: Tab; icon: string; title: string }[] = [
-    { id: 'macros', icon: 'chat', title: 'tools.tab.macros' },
-    { id: 'craft', icon: 'hammer', title: 'tools.tab.craft' },
-    { id: 'profit', icon: 'spark', title: 'tools.tab.profit' },
-    { id: 'alarm', icon: 'timer', title: 'tools.tab.alarm' },
-    { id: 'notes', icon: 'book', title: 'tools.tab.notes' },
-    { id: 'trades', icon: 'swap', title: 'tools.tab.trades' },
-  ];
+  private readonly visibility = inject(NavVisibilityService);
+  private readonly router = inject(Router);
+  protected readonly settingsPath = NAV_SETTINGS_PATH;
+
+  /** Sub-tab asked for (click or ?tab=); it may be hidden, so `tab` is what is actually shown. */
+  private readonly requested = signal<Tab>('macros');
+  protected readonly tabs = computed(() =>
+    this.visibility
+      .visibleTools()
+      .map((t) => ({ id: t.id as Tab, icon: t.icon as string, title: t.label as string })),
+  );
+  /** Requested sub-tab if visible, otherwise the first visible one; null = all hidden (empty state). */
+  protected readonly tab = computed<Tab | null>(() => {
+    const list = this.tabs();
+    return list.find((t) => t.id === this.requested())?.id ?? list[0]?.id ?? null;
+  });
+
+  protected select(id: Tab): void {
+    this.requested.set(id);
+  }
+
+  protected openSettings(): void {
+    void this.router.navigateByUrl(this.settingsPath);
+  }
 
   constructor() {
     // Craft icons and prices start arriving as soon as the Tools tab opens (Craft is usually the next tab).
@@ -44,7 +76,7 @@ export class ToolsComponent {
       .queryParamMap.pipe(takeUntilDestroyed(inject(DestroyRef)))
       .subscribe((p) => {
         const t = p.get('tab') as Tab | null;
-        if (t && TAB_IDS.includes(t)) this.tab.set(t);
+        if (t && TAB_IDS.includes(t)) this.requested.set(t);
       });
   }
 }

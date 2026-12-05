@@ -4,8 +4,18 @@ import type { AppConfig, SavedString } from './models';
 import { osLang, seedName, translateDefaults, vendorCategory } from './default-names';
 
 export const SEED_STRINGS: SavedString[] = [
-  { id: 'seed-ms', name: 'Botas com velocidade de movimento', category: 'Vendedor', variants: ['"movement speed"'] },
-  { id: 'seed-res', name: 'Resistências elementais', category: 'Vendedor', variants: ['"to (fire|cold|lightning) res"', '"all elemental res"'] },
+  {
+    id: 'seed-ms',
+    name: 'Botas com velocidade de movimento',
+    category: 'Vendedor',
+    variants: ['"movement speed"'],
+  },
+  {
+    id: 'seed-res',
+    name: 'Resistências elementais',
+    category: 'Vendedor',
+    variants: ['"to (fire|cold|lightning) res"', '"all elemental res"'],
+  },
   { id: 'seed-life', name: 'Vida máxima', category: 'Vendedor', variants: ['"to maximum life"'] },
   { id: 'seed-lvl', name: '+ nível de gemas', category: 'Vendedor', variants: ['"level of all"'] },
 ];
@@ -17,10 +27,46 @@ export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
   log: { file: null, character: '' },
   guide: { leagueStart: true, showOptionals: true, autoAdvance: true },
-  timer: { enabled: true, autoStart: true, pauseOnFocusLoss: true, pauseAfk: true, afkSeconds: 10, pauseInHideout: true },
-  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1 },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D' },
-  price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: false },
+  timer: {
+    enabled: true,
+    autoStart: true,
+    pauseOnFocusLoss: true,
+    pauseAfk: true,
+    afkSeconds: 10,
+    pauseInHideout: true,
+  },
+  hud: {
+    enabled: true,
+    locked: true,
+    onlyWithGame: true,
+    opacity: 0.94,
+    showTimers: true,
+    hideOutsideCampaign: true,
+    scale: 1,
+  },
+  hotkeys: {
+    prev: '',
+    next: '',
+    pause: '',
+    toggleHud: '',
+    omnikey: 'Capslock',
+    hideout: 'F5',
+    macroMenu: 'F3',
+    regexMenu: 'F6',
+    priceCheck: 'Ctrl+D',
+    priceLocked: 'Ctrl+Alt+D',
+  },
+  price: {
+    enabled: true,
+    league: '',
+    statRange: 10,
+    exact: true,
+    listing: 'securable',
+    coreCurrency: 'exalted',
+    showSeller: false,
+    accountName: '',
+    defaultAll: false,
+  },
   macros: {
     items: [
       { id: 'm-hideout', label: 'Hideout', command: '/hideout' },
@@ -36,9 +82,35 @@ export const DEFAULT_CONFIG: AppConfig = {
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: 1.1 },
   window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
-  mapInfo: { enabled: true, ranks: {}, hidden: {}, profile: 'Padrão', profiles: {}, interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 }, mins: {}, farmProfile: 'Currency', farmProfiles: {} },
-  regex: { gemLists: [], saved: [], exactGemNames: true, seeded: false, quick: { onlyFavorites: true, closeAfter: true, remember: true } },
-  social: { apiUrl: 'https://poe2over-backend.vercel.app', autoSync: true, activeClanId: '', displayName: '' },
+  nav: {
+    hiddenTabs: ['guides', 'builds', 'ranking'],
+    hiddenTools: ['craft', 'profit'],
+    hiddenClan: ['compare', 'stash', 'loans', 'inspect'],
+  },
+  mapInfo: {
+    enabled: true,
+    ranks: {},
+    hidden: {},
+    profile: 'Padrão',
+    profiles: {},
+    interest: { 'p-quantity': 3, 'p-rarity': 2, 'p-monsterRarity': 2 },
+    mins: {},
+    farmProfile: 'Currency',
+    farmProfiles: {},
+  },
+  regex: {
+    gemLists: [],
+    saved: [],
+    exactGemNames: true,
+    seeded: false,
+    quick: { onlyFavorites: true, closeAfter: true, remember: true },
+  },
+  social: {
+    apiUrl: 'https://poe2over-backend.vercel.app',
+    autoSync: true,
+    activeClanId: '',
+    displayName: '',
+  },
 };
 
 function merge<T>(base: T, over: unknown): T {
@@ -67,7 +139,12 @@ export class ConfigService {
     }
     if ((cfg.version ?? 1) < 2) {
       // v2: omnikey is now on by default, on CapsLock (Exile-UI default).
-      cfg = { ...cfg, version: 2, hotkeys: { ...cfg.hotkeys, omnikey: cfg.hotkeys.omnikey || 'Capslock' }, itemInfo: { ...cfg.itemInfo, omnikey: true } };
+      cfg = {
+        ...cfg,
+        version: 2,
+        hotkeys: { ...cfg.hotkeys, omnikey: cfg.hotkeys.omnikey || 'Capslock' },
+        itemInfo: { ...cfg.itemInfo, omnikey: true },
+      };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 3) {
@@ -78,34 +155,71 @@ export class ConfigService {
     }
     if ((cfg.version ?? 1) < 4) {
       // v4: default hotkeys F5 (hideout) and F3 (macro menu), without erasing what the player already chose.
-      cfg = { ...cfg, version: 4, hotkeys: { ...cfg.hotkeys, hideout: cfg.hotkeys.hideout || 'F5', macroMenu: cfg.hotkeys.macroMenu || 'F3' } };
+      cfg = {
+        ...cfg,
+        version: 4,
+        hotkeys: {
+          ...cfg.hotkeys,
+          hideout: cfg.hotkeys.hideout || 'F5',
+          macroMenu: cfg.hotkeys.macroMenu || 'F3',
+        },
+      };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 5) {
       // v5: farm interest per mod; starts with the "Currency" template (quantity, rarity, pack size).
-      cfg = { ...cfg, version: 5, mapInfo: { ...cfg.mapInfo, interest: { '001': 2, '002': 2, '005': 2 }, farmProfile: 'Currency' } };
+      cfg = {
+        ...cfg,
+        version: 5,
+        mapInfo: {
+          ...cfg.mapInfo,
+          interest: { '001': 2, '002': 2, '005': 2 },
+          farmProfile: 'Currency',
+        },
+      };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 6) {
       // v6: rarity, quantity, pack size and waystones are waystone properties (current game version),
       // not mods. Stars on the old mods move to the properties; a minimum without a star gets 1.
-      const move: Record<string, string> = { '002': 'p-rarity', '001': 'p-quantity', '005': 'p-pack', '202': 'p-waystones' };
+      const move: Record<string, string> = {
+        '002': 'p-rarity',
+        '001': 'p-quantity',
+        '005': 'p-pack',
+        '202': 'p-waystones',
+      };
       const fix = (interest: Record<string, number> = {}, mins: Record<string, number> = {}) => {
         const out = { ...interest };
-        for (const [from, to] of Object.entries(move)) if (out[from] && !out[to]) out[to] = out[from];
+        for (const [from, to] of Object.entries(move))
+          if (out[from] && !out[to]) out[to] = out[from];
         for (const [k, v] of Object.entries(mins)) if (v > 0 && !out['p-' + k]) out['p-' + k] = 1;
         return out;
       };
       const mi = cfg.mapInfo;
-      const farmProfiles = Object.fromEntries(Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [n, { ...p, interest: fix(p.interest, p.mins) }]));
-      cfg = { ...cfg, version: 6, mapInfo: { ...mi, interest: fix(mi.interest, mi.mins), farmProfiles } };
+      const farmProfiles = Object.fromEntries(
+        Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [
+          n,
+          { ...p, interest: fix(p.interest, p.mins) },
+        ]),
+      );
+      cfg = {
+        ...cfg,
+        version: 6,
+        mapInfo: { ...mi, interest: fix(mi.interest, mi.mins), farmProfiles },
+      };
       await bridge.config.set(cfg);
     }
     if ((cfg.version ?? 1) < 7) {
       // v7: interest now has 3 stars (before: 1 = nice to have, 2 = priority) → 2 and 3 stars.
-      const up = (r: Record<string, number> = {}) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v > 0 ? Math.min(3, v + 1) : v]));
+      const up = (r: Record<string, number> = {}) =>
+        Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v > 0 ? Math.min(3, v + 1) : v]));
       const mi = cfg.mapInfo;
-      const farmProfiles = Object.fromEntries(Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [n, { ...p, interest: up(p.interest) }]));
+      const farmProfiles = Object.fromEntries(
+        Object.entries(mi.farmProfiles ?? {}).map(([n, p]) => [
+          n,
+          { ...p, interest: up(p.interest) },
+        ]),
+      );
       cfg = { ...cfg, version: 7, mapInfo: { ...mi, interest: up(mi.interest), farmProfiles } };
       await bridge.config.set(cfg);
     }
@@ -128,8 +242,15 @@ export class ConfigService {
     }
     if (!cfg.regex.seeded) {
       const lg = cfg.ui.lang;
-      const seeds = SEED_STRINGS.map((x) => ({ ...x, name: seedName(x.id, lg, x.name), category: vendorCategory(lg) }));
-      cfg = { ...cfg, regex: { ...cfg.regex, saved: [...seeds, ...cfg.regex.saved], seeded: true } };
+      const seeds = SEED_STRINGS.map((x) => ({
+        ...x,
+        name: seedName(x.id, lg, x.name),
+        category: vendorCategory(lg),
+      }));
+      cfg = {
+        ...cfg,
+        regex: { ...cfg.regex, saved: [...seeds, ...cfg.regex.saved], seeded: true },
+      };
       await bridge.config.set(cfg);
     }
     // Saves the new defaults (e.g. macros) so the main process sees them too.
@@ -143,12 +264,16 @@ export class ConfigService {
   update(fn: (c: AppConfig) => AppConfig): void {
     const prev = this.config();
     let next = fn(structuredClone(prev));
-    if (next.ui?.lang && next.ui.lang !== prev.ui?.lang) next = translateDefaults(next, next.ui.lang);
+    if (next.ui?.lang && next.ui.lang !== prev.ui?.lang)
+      next = translateDefaults(next, next.ui.lang);
     this.config.set(next);
     void bridge.config.set(next);
   }
 
-  patch<K extends Exclude<keyof AppConfig, 'version'>>(section: K, values: Partial<AppConfig[K]>): void {
+  patch<K extends Exclude<keyof AppConfig, 'version'>>(
+    section: K,
+    values: Partial<AppConfig[K]>,
+  ): void {
     this.update((c) => ({ ...c, [section]: { ...c[section], ...values } }));
   }
 }

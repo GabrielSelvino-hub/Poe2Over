@@ -11,10 +11,10 @@
       </div>
     }
 
-    @for (t of tabs; track t.id) {
-      <button class="side-item" [class.on]="tab() === t.id" (click)="tab.set(t.id)">
+    @for (t of tabs(); track t.id) {
+      <button class="side-item" [class.on]="tab() === t.id" (click)="selectedTab.set(t.id)">
         <app-icon [name]="t.icon" [size]="18" />
-        <span>{{ t.title | t }}</span>
+        <span>{{ t.label | t }}</span>
       </button>
     }
 
@@ -67,7 +67,9 @@
       </div>
     }
 
-    @if (!api.user() && tab() !== 'inspect') {
+    @if (api.user() && !tab()) {
+      <a class="btn" [routerLink]="settingsPath">{{ 'set.nav.navigation' | t }}</a>
+    } @else if (!api.user() && tab() !== 'inspect') {
       <div class="auth-grid">
         <section class="auth-card">
           <h2><app-icon name="users" [size]="22" /> {{ 'clan.auth.title' | t }}</h2>
@@ -101,7 +103,10 @@
     } @else {
       @switch (tab()) {
         @case ('members') {
-          <app-clan-members (compareMember)="openCompareWith($event)" />
+          <app-clan-members
+            [allowCompare]="visibility.clanVisible('compare')"
+            [initialJoinCode]="selectedTab() === 'inspect' ? inspectInitialCode() : null"
+            (compareMember)="openCompareWith($event)" />
         }
         @case ('profile') {
           <app-clan-profile />
@@ -119,7 +124,7 @@
           <app-clan-inspect
             [initialCode]="inspectInitialCode()"
             (compareProfile)="openCompareWith($event)"
-            (joinedClan)="tab.set('members')"
+            (joinedClan)="selectedTab.set('members')"
           />
         }
       }

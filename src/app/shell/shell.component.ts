@@ -1,5 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
+import { ConfigService } from '../core/config.service';
+import { NavVisibilityService } from '../core/nav-visibility.service';
 import { bridge } from '../core/bridge';
 import { HelpService } from '../core/help.service';
 import { HudSyncService } from '../features/campaign/hud-sync.service';
@@ -20,7 +31,16 @@ import { IntroComponent } from '../shared/intro.component';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, TPipe, IconComponent, EmblemComponent, IntroComponent, HelpDialogComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    TPipe,
+    IconComponent,
+    EmblemComponent,
+    IntroComponent,
+    HelpDialogComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './shell.component.html',
   styleUrl: './shell.component.scss',
@@ -57,20 +77,29 @@ export class ShellComponent {
   /** Connects cloud sync and olhoopoeaee:// deep links at startup. */
   private readonly socialApi = inject(SocialApiService);
 
-  protected readonly nav = [
-    { path: '/campanha', icon: 'map', label: 'nav.campaign' },
-    { path: '/regex', icon: 'search', label: 'nav.regex' },
-    { path: '/guias', icon: 'book', label: 'nav.guides' },
-    { path: '/builds', icon: 'swords', label: 'nav.builds' },
-    { path: '/economia', icon: 'coins', label: 'nav.economy' },
-    { path: '/ferramentas', icon: 'sliders', label: 'nav.tools' },
-    { path: '/cla', icon: 'users', label: 'nav.clan' },
-    { path: '/ranking', icon: 'trophy', label: 'nav.ranking' },
-  ];
+  private readonly visibility = inject(NavVisibilityService);
+  private readonly config = inject(ConfigService);
+  private readonly url = signal(this.router.url);
+
+  /** Visible top-bar tabs (Settings and Help are separate buttons and always visible). */
+  protected readonly nav = this.visibility.visibleTabs;
 
   constructor() {
     inject(HudSyncService).init(() => void this.router.navigateByUrl('/campanha'));
     void this.socialApi.init();
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.url.set(this.router.url));
+    // If the current screen gets hidden (or a deep link points to a hidden tab): next visible tab or Settings.
+    // The target is always visible or Settings (never hidden), so this cannot loop.
+    effect(() => {
+      if (!this.config.loaded()) return;
+      const to = this.visibility.redirectFor(this.url());
+      if (to) void this.router.navigateByUrl(to, { replaceUrl: true });
+    });
   }
 
   protected openRelease(url?: string): void {

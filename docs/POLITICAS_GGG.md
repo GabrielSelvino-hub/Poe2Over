@@ -54,6 +54,7 @@ Revisão de todo o código do processo principal (`electron/`), dos serviços do
 3. **Endpoints internos do site de trade** (`/api/trade2/*`) e do poe.ninja: a seção 5 pede só endpoints documentados, mas o checklist aceita o site de trade "como o Exiled Exchange 2 faz". O User-Agent identifica o app, sem e-mail de contato (a regra do contato vale para a API OAuth, que o app não usa).
 4. **Pedidos automáticos de dados públicos** (listas de modificadores/itens/moedas, a cada 12 h, e ícones de moedas ao abrir os Guias), sem tecla do jogador. Aceito pelo autor em 29/11/2026.
 5. **Executável não assinado** (aviso do SmartScreen).
+6. **Leitura da área de transferência é por vigia, não por tecla (lido no código em 2026-12-05, `electron/main.cjs` `startClipboardWatch`/`clipboardTickInner`).** Um timer de 200 ms compara o número de sequência do Windows e, quando muda, lê o texto se o PoE2 está em foco, ou se há pedido de preço pendente, ou se a detecção de foco está indisponível (`!fg.available`). Isso lê no máximo uma vez por cópia, mas não prova que houve uma tecla do jogador: qualquer cópia feita com o PoE2 em foco (inclusive Ctrl+C à mão) é lida e, com a captura de gear ligada, enviada ao app. O texto da seção 3 ("uma vez por tecla apertada") e a tabela de SEGURANCA.md não descrevem esse vigia com precisão. Não alterado nesta rodada.
 
 ## 1. Tipos de aplicação (developer/docs)
 

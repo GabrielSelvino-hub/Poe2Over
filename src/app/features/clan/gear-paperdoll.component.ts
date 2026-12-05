@@ -117,6 +117,8 @@ interface Tip {
             [attr.aria-label]="(c.key | t) + (c.item ? ': ' + c.item.name : '')"
             (mouseenter)="hover(c.item, $event)"
             (mouseleave)="hovered.set(null)"
+            (focus)="hover(c.item, $event)"
+            (blur)="hovered.set(null)"
             (click)="pin(c.item, $event)"
           >
             @if (c.item; as it) {
@@ -150,6 +152,8 @@ interface Tip {
               [attr.aria-label]="(slotKey(id) | t) + (it ? ': ' + it.name : '')"
               (mouseenter)="hover(it, $event)"
               (mouseleave)="hovered.set(null)"
+              (focus)="hover(it, $event)"
+              (blur)="hovered.set(null)"
               (click)="pin(it, $event)"
             >
               @if (it) {
@@ -332,6 +336,12 @@ interface Tip {
       object-fit: contain;
       pointer-events: none;
       filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+    }
+    .cell:focus-visible,
+    .swap:focus-visible,
+    .set-toggle button:focus-visible {
+      outline: 2px solid #e8cf96;
+      outline-offset: 1px;
     }
     .cell:not(.empty):hover,
     .cell.pinned {
@@ -599,7 +609,8 @@ export class GearPaperdollComponent {
     return [first, impl, rest].filter((g) => g.length);
   }
 
-  protected hover(it: GearItemData | undefined, ev: MouseEvent): void {
+  /** Mouse hover and keyboard focus show the same tooltip; click/Enter pins it (the way to inspect without hover). */
+  protected hover(it: GearItemData | undefined, ev: Event): void {
     this.hovered.set(it ? this.place(it, ev.currentTarget as HTMLElement) : null);
   }
 

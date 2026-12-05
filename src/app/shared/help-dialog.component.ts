@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, computed, effect, inject, viewChild, type ElementRef } from '@angular/core';
 import { Router } from '@angular/router';
-import { bridge } from '../core/bridge';
 import { ConfigService } from '../core/config.service';
-import { DISCORD_URL, DOCS_URL, GITHUB_URL } from '../core/channel.service';
 import { HelpService } from '../core/help.service';
 import { I18n, TPipe } from '../core/i18n/i18n';
 import type { AppConfig } from '../core/models';
@@ -28,8 +26,7 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
 
 /**
  * Help center: shows the hotkeys the player ACTUALLY configured (never fixed keys in code), warns what is
- * off or without a key, leads to the hotkey settings and points to Discord as the support place. Closes with ESC or
- * by clicking outside.
+ * off or without a key, leads to the hotkey settings. Closes with ESC or by clicking outside.
  */
 @Component({
   selector: 'app-help-dialog',
@@ -44,34 +41,22 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
             <button #closeBtn class="x" type="button" (click)="help.close()" [attr.aria-label]="'help.close' | t">×</button>
           </header>
 
-          <div class="cols">
-            <div class="col">
-              <h3><app-icon name="keyboard" [size]="20" /> {{ 'help.shortcuts' | t }}</h3>
-              @for (g of groups(); track g.title) {
-                <span class="gt">{{ g.title }}</span>
-                @for (r of g.rows; track r.label) {
-                  <div class="row">
-                    <span>{{ r.label }}</span>
-                    @if (r.state === 'on') {
-                      <kbd>{{ r.keys }}</kbd>
-                    } @else {
-                      <em class="off">{{ (r.state === 'off' ? 'help.off' : 'help.unset') | t }}</em>
-                    }
-                  </div>
-                }
+          <div class="shortcuts">
+            <h3><app-icon name="keyboard" [size]="20" /> {{ 'help.shortcuts' | t }}</h3>
+            @for (g of groups(); track g.title) {
+              <span class="gt">{{ g.title }}</span>
+              @for (r of g.rows; track r.label) {
+                <div class="row">
+                  <span>{{ r.label }}</span>
+                  @if (r.state === 'on') {
+                    <kbd>{{ r.keys }}</kbd>
+                  } @else {
+                    <em class="off">{{ (r.state === 'off' ? 'help.off' : 'help.unset') | t }}</em>
+                  }
+                </div>
               }
-              <button class="more" type="button" (click)="customize()"><app-icon name="gear" [size]="16" /> {{ 'help.customize' | t }} →</button>
-            </div>
-
-            <div class="col">
-              <h3><app-icon name="chat" [size]="20" /> {{ 'help.need' | t }}</h3>
-              <button class="link" type="button" (click)="url(discord)"><app-icon name="chat" [size]="18" /><span><b>{{ 'help.discord' | t }}</b><small>{{ 'help.discord.d' | t }}</small></span><i>↗</i></button>
-              <button class="link" type="button" (click)="url(discord)"><app-icon name="bell" [size]="18" /><span><b>{{ 'help.bug' | t }}</b><small>{{ 'help.bug.d' | t }}</small></span><i>↗</i></button>
-              <button class="link" type="button" (click)="url(discord)"><app-icon name="spark" [size]="18" /><span><b>{{ 'help.idea' | t }}</b><small>{{ 'help.idea.d' | t }}</small></span><i>↗</i></button>
-              <button class="link" type="button" (click)="url(docs)"><app-icon name="book" [size]="18" /><span><b>{{ 'help.docs' | t }}</b></span><i>↗</i></button>
-              <button class="link" type="button" (click)="url(github)"><app-icon name="branch" [size]="18" /><span><b>{{ 'help.github' | t }}</b></span><i>↗</i></button>
-              <p class="note"><app-icon name="info" [size]="16" /> {{ 'help.supportNote' | t }}</p>
-            </div>
+            }
+            <button class="more" type="button" (click)="customize()"><app-icon name="gear" [size]="16" /> {{ 'help.customize' | t }} →</button>
           </div>
 
           <footer>
@@ -96,7 +81,7 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
     .dialog {
       display: flex;
       flex-direction: column;
-      width: min(920px, 100%);
+      width: min(520px, 100%);
       max-height: 100%;
       overflow: hidden;
       padding: 18px 28px 14px;
@@ -133,17 +118,11 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
         color: var(--text);
       }
     }
-    .cols {
+    .shortcuts {
       flex: 1;
       min-height: 0;
       overflow: auto;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 36px;
       padding: 14px 0;
-      @media (max-width: 760px) {
-        grid-template-columns: minmax(0, 1fr);
-      }
     }
     h3 {
       display: flex;
@@ -196,7 +175,7 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
       padding-top: 14px;
       border: none;
       border-top: 1px solid var(--line);
-      /* stays visible at the end of the column even in short windows */
+      /* stays visible at the end of the shortcuts list even in short windows */
       position: sticky;
       bottom: 0;
       background: var(--panel-2);
@@ -207,46 +186,6 @@ const pretty = (k: string): string => (k.toLowerCase() === 'capslock' ? 'Caps Lo
       &:hover {
         color: #ffd2a4;
       }
-    }
-    .link {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      width: 100%;
-      margin-bottom: 8px;
-      padding: 10px 16px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: #1c1611;
-      color: var(--text);
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-      span {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-      }
-      small {
-        color: var(--muted);
-        font-size: var(--fs-xs);
-      }
-      i {
-        font-style: normal;
-        color: var(--muted);
-      }
-      &:hover {
-        border-color: var(--copper);
-      }
-    }
-    .note {
-      display: flex;
-      gap: 10px;
-      margin: 14px 0 0;
-      color: var(--text-2);
-      font-size: var(--fs-sm);
-      line-height: 1.45;
     }
     footer {
       display: flex;
@@ -265,10 +204,6 @@ export class HelpDialogComponent {
   private router = inject(Router);
   private updates = inject(UpdateService);
   private readonly closeBtn = viewChild<ElementRef<HTMLButtonElement>>('closeBtn');
-
-  protected readonly discord = DISCORD_URL;
-  protected readonly docs = DOCS_URL;
-  protected readonly github = GITHUB_URL;
 
   protected readonly version = computed(() => this.updates.status()?.current || '—');
 
@@ -316,9 +251,5 @@ export class HelpDialogComponent {
   protected customize(): void {
     this.help.close();
     void this.router.navigateByUrl('/configuracoes?s=hotkeys');
-  }
-
-  protected url(u: string): void {
-    void bridge.files.openExternal(u);
   }
 }

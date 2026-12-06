@@ -1,54 +1,49 @@
-# Guia do Exilado
+# Olho O Poe Aee!
 
-Ferramenta de auxílio para quem joga **Path of Exile 2**, em português do Brasil.
+O **Olho O Poe Aee!** é um app de apoio para jogadores de **Path of Exile 2** no Windows. Ele ajuda a acompanhar a campanha, consultar o preço de itens, montar buscas para o jogo e organizar o clã. É um fork open source do Guia do Exilado, feito com Angular e Electron, com interface em português e inglês.
 
-Projeto open source (MIT), inspirado no [Exile-UI](https://github.com/Lailloken/Exile-UI) e feito em Angular + Electron.
+## Baixar para Windows
 
-- **Download:** [Releases](https://github.com/zahduk/guia-do-exilado/releases/latest)
-- **Como usar:** [Wiki](https://github.com/zahduk/guia-do-exilado/wiki)
-- **Segurança e privacidade:** [SEGURANCA.md](docs/SEGURANCA.md) · [PRIVACIDADE.md](docs/PRIVACIDADE.md)
-- **Créditos:** [NOTICE.md](NOTICE.md)
+**[Baixar a versão mais recente do Olho O Poe Aee!](https://github.com/GabrielSelvino-hub/Poe2Over/releases/latest)**
 
-> No primeiro download o Windows pode avisar "aplicativo não reconhecido" (SmartScreen). Clique em **Mais informações → Executar assim mesmo**. O código-fonte completo está aqui.
+Na seção **Assets** da release, escolha o arquivo **`instalador.exe`** para instalar o app ou o **`portatil.exe`** para executar sem instalar. O link acompanha a última release publicada do fork.
 
-## FAQ:
+## O que você pode fazer ao abrir o app
 
-É pesado? Vai lagar o PC ou o jogo?
-> R: Não. Parado, usa menos de 0,2% do processador e cerca de 300 MB de RAM (é um app Electron, com alguns processos). Enquanto você joga, só as janelas de item e de price check ficam prontas; os menus de macro e regex abrem na primeira vez que você usa. Se a placa de vídeo for fraca, dá para desligar a aceleração gráfica em Configurações → Comportamento.
+| Área | Como ajuda durante a partida |
+| --- | --- |
+| **Campanha** | Acompanhe o próximo passo da rota e confira recompensas e bônus permanentes de cada ato. O HUD mostra o progresso enquanto você joga. O cronômetro acompanha a sessão e pausa, por padrão, quando o jogo perde o foco, durante inatividade ou no esconderijo. |
+| **Regex** | Monte e salve buscas para localizar itens em listas do jogo, como gemas, mapas, tábuas, relíquias e bases. Abra as buscas favoritas com **F6**, copie a expressão e cole no campo de busca do jogo. |
+| **Economia e preço de itens** | Consulte referências de preços de moedas e use **Ctrl+D** sobre um item no inventário para comparar anúncios. Os modificadores reconhecidos vêm selecionados por padrão. Você pode refinar a consulta, mudar a liga e ajustar o tamanho da janela e da fonte pelos botões **−** e **+**. |
+| **Ferramentas** | Abra o menu de macros com **F3** e use **F5** para enviar `/hideout`. A aba também reúne **Alarmes**, **Notas** e **Trocas**. |
+| **Clã** | Crie ou entre em um clã por convite, consulte a lista de membros e veja os equipamentos compartilhados. Em **Meu Perfil & Gear**, salve equipamentos por personagem, acompanhe suas sessões e gerencie sua biblioteca de loot filters para publicar no clã. |
 
-Corro risco de tomar ban?
-> Não, segue todas as normas, regras e padrões da GGG, uma ação por clique, sem OCR (leitura de tela) assim como Exiled Exchange 2, PoE Overlay, ExileUI e etc...
+Com o PoE 2 em foco, segure **Esc** para abrir a janela principal quando essa opção estiver ativa. Use a **Central de Ajuda** para ver os atalhos do seu perfil e **Configurações → Atalhos** para personalizá-los.
 
-É vibe code?
-> Sim e não, sou desenvolvedor pleno há 9 anos (trabalho com ERP) e ninguém programa sem I.A hoje em dia, a não ser que seja maluco. Tem coisas feitas a mão e coisas feita com o Claude, normal.
+## Como o app vem configurado
 
-Vai ter pro PoE1?
-> Sim mas por agora é foco total no PoE2.
+- A barra superior mostra **Campanha, Regex, Economia, Ferramentas, Clã e Configurações**. **Guias, Builds e Ranking** começam ocultos e podem ser reativados em **Configurações → Navegação**.
+- Em **Ferramentas**, **Macros, Alarmes, Notas e Trocas** aparecem inicialmente. **Simulador de Craft** e **Profit Calculator** começam ocultos.
+- O layout de **Clã** mostra **Membros & Clã** e **Meu Perfil & Gear**. **Comparar Amigos, Baú da Guilda, Empréstimos e Inspecionar Código** ficam ocultos nesse layout. A conta precisa ter a permissão **Dev** para personalizar a visibilidade das abas de Clã.
+- **Mostrar os atalhos ao copiar um item** começa desligado. A consulta de preço pelo **Ctrl+D** continua disponível.
 
-## Funcionalidades a caminho:
+## Integração com o jogo e privacidade
 
-- **Profit calculator**
-- **POB/Build planner**
-- **Instill Helper**
-- **Estratégias de farm**
-- **ETC**
+O app usa o `Client.txt` para acompanhar a partida e a área de transferência para receber itens copiados no jogo. A integração usa atalhos acionados pelo jogador. Consulte as [notas de segurança](docs/SEGURANCA.md) e a [política de privacidade](docs/PRIVACIDADE.md).
 
 ## Desenvolvimento
 
-Requisitos: Node.js 22+.
+Use Node.js 24, a versão utilizada no fluxo de release do projeto.
 
-```bash
-npm install
-npm run dev     # Angular + Electron com recarga
-npm run dist    # gera instalador e portátil em release/
+```powershell
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Para contribuir, veja [REGRAS.md](docs/REGRAS.md).
+No Windows, `npm.cmd run dist` gera o instalador e a versão portátil na pasta `release/`. Consulte as [regras do projeto](docs/REGRAS.md) para contribuir.
 
-## Créditos
+## Créditos e licença
 
-Parte dos dados das buscas de tábuas, relíquias e bases de itens vem do [poe.re](https://github.com/veiset/poe.re) (poe2.re), de Vegard Veiset. A lista completa de fontes está no [NOTICE.md](NOTICE.md).
+O Olho O Poe Aee! é um fork do **Guia do Exilado**, projeto original de [zahduk](https://github.com/zahduk) inspirado no **Exile-UI**. Parte dos dados de buscas vem do poe.re. Consulte os [créditos e avisos de terceiros](NOTICE.md) e as [releases do Guia do Exilado original](https://github.com/zahduk/guia-do-exilado/releases/latest).
 
-## Licença
-
-MIT. Veja [LICENSE](LICENSE). Path of Exile é marca da Grinding Gear Games; este projeto não é afiliado à GGG.
+O código é distribuído sob a [licença MIT](LICENSE). Path of Exile é marca da Grinding Gear Games. Este é um projeto independente.

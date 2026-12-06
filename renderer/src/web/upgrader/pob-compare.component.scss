@@ -27,7 +27,7 @@
   padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #15110d;
+  background: var(--panel);
 
   .sb-slot {
     flex: 1;
@@ -117,7 +117,7 @@
   height: 34px;
   border: 1px solid var(--line-2);
   border-radius: 50%;
-  background: #1a1510;
+  background: var(--bg-2);
   color: var(--copper-2);
 }
 
@@ -129,11 +129,11 @@
   padding: var(--space-md) var(--space-lg);
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #15110d;
+  background: var(--panel);
 
   &.new {
     border-color: rgba(127, 209, 139, 0.35);
-    background: linear-gradient(180deg, rgba(127, 209, 139, 0.05), transparent 60%), #15110d;
+    background: linear-gradient(180deg, rgba(127, 209, 139, 0.05), transparent 60%), var(--panel);
 
     .lbl {
       color: var(--ok);

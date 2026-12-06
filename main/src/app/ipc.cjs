@@ -40,13 +40,16 @@ function registerAppIpc() {
     if (prev?.log?.file !== shared.config?.log?.file || prev?.log?.character !== shared.config?.log?.character) logSession.startWatcher();
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(shared.config?.hotkeys) || prev?.itemInfo?.omnikey !== shared.config?.itemInfo?.omnikey || prev?.price?.enabled !== shared.config?.price?.enabled || prev?.pob?.enabled !== shared.config?.pob?.enabled) hotkeys.registerHotkeys();
     clipboardWatch.startClipboardWatch();
-    if (prev?.hud?.scale !== shared.config?.hud?.scale || JSON.stringify(prev?.hud?.sizes) !== JSON.stringify(shared.config?.hud?.sizes)) {
+    const layoutChanged = (prev?.hud?.layout || 'panel') !== (shared.config?.hud?.layout || 'panel');
+    if (layoutChanged || prev?.hud?.scale !== shared.config?.hud?.scale || JSON.stringify(prev?.hud?.sizes) !== JSON.stringify(shared.config?.hud?.sizes)) {
       for (const w of overlays.overlayWindows()) applyZoom(w);
       widgets.resizeWidgets();
       if (shared.hudWin) {
         const b = shared.hudWin.getBounds();
         const size = hudSize();
-        shared.hudWin.setBounds({ x: b.x, y: b.y + b.height - size.height, ...size });
+        // A new layout keeps the HUD centered where it was (the bar is much wider than the panel); the bottom edge stays put.
+        const x = layoutChanged ? hudWindow.clampHudX(b.x + Math.round((b.width - size.width) / 2), size.width, b) : b.x;
+        shared.hudWin.setBounds({ x, y: b.y + b.height - size.height, ...size });
         hudWindow.saveHudPosition();
       }
     }

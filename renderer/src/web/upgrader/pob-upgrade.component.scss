@@ -37,7 +37,7 @@
   padding: 14px 16px 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #15110d;
+  background: var(--panel);
   min-width: 0;
 }
 
@@ -81,7 +81,7 @@
   padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #15110d;
+  background: var(--panel);
   font-size: var(--fs-sm);
   color: var(--muted);
   .dot {
@@ -113,7 +113,7 @@
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #17120d;
+  background: var(--panel);
   font-size: var(--fs-sm);
   color: var(--text-2);
   .b-txt {
@@ -188,7 +188,7 @@ input[type='url'] {
   padding: 6px 10px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #0f0c09;
+  background: var(--bg-2);
   color: var(--text);
   font: inherit;
   font-size: var(--fs-md);
@@ -239,7 +239,7 @@ input[type='url'] {
   padding: 7px 14px;
   border: 1px solid var(--line-2);
   border-radius: 999px;
-  background: #15110d;
+  background: var(--panel);
   color: var(--text-2);
   font: inherit;
   font-size: var(--fs-sm);
@@ -283,7 +283,7 @@ input[type='url'] {
     flex: 1;
     height: 6px;
     border-radius: 999px;
-    background: #0f0c09;
+    background: var(--bg-2);
     overflow: hidden;
   }
   .fill {
@@ -309,7 +309,7 @@ input[type='url'] {
   padding: var(--space-md);
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #1a1510;
+  background: var(--bg-2);
   min-width: 0;
   h3 {
     margin: 0;
@@ -494,7 +494,7 @@ input[type='url'] {
   padding: var(--space-md) var(--space-md);
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #0f0c09;
+  background: var(--bg-2);
 }
 .mw {
   display: flex;
@@ -552,7 +552,7 @@ input[type='url'] {
   padding: 5px 10px;
   border: 1px solid transparent;
   border-radius: 8px;
-  background: #15110d;
+  background: transparent;
   color: inherit;
   font: inherit;
   text-align: left;
@@ -560,6 +560,10 @@ input[type='url'] {
   transition:
     border-color 0.15s ease,
     background 0.15s ease;
+  /* Zebra stripes: every other listing a bit lighter, easier to follow across the row. */
+  &:nth-child(odd) {
+    background: rgba(255, 255, 255, 0.045);
+  }
   &:hover {
     border-color: var(--line-2);
   }
@@ -615,7 +619,7 @@ input[type='url'] {
 .pill {
   padding: 0 6px;
   border-radius: 6px;
-  background: #0f0c09;
+  background: var(--bg-2);
   font-size: var(--fs-xs);
   color: var(--muted);
 }
@@ -649,7 +653,7 @@ input[type='url'] {
 .item {
   border: 1px solid var(--line-2);
   border-radius: 12px;
-  background: #0f0c09;
+  background: var(--bg-2);
   overflow: hidden;
   color: var(--text);
   .i-head {
@@ -704,6 +708,16 @@ input[type='url'] {
       &.hl {
         color: #8fb6ff;
       }
+    }
+  }
+  /* Zebra stripes on the item lines (properties and mods). */
+  .i-line,
+  .mod {
+    margin: 0 calc(-1 * var(--space-xs));
+    padding: 1px var(--space-xs);
+    border-radius: 4px;
+    &:nth-child(even) {
+      background: rgba(255, 255, 255, 0.04);
     }
   }
   .mod {
@@ -793,7 +807,7 @@ input[type='url'] {
   padding: var(--space-sm);
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #15110d;
+  background: var(--panel);
   text-align: center;
   span {
     color: var(--muted);
@@ -822,7 +836,7 @@ input[type='url'] {
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #0f0c09;
+  background: var(--bg-2);
   max-height: 460px;
   overflow: auto;
   .lbl {
@@ -841,6 +855,13 @@ input[type='url'] {
   display: flex;
   justify-content: space-between;
   gap: var(--space-md);
+  margin: 0 calc(-1 * var(--space-xs));
+  padding: 1px var(--space-xs);
+  border-radius: 4px;
+  /* Zebra stripes (divs only: the group titles are spans). */
+  &:nth-of-type(even) {
+    background: rgba(255, 255, 255, 0.04);
+  }
   font-size: var(--fs-sm);
   color: var(--text-2);
   .c-v {

@@ -12,6 +12,7 @@ const overlays = require('../windowing/overlays.cjs');
 const overlayLifecycle = require('../windowing/overlay-lifecycle.cjs');
 const regexMenu = require('../windowing/regex-menu.cjs');
 const widgets = require('../windowing/widgets.cjs');
+const { showOverlay, hideOverlay } = require('../windowing/overlay-show.cjs');
 
 /** Which of our windows has the keyboard focus (by role, never by title): finds what takes focus away from the game. */
 function focusedOwnWindow() {
@@ -206,8 +207,8 @@ function pollEnv() {
     const key = String(visible);
     if (key !== shared.lastEnvKey) {
       shared.lastEnvKey = key;
-      if (visible) shared.hudWin.showInactive();
-      else shared.hudWin.hide();
+      if (visible) showOverlay(shared.hudWin);
+      else hideOverlay(shared.hudWin);
     }
   }
 }

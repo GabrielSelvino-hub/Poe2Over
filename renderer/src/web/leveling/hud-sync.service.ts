@@ -63,7 +63,7 @@ export class HudSyncService {
       stepNotes: focus ? [] : (step?.notes ?? []),
       optionals: focus || !cfg.guide.showOptionals ? [] : (step?.optionals ?? []).map((o) => this.rewards.optionalOf(step!, o)),
       rewards: focusInfo ? (focusItems.length ? [{ items: focusItems }] : []) : step ? this.rewards.forStep(step) : [],
-      bonuses: bonuses.map((b) => ({ title: b.title, where: this.rewards.bonusPlace(b, this.data.areaName(focus && here ? here : step?.area)) })),
+      bonuses: bonuses.map((b) => ({ title: b.title, where: this.rewards.bonusPlace(b, this.data.areaName(focus && here ? here : step?.area)), items: this.rewards.questItems(b) })),
       destination: !focus && step?.target ? this.data.areaName(step.target) : '',
       optionalFocus: !!focus,
       vendorTip: town && favs ? { count: favs, key: cfg.hotkeys.regexMenu || '' } : undefined,
@@ -87,6 +87,7 @@ export class HudSyncService {
       },
       alarms: this.tools.hudAlarms(),
       opacity: cfg.hud.opacity,
+      layout: cfg.hud.layout === 'bar' ? 'bar' : 'panel',
     };
   }
 }

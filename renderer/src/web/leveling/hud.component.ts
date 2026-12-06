@@ -4,10 +4,9 @@ import { I18n, TPipe } from '../i18n/i18n';
 import type { HudSnapshot } from '../background/models';
 import { IconComponent } from '../ui/icon.component';
 import { GuideTextComponent, RewardLineComponent } from '../ui/guide-text.component';
-
-/** Verb at the start of a step title, the name to highlight and the rest, in each interface language. */
-const TITLE_PT = /^(Derrote|Abra o portão e derrote|Complete os rituais e derrote|Atravesse|Viaje para|Navegue para|Siga para|Entre n[oa]s?|Suba até|Conclua)\s+(.+?)(\s+(?:e |em |até ).*)?$/;
-const TITLE_EN = /^(Defeat|Open the gate and defeat|Complete the rituals and defeat|Cross to|Cross|Travel to|Sail to|Head to|Enter the|Climb to|Complete)\s+(.+?)(\s+(?:and |to |in (?!the )).*)?$/;
+import { HudBarComponent, type HudCommand } from './hud-bar.component';
+import { HudBonusComponent } from './hud-bonus.component';
+import { hudKindIcon, hudTitleParts } from './hud-text';
 
 /**
  * Compact HUD overlay: transparent window, always on top and click-through.
@@ -16,7 +15,7 @@ const TITLE_EN = /^(Defeat|Open the gate and defeat|Complete the rituals and def
  */
 @Component({
   selector: 'app-hud',
-  imports: [TPipe, IconComponent, RewardLineComponent, GuideTextComponent],
+  imports: [TPipe, IconComponent, RewardLineComponent, GuideTextComponent, HudBarComponent, HudBonusComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './hud.component.html',
   styleUrl: './hud.component.scss',
@@ -64,7 +63,7 @@ export class HudComponent implements AfterViewInit, OnDestroy {
     cancelAnimationFrame(this.rectsRaf);
   }
 
-  protected cmd(type: 'prev' | 'next' | 'openRoute' | 'close'): void {
+  protected cmd(type: HudCommand): void {
     bridge.hud.command({ type });
   }
 
@@ -82,13 +81,6 @@ export class HudComponent implements AfterViewInit, OnDestroy {
     bridge.hud.dragEnd();
   }
 
-  /** Highlights the boss/target name ("Defeat X", "Cross X"...) in orange, like Exile-UI. */
-  protected titleParts(title: string): { pre: string; hl: string; post: string } {
-    const m = TITLE_PT.exec(title) ?? TITLE_EN.exec(title);
-    return m ? { pre: m[1] + ' ', hl: m[2], post: m[3] ?? '' } : { pre: title, hl: '', post: '' };
-  }
-
-  protected kindIcon(kind: string | undefined): string {
-    return kind === 'boss' ? 'skull' : kind === 'travel' ? 'route' : kind === 'optional' ? 'plus' : 'diamond';
-  }
+  protected readonly titleParts = hudTitleParts;
+  protected readonly kindIcon = hudKindIcon;
 }

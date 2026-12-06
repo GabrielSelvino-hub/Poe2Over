@@ -31,7 +31,7 @@
                 @if (rewards.bonusPlace(b, state.areaName(s.area)); as place) {
                   <span class="place">{{ place }}</span>
                 }
-                <p>{{ b.how }}</p>
+                <p><app-guide-text [text]="b.how" [localized]="true" [iconSize]="16" /></p>
                 @if (b.options?.length) {
                   <ul>
                     @for (o of b.options; track o) {

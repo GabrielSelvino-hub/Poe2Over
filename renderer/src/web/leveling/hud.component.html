@@ -1,5 +1,5 @@
 @let s = snap();
-<div class="panel" [class.dragging]="dragging()" [style.opacity]="s?.opacity ?? 0.94">
+<div class="panel" [class.bar]="s?.layout === 'bar'" [class.dragging]="dragging()" [style.opacity]="s?.opacity ?? 0.94">
   <button
     class="grip"
     [title]="'hud.drag' | t"
@@ -15,7 +15,9 @@
   </button>
   <button class="hclose" [title]="'widget.close' | t" (click)="cmd('close')">×</button>
 
-  @if (s) {
+  @if (s && s.layout === 'bar') {
+    <app-hud-bar [snap]="s" (cmd)="cmd($event)" />
+  } @else if (s) {
     <div class="where">{{ s.actLabel }} · {{ s.areaName }}</div>
 
     <div class="main">
@@ -32,10 +34,7 @@
           <span class="title"><app-guide-text [text]="tp.pre" [iconSize]="23" /><em><app-guide-text [text]="tp.hl" [iconSize]="23" /></em><app-guide-text [text]="tp.post" [iconSize]="23" /></span>
         </div>
         @for (b of s.bonuses; track $index) {
-          <div class="line bonus">
-            <app-icon name="gift" [size]="19" [stroke]="2.2" />
-            <span class="bonus-text">{{ b.where ? b.title + ' · ' + b.where : b.title }}</span>
-          </div>
+          <app-hud-bonus class="line bonus" [bonus]="b" />
         }
         @for (r of s.rewards.slice(0, 2); track $index) {
           <div class="line rw">

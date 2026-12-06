@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import type { OverlaySizeKind } from '../background/models';
+import type { HudLayout, OverlaySizeKind } from '../background/models';
 import { bridge } from '../background/bridge';
 import { ConfigService, OVERLAY_SCALE_MAX, OVERLAY_SCALE_MIN, clampOverlayScale } from '../background/config.service';
 import { IconComponent } from '../ui/icon.component';
@@ -82,6 +82,16 @@ export class SettingsOverlaysComponent {
     { value: 'cursor', label: this.i18n.t('set.ov.comparePos.cursor') },
     { value: 'side', label: this.i18n.t('set.ov.comparePos.side') },
   ]);
+
+  protected readonly layoutOptions = computed<SelectOption[]>(() => [
+    { value: 'panel', label: this.i18n.t('settings.hudLayout.panel') },
+    { value: 'bar', label: this.i18n.t('settings.hudLayout.bar') },
+  ]);
+
+  /** Act tracker look: the tall panel or the horizontal bar (the main process resizes the window). */
+  protected setLayout(layout: HudLayout): void {
+    this.cfg.patch('hud', { layout: layout === 'bar' ? 'bar' : 'panel' });
+  }
 
   protected setAlarmOverlay(ev: Event): void {
     this.tools.overlay.set((ev.target as HTMLInputElement).checked);

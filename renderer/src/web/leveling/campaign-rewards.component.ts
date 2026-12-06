@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, output } from '@angular/core';
 import { CampaignBonus, DataService } from '../background/data.service';
+import type { HudQuestItem } from '../background/models';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { GuideTextComponent } from '../ui/guide-text.component';
 import { GuideEngine } from './guide-engine.service';
 import { RewardsService, type RewardStatus } from './rewards.service';
 import { KIND_WORDS, rewardMatcher, type RewardKind } from './reward-search';
@@ -18,6 +20,8 @@ interface Row {
   /** The guide already went past it: the player should have it by now. */
   behind: boolean;
   now: boolean;
+  /** Quest items to look for in the inventory (picture and name). */
+  items: HudQuestItem[];
 }
 
 const kindOf = (b: CampaignBonus): RewardKind => (b.cat !== 'vitals' ? b.cat : /mana/i.test(b.title) ? 'mana' : 'life');
@@ -28,7 +32,7 @@ const kindOf = (b: CampaignBonus): RewardKind => (b.cat !== 'vitals' ? b.cat : /
  */
 @Component({
   selector: 'app-campaign-rewards',
-  imports: [TPipe, IconComponent],
+  imports: [TPipe, IconComponent, GuideTextComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign-rewards.component.html',
   styleUrl: './campaign-rewards.component.scss',
@@ -64,7 +68,7 @@ export class CampaignRewardsComponent {
         const pos = all.findIndex((s) => s.id === stepId);
         const donePos = all.findIndex((s) => s.id === doneId);
         const behind = donePos >= 0 && (donePos < curPos || finished);
-        return { key, b, kind: kindOf(b), stepId, pos, behind, now: !behind && stepId === cur?.id };
+        return { key, b, kind: kindOf(b), stepId, pos, behind, now: !behind && stepId === cur?.id, items: this.rewards.questItems(b) };
       })
       .sort((a, b) => a.pos - b.pos || a.key - b.key);
   });

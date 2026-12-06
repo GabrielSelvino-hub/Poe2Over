@@ -9,16 +9,20 @@ const shared = require('../app/shared.cjs');
  * Overlays (HUD, item info, macros) scale with screen height, like Exile-UI:
  * 1080p = 100%, 1440p ≈ 133%, 4K ≈ 200%; the player can still adjust it in Settings → HUD.
  */
-const BASE_SCALE = 0.64;
+const BASE_SCALE = 0.576;
 
 function overlayZoom() {
   const { bounds } = screen.getPrimaryDisplay();
   const user = Number(shared.config?.hud?.scale) || 1;
-  // Size 100% is what used to be 80%, twice (0.8 × 0.8): BASE_SCALE makes the default smaller (author's request).
+  // Size 100% is what used to be 80%, twice, then 90% (0.8 × 0.8 × 0.9): BASE_SCALE makes the default smaller (author's request).
   return Math.max(0.4, Math.min(3, (bounds.height / 1080) * BASE_SCALE * user));
 }
 
-const BASE_HUD = { width: 440, height: 300 };
+// Taller than the panel usually is (it sticks to the bottom and the rest is transparent and click-through): a step with
+// two quest item bonuses plus an alarm needs ~330, and above that the act line and the drag handle were cut off.
+const BASE_HUD = { width: 440, height: 360 };
+/** Horizontal bar look of the act tracker: wide and short (the bar sticks to the bottom of the window). */
+const BASE_HUD_BAR = { width: 1480, height: 150 };
 
 /** Per-overlay size chosen by the player (Settings › Overlays), on top of the general size. */
 const SIZE_MIN = 0.6;
@@ -36,7 +40,8 @@ function kindZoom(kind) {
 
 function hudSize() {
   const z = kindZoom('hud');
-  return { width: Math.round(BASE_HUD.width * z), height: Math.round(BASE_HUD.height * z) };
+  const base = shared.config?.hud?.layout === 'bar' ? BASE_HUD_BAR : BASE_HUD;
+  return { width: Math.round(base.width * z), height: Math.round(base.height * z) };
 }
 
 /** Item/waystone popup: 30% smaller than the other overlays (players' request). */

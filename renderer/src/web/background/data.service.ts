@@ -2,8 +2,9 @@ import { CURRENT_WAYSTONE_MODS, MAP_PROP_MODS } from '../map-check/map-mods-pt';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { ConfigService } from './config.service';
 import { GAME_TERMS } from './game-terms';
+import { MIN_TEXT_NAME, itemIconPath } from './item-icons';
 import { swapGameTerms } from './game-text';
-import type { AreaInfo, FlatStep, GuideFile } from './models';
+import type { AreaInfo, FlatStep, GuideFile, QuestVerb } from './models';
 import type { MapModDef } from '../../parser/map-parser';
 
 export interface CampaignBonus {
@@ -13,6 +14,8 @@ export interface CampaignBonus {
   where: string;
   area: string | null;
   how: string;
+  /** Quest items (English names) to take, hand in, place or use, in order; the last one gives the bonus. Pictures: icons/quest/. */
+  items?: { item: string; verb: QuestVerb }[];
   value?: number;
   options?: string[];
   warn?: string;
@@ -57,6 +60,26 @@ export class DataService {
   readonly namesPt = signal<{ classes: Record<string, string>; bases: Record<string, string>; uniques: Record<string, string>; areas: Record<string, string>; items: Record<string, string>; monsters: Record<string, string> }>({ classes: {}, bases: {}, uniques: {}, areas: {}, items: {}, monsters: {} });
   private cfg = inject(ConfigService);
   readonly loaded = signal(false);
+  /** English names of the campaign items that have a picture (data/item-icons.json). */
+  private readonly itemArt = signal<ReadonlySet<string>>(new Set());
+
+  /** Picture of a campaign item (English name), if there is one. */
+  itemIcon(en: string): string | undefined {
+    return this.itemArt().has(en) ? itemIconPath(en) : undefined;
+  }
+
+  /** Finds the names of items with a picture in free text already in the game language (longest first). */
+  readonly itemFinder = computed(() => {
+    const byName = new Map<string, string>();
+    for (const en of this.itemArt()) {
+      if (en.length < MIN_TEXT_NAME) continue;
+      byName.set(this.gameName(en, 'items'), en);
+      if (!byName.has(en)) byName.set(en, en);
+    }
+    const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const alts = [...byName.keys()].sort((a, b) => b.length - a.length).map(esc);
+    return { byName, re: alts.length ? new RegExp('(?<![\\p{L}])(' + alts.join('|') + ')(?![\\p{L}])', 'u') : null };
+  });
 
   readonly areaMap = computed(() => new Map(this.areas().map((a) => [a.id, a])));
 
@@ -83,6 +106,12 @@ export class DataService {
       ...MAP_PROP_MODS.map((p) => ({ id: p.id, type: 'props' as const, patterns: [], prop: p.key })),
       ...(mapMods.mods as MapModDef[]).map((m) => ({ ...m, legacy: m.id !== '000' && !CURRENT_WAYSTONE_MODS.has(m.id) })),
     ]);
+    try {
+      const art = await fetch('data/item-icons.json').then((r) => r.json());
+      this.itemArt.set(new Set(art.items ?? []));
+    } catch {
+      /* without the list: items keep the drawn icons */
+    }
     try {
       const b = await fetch('data/campaign-bonuses.json').then((r) => r.json());
       this.bonusesPt.set(b.bonuses ?? []);

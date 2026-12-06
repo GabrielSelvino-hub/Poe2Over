@@ -37,7 +37,8 @@ function createMacroWindow() {
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   shared.macroWin.setAlwaysOnTop(true, 'screen-saver');
-  shared.macroWin.loadURL(overlays.overlayUrl('macros'));
+  // Own origin: Chromium zoom is per origin, and the menu's smaller zoom would shrink the HUD (its arrows stopped answering clicks).
+  shared.macroWin.loadURL(overlays.overlayUrl('macros', 'macros'));
   shared.macroWin.webContents.on('did-finish-load', () => applyZoom(shared.macroWin));
   shared.macroWin.on('closed', () => (shared.macroWin = null));
 }

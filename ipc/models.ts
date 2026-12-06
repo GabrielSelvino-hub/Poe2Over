@@ -105,6 +105,8 @@ export interface AppConfig {
     scale: number;
     /** Per-overlay size on top of `scale` (1 = same as the others). */
     sizes: OverlaySizes;
+    /** Act tracker look: the tall panel or a wide, short bar. */
+    layout: HudLayout;
     position?: { x: number; y: number };
   };
   hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string; pobCompare: string };
@@ -195,6 +197,8 @@ export interface RewardItem {
   icon: string;
   label: string;
   title: string;
+  /** Picture of the item itself (icons/quest/), when there is one; otherwise `icon` is drawn. */
+  img?: string;
 }
 
 export type LevelState = 'none' | 'ok' | 'edge' | 'warn' | 'danger';
@@ -207,8 +211,8 @@ export interface HudSnapshot {
   stepNotes: string[];
   optionals: { text: string; reward: RewardItem[] }[];
   rewards: { from?: string; items: RewardItem[] }[];
-  /** Permanent bonuses of the step: title and, when it is another place, where. */
-  bonuses: { title: string; where: string }[];
+  /** Permanent bonuses of the step: title, where (when it is another place) and the quest item to use or hand in. */
+  bonuses: { title: string; where: string; items: HudQuestItem[] }[];
   destination: string;
   /** The HUD is showing an optional (the player entered its area). */
   optionalFocus?: boolean;
@@ -222,6 +226,19 @@ export interface HudSnapshot {
   /** Active alarms (Tools), in the HUD footer. */
   alarms: { label: string; time: string; ringing: boolean; paused: boolean }[];
   opacity: number;
+  layout: HudLayout;
+}
+
+export type HudLayout = 'panel' | 'bar';
+
+/** What the player does with a quest item to get a campaign bonus. */
+export type QuestVerb = 'use' | 'give' | 'take' | 'place' | 'sacrifice';
+
+/** Quest item of a permanent bonus: name in the game language, picture and what to do with it. */
+export interface HudQuestItem {
+  name: string;
+  icon: string;
+  verb: QuestVerb;
 }
 
 /** Alarm and pinned note overlays (small windows over the game). */

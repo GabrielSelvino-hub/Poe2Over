@@ -10,6 +10,7 @@ const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { kindZoom, applyZoom } = require('./zoom.cjs');
 const overlays = require('./overlays.cjs');
+const { showOverlay, hideOverlay } = require('./overlay-show.cjs');
 
 const WIDGET_KINDS = ['alarm', 'note'];
 
@@ -57,7 +58,8 @@ function createWidgetWindow(kind) {
     webPreferences: { preload: PRELOAD, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   });
   win.setAlwaysOnTop(true, 'screen-saver');
-  win.loadURL(overlays.overlayUrl('widget/' + kind));
+  // Own origin per widget: Chromium zoom is per origin, and each overlay has its own size (Settings › Overlays).
+  win.loadURL(overlays.overlayUrl('widget/' + kind, kind));
   win.webContents.on('did-finish-load', () => applyZoom(win));
   win.on('closed', () => {
     widgetWins[kind] = null;
@@ -102,8 +104,8 @@ function evalWidgets(fg = shared.lastFg) {
     const visible = want[kind] || !!widgetDrag[kind];
     if (visible !== !!widgetShown[kind]) {
       widgetShown[kind] = visible;
-      if (visible) win.showInactive();
-      else win.hide();
+      if (visible) showOverlay(win);
+      else hideOverlay(win);
     }
   }
 }

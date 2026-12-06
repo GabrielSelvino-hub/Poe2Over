@@ -2,8 +2,9 @@
 /**
  * What every window shares: page address, messages and waiting for the page to be ready.
  *
- * Overlays (HUD, item info, macros) load from another origin (gde://overlay) because Chromium zoom
- * is per origin: with everything on file://, the overlay zoom also enlarged the main window.
+ * Overlays load from their own origin (gde://overlay for the HUD, gde://item, gde://macros, gde://alarm...) because Chromium
+ * zoom is per origin: with everything on file://, the overlay zoom also enlarged the main window, and two overlays with
+ * different sizes on one origin change each other's zoom (the macro menu shrank the HUD and its arrows missed the clicks).
  */
 const { protocol, net } = require('electron');
 const path = require('node:path');

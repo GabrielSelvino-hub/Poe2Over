@@ -15,6 +15,14 @@ function browserFallback(): ExiladoBridge {
     }
   };
   const write = (k: string, v: unknown) => localStorage.setItem(k, JSON.stringify(v));
+  // HUD preview in the browser: the main tab sends its snapshot to a #/hud tab of the same site (dev only).
+  const hudChan = typeof BroadcastChannel === 'function' ? new BroadcastChannel('gde-hud') : null;
+  const hudOn = (type: string, cb: (data: never) => void) => {
+    const fn = (e: MessageEvent) => e.data?.type === type && cb(e.data.data as never);
+    hudChan?.addEventListener('message', fn);
+    return () => hudChan?.removeEventListener('message', fn);
+  };
+  const hudPost = (type: string, data: unknown = null) => hudChan?.postMessage({ type, data });
   const appOnly = () =>
     (read<AppConfig>('gde-config')?.ui?.lang ?? navigator.language).startsWith('en')
       ? 'Only available in the app.'
@@ -142,12 +150,12 @@ function browserFallback(): ExiladoBridge {
       resetPosition: () => {},
     },
     hud: {
-      sendState: () => {},
-      onState: noop,
-      ready: () => {},
-      onRequestState: noop,
-      command: () => {},
-      onCommand: noop,
+      sendState: (s) => hudPost('state', s),
+      onState: (cb) => hudOn('state', cb),
+      ready: () => hudPost('ready'),
+      onRequestState: (cb) => hudOn('ready', cb),
+      command: (c) => hudPost('command', c),
+      onCommand: (cb) => hudOn('command', cb),
       setRects: () => {},
       dragStart: () => {},
       dragEnd: () => {},

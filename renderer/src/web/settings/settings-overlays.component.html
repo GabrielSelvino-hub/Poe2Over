@@ -74,6 +74,15 @@
           </div>
           <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.hideOutsideCampaign" (change)="state.patchBool('hud', 'hideOutsideCampaign', $event)" /></div>
         </label>
+        <div class="set-row">
+          <div class="set-label">
+            <span class="t">{{ 'settings.hudLayout' | t }}</span>
+            <span class="d">{{ 'settings.hudLayout.d' | t }}</span>
+          </div>
+          <div class="set-ctrl">
+            <app-select [options]="layoutOptions()" [value]="state.c().hud.layout" (valueChange)="setLayout($any($event))" />
+          </div>
+        </div>
         <label class="set-row">
           <div class="set-label"><span class="t">{{ 'settings.hudTimers' | t }}</span></div>
           <div class="set-ctrl"><input type="checkbox" class="toggle" [checked]="state.c().hud.showTimers" (change)="state.patchBool('hud', 'showTimers', $event)" /></div>

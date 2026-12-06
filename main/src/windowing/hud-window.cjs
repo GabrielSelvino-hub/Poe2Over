@@ -7,7 +7,7 @@ const { isKeyDown } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
-const { hudSize, applyZoom, kindZoom } = require('./zoom.cjs');
+const { hudSize, applyZoom } = require('./zoom.cjs');
 const mainWindow = require('./main-window.cjs');
 const overlays = require('./overlays.cjs');
 
@@ -18,6 +18,12 @@ function defaultHudPosition() {
     x: Math.round(bounds.x + (bounds.width - hudSize().width) / 2),
     y: Math.round(bounds.y + bounds.height - hudSize().height),
   };
+}
+
+/** Keeps a HUD of this width inside the screen it is on (used when the layout changes its width). */
+function clampHudX(x, width, near) {
+  const area = screen.getDisplayMatching(near).workArea;
+  return Math.max(area.x, Math.min(x, area.x + area.width - width));
 }
 
 function saveHudPosition() {
@@ -56,6 +62,7 @@ function createHudWindow() {
       nodeIntegration: false,
       sandbox: true,
       // Not throttled while hidden: OBS shows the HUD even then (it records its own page) and the timer must keep running.
+      // Turned on again right before each show (overlay-show.cjs), or clicks stop working.
       backgroundThrottling: false,
     },
   });
@@ -119,7 +126,8 @@ function hudHitTick() {
     }
     return;
   }
-  const z = kindZoom('hud');
+  // The zoom the page really has (the button rectangles are in its CSS px), not the one it should have.
+  const z = shared.hudWin.webContents.getZoomFactor();
   // 16 px margin: the mouse is released a bit BEFORE reaching the button, so the first click is not lost.
   const m = 16;
   const inside = hudRects.some((r) => p.x >= b.x + r.x * z - m && p.x <= b.x + (r.x + r.w) * z + m && p.y >= b.y + r.y * z - m && p.y <= b.y + (r.y + r.h) * z + m);
@@ -190,4 +198,4 @@ function registerHudIpc() {
   ipcMain.on('hud:drag-end', () => endHudDrag());
 }
 
-Object.assign(exports, { createHudWindow, saveHudPosition, applyHudLock, registerHudIpc });
+Object.assign(exports, { createHudWindow, saveHudPosition, applyHudLock, registerHudIpc, clampHudX });

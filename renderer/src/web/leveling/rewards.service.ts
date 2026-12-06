@@ -1,7 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { I18n } from '../i18n/i18n';
 import { DataService, type CampaignBonus } from '../background/data.service';
-import type { FlatStep, GuideOptional, QuestReward, RewardItem } from '../background/models';
+import { itemIconPath } from '../background/item-icons';
+import type { FlatStep, GuideOptional, HudQuestItem, QuestReward, RewardItem } from '../background/models';
 
 /** Icon for each type of reward item (see ui/game-icon.component.ts). */
 const ICONS: [RegExp, string][] = [
@@ -77,7 +78,7 @@ export class RewardsService {
         if (level) label += pt ? ` · nv. ${level}` : ` · lv. ${level}`;
         if (tier) label += ` · T${tier}`;
         if (qty) label = `${qty} ${label}`;
-        return { icon, label, title: part };
+        return { icon, label, title: part, img: this.data.itemIcon(name) };
       })
       .filter((it) => !onlyImportant || IMPORTANT.has(it.icon));
   }
@@ -123,6 +124,11 @@ export class RewardsService {
     const plain = (name: string) => name.replace(/^The /i, '').toLowerCase();
     const where = this.data.localize(b.where);
     return plain(where) === plain(shownArea) ? '' : where;
+  }
+
+  /** Quest items the player takes, hands in, places or uses to get the bonus, in order (pictures from dataParser/import-quest-icons.mjs). */
+  questItems(b: CampaignBonus): HudQuestItem[] {
+    return (b.items ?? []).map(({ item, verb }) => ({ name: this.data.gameName(item, 'items'), icon: this.data.itemIcon(item) ?? itemIconPath(item), verb }));
   }
 
   /** Important quest rewards of the step, without what the permanent bonuses already show. */

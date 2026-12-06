@@ -71,6 +71,9 @@
                 <span class="what">
                   <app-icon [name]="kindIcon[r.kind]" [size]="18" [class]="'kind ' + r.kind" />
                   <b>{{ r.b.title }}</b>
+                  @for (it of r.items; track $index) {
+                    <img class="qi" [src]="it.icon" [alt]="it.name" [title]="it.name" />
+                  }
                 </span>
               </button>
               <button class="ic" (click)="goTo.emit(r.stepId)" [title]="'campaign.goTo' | t" [attr.aria-label]="'campaign.goTo' | t">
@@ -82,7 +85,7 @@
             </div>
             @if (open) {
               <div class="detail">
-                <p>{{ r.b.how }}</p>
+                <p><app-guide-text [text]="r.b.how" [localized]="true" [iconSize]="16" /></p>
                 @if (r.b.options?.length) {
                   <ul class="opts">
                     @for (o of r.b.options; track o) {

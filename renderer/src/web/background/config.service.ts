@@ -11,7 +11,7 @@ const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-const CONFIG_VERSION = 11;
+const CONFIG_VERSION = 12;
 
 /** Default "App text size" (Settings › Appearance). */
 export const APP_SCALE_DEFAULT = 1;
@@ -21,7 +21,7 @@ const DEFAULT_CONFIG: AppConfig = {
   log: { file: null, character: '' },
   guide: { showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true },
-  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1, compare: 1 } },
+  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1, compare: 1 }, layout: 'panel' },
   hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C' },
   price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: false },
   // Optional: off until the player adds a Path of Building build.
@@ -163,6 +163,14 @@ export class ConfigService {
       );
       const pobCompare = ['Ctrl+Shift+C', 'Ctrl+Alt+C'].find((k) => !used.has(k.toLowerCase())) ?? '';
       cfg = { ...cfg, version: 11, hotkeys: { ...cfg.hotkeys, pobCompare } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 12) {
+      // v12: overlay size 100% is now what used to be 90%. Untouched sizes (100%) take the new, smaller default;
+      // sizes the player adjusted keep the same look (old scale ÷ 0.9).
+      const old = cfg.hud?.scale ?? 1;
+      const scale = old === 1 ? 1 : clampOverlayScale(Math.round((old / 0.9) * 20) / 20);
+      cfg = { ...cfg, version: 12, hud: { ...cfg.hud, scale } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

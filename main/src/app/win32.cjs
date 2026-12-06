@@ -8,6 +8,7 @@
  *  - The ONLY exception (last resort, only when class and title do not recognize the game): reads the executable name of the
  *    foreground window with OpenProcess + PROCESS_QUERY_LIMITED_INFORMATION (the Task Manager right; author's decision
  *    on 2026-11-29, like PoE Overlay). No memory reads or writes, no injection; the handle is closed right away.
+ *  - Stacking order of the app's own windows (GetTopWindow/GetWindow, like a taskbar), only to draw them in OBS in order.
  *  - Keys sent (keybd_event), all from ONE player action and only with PoE2 focused: omnikey and price check
  *    (Ctrl+Alt+C), chat macros/hideout (Enter, Ctrl+V, Enter), quick regex menu (Ctrl+F and Ctrl+V) and the forwarded ESC.
  */
@@ -34,6 +35,9 @@ function load() {
       GetWindowThreadProcessId: user32.func('uint32_t __stdcall GetWindowThreadProcessId(void* hWnd, _Out_ uint32_t* pid)'),
       FindWindowW: user32.func('void* __stdcall FindWindowW(str16 cls, str16 title)'),
       SystemParametersInfoW: user32.func('bool __stdcall SystemParametersInfoW(uint32_t action, uint32_t param, _Out_ uint32_t* pv, uint32_t winIni)'),
+      // Window stacking order (read only, like a taskbar): only to draw the app's windows in OBS in the same order.
+      GetTopWindow: user32.func('void* __stdcall GetTopWindow(void* hWnd)'),
+      GetWindow: user32.func('void* __stdcall GetWindow(void* hWnd, uint32_t cmd)'),
     };
     // Last resort detection (executable name). If it fails, the other strategies still apply.
     try {
@@ -520,4 +524,30 @@ function watchForeground(onChange) {
   }
 }
 
-module.exports = { watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };
+/** GetWindow: the next window below. */
+const GW_HWNDNEXT = 2;
+/** Safety limit when walking the desktop windows (a normal desktop has a few hundred). */
+const MAX_WINDOWS = 20000;
+
+/**
+ * Stacking order of the app's own windows (read only): for each native handle (getNativeWindowHandle) its rank from the
+ * top (0 = in front), -1 when not found, or null without Windows. Walks the top-level windows from the front.
+ */
+function windowZOrder(handles) {
+  const a = load();
+  if (!a || !handles.length) return null;
+  try {
+    const want = new Map(handles.map((b, i) => [b.length >= 8 ? b.readBigUInt64LE(0) : BigInt(b.readUInt32LE(0)), i]));
+    const rank = handles.map(() => -1);
+    let found = 0;
+    for (let h = a.GetTopWindow(null), n = 0; h && n < MAX_WINDOWS && found < handles.length; h = a.GetWindow(h, GW_HWNDNEXT), n++) {
+      const i = want.get(BigInt(a.koffi.address(h)));
+      if (i !== undefined && rank[i] < 0) rank[i] = found++;
+    }
+    return rank;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { windowZOrder, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };

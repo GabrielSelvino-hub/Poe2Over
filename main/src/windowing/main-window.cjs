@@ -7,7 +7,6 @@ const { foregroundInfo } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { PRELOAD } = require('../app/constants.cjs');
 const { appZoom } = require('./zoom.cjs');
-const obsMirror = require('../server/obs-mirror.cjs');
 const gameFocus = require('../shortcuts/game-focus.cjs');
 const overlays = require('./overlays.cjs');
 const splashWindow = require('./splash-window.cjs');
@@ -91,8 +90,6 @@ function createMainWindow() {
     hideMain();
   });
   shared.mainWin.on('minimize', () => gameFocus.giveBackToGame());
-  shared.mainWin.on('move', obsMirror.obsPushMain);
-  shared.mainWin.on('resize', obsMirror.obsPushMain);
   shared.mainWin.on('blur', () => {
     if (!shared.overGame) return;
     // Right after opening (ESC still held) the game may pull focus back: do not hide, take it again.

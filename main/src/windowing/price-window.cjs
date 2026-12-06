@@ -8,7 +8,6 @@ const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { priceWidth, applyZoom, priceZoom } = require('./zoom.cjs');
-const obsMirror = require('../server/obs-mirror.cjs');
 const clipboardWatch = require('../shortcuts/clipboard-watch.cjs');
 const itemWindow = require('./item-window.cjs');
 const overlays = require('./overlays.cjs');
@@ -41,7 +40,6 @@ function createPriceWindow() {
   });
   shared.priceWin.loadURL(overlays.overlayUrl('price', 'price'));
   shared.priceWin.webContents.on('did-finish-load', () => applyZoom(shared.priceWin));
-  shared.priceWin.on('move', () => obsMirror.obsPushOverlay('price'));
   shared.priceWin.on('closed', () => (shared.priceWin = null));
   // A crashed page leaves an invisible (transparent) window that never shows a price: drop it so the next check builds a new one.
   shared.priceWin.webContents.on('render-process-gone', (_e, details) => {
@@ -127,7 +125,6 @@ function doShowPrice(text, locked) {
   overlays.send(shared.priceWin, 'price:show', { text, locked: !!locked });
   placePriceWindow();
   shared.priceWin.showInactive();
-  if (shared.obs?.running) obsMirror.obsMirrorTick();
 }
 
 function hidePrice() {

@@ -1,8 +1,8 @@
 'use strict';
 /**
- * OBS mirror (Browser Source): shows, on a transparent page, the same Guide windows
- * the player sees over the game (HUD, item/waystone popups, macro menu and the
- * app opened with ESC), each at the right screen position and only while visible.
+ * OBS mirror (Browser Source): shows, on a transparent page, the same Guide windows the player sees (the app, HUD,
+ * timer, notes, popups and menus), each at the right screen position and order. Every window records its own page
+ * (obs-mirror.cjs) and this page replays it live: OBS shows exactly what is on screen, no image and no redrawing.
  *
  * What is mirrored are the APP'S OWN windows, never the screen or the game.
  *
@@ -22,51 +22,46 @@ const PAGE = `<!doctype html>
 <style>
   html, body { margin: 0; background: transparent; overflow: hidden; }
   #screen { position: fixed; left: 0; top: 0; }
-  #screen img { position: absolute; display: block; image-rendering: auto; }
   .replayer-mouse, .replayer-mouse-tail { display: none !important; }
   #cur { position: absolute; width: 24px; height: 24px; pointer-events: none; z-index: 9; display: none; will-change: left, top; }
   #cur svg { display: block; filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
   #cur i { position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.28); display: none; }
   #cur.down i { display: block; }
-  .replayer-wrapper, .replayer-wrapper iframe { background: #0c0b0a !important; border: 0 !important; outline: 0 !important; }
-  .rec-t .replayer-wrapper, .rec-t .replayer-wrapper iframe { background: transparent !important; }
+  .replayer-wrapper, .replayer-wrapper iframe { background: transparent !important; border: 0 !important; outline: 0 !important; }
+  /* Same color scheme as the app's pages (dark): otherwise the browser paints an opaque backdrop behind transparent windows. */
+  .replayer-wrapper iframe { color-scheme: dark; }
 </style></head>
 <body><div id="screen"></div>
 <script>
 (function () {
   var qs = new URLSearchParams(location.search);
   var key = qs.get('key') || '';
-  /* ?only=hud: a source for that overlay alone, at its size (light for OBS and for the game). */
-  var only = qs.get('only') || '';
+  /*
+   * Old per-overlay links (&only=hud, alarm, note, main) are gone: such a source stays empty instead of showing the whole
+   * Guide inside a box the streamer placed for one overlay.
+   */
+  if (qs.get('only')) return;
   var screenEl = document.getElementById('screen');
   var layers = {};
   var live = {};
   var size = { w: 16, h: 9 };
-  /* "Live" windows (HUD): OBS itself draws the HUD page, no image capture. */
-  function placeLive(l) {
+  /* Nobody clicks in OBS: the drag handles and close buttons of the HUD, timer and notes are left out. */
+  var LIVE_RULES = ['app-hud .grip, app-hud .hclose, app-widget-alarm .grip, app-widget-alarm .close, app-widget-note .grip, app-widget-note .close { display: none !important; }'];
+  /* Each window is its own recorded page, scaled to fill exactly its place on screen (scale from the recorded page size). */
+  function place(l) {
     var f = layers[l.name];
-    if (!f || !l.zoom) return;
-    var sw = screenEl.clientWidth;
-    var sc = sw * l.zoom / size.w;
     var rd = recs[l.name] && recs[l.name].dims;
-    if (l.route === 'app' && rd) {
-      /* recorded window (app, price check): scale comes from the recorded page size (not the zoom), to fill exactly the window */
-      sc = (only ? innerWidth : sw * l.w / size.w) / rd.w;
-      f.style.width = rd.w + 'px'; f.style.height = rd.h + 'px';
-      if (only) { f.style.left = '0px'; f.style.top = '0px'; } else { f.style.left = pct(l.x, size.w); f.style.top = pct(l.y, size.h); }
-      f.style.transform = 'scale(' + sc + ')';
-      return;
-    }
-    if (only) {
-      sc = innerWidth * l.zoom / l.w;
-      f.style.left = '0px'; f.style.top = '0px';
-    } else {
-      f.style.left = pct(l.x, size.w); f.style.top = pct(l.y, size.h);
-    }
-    f.style.width = (l.w / l.zoom) + 'px'; f.style.height = (l.h / l.zoom) + 'px';
+    if (!f || !rd) return;
+    var sc = (screenEl.clientWidth * l.w / size.w) / rd.w;
+    f.style.width = rd.w + 'px'; f.style.height = rd.h + 'px';
+    f.style.left = pct(l.x, size.w); f.style.top = pct(l.y, size.h);
+    f.style.zIndex = l.z;
+    /* Windows 11 rounds the corners of a window that is not maximized (8 px on screen); the recorded page is square. */
+    f.style.borderRadius = l.round ? (l.round * rd.w / l.w) + 'px' : '0';
+    f.style.background = l.bg || 'transparent';
     f.style.transform = 'scale(' + sc + ')';
   }
-  /* Recorded windows (open app, price check and listing preview): replays live the events recorded by the window itself (rrweb), no images. */
+  /* Recorded windows: replays live the events recorded by each window itself (rrweb), no images. */
   var recs = {}, early = {}, earlyMeta = {}, rrLoading = false, rrQueue = [];
   function loadCss(href) { var c = document.createElement('link'); c.rel = 'stylesheet'; c.href = href; document.head.appendChild(c); }
   function withRr(cb) {
@@ -81,15 +76,13 @@ const PAGE = `<!doctype html>
     sc.onerror = function () { rrLoading = false; rrQueue = []; };
     document.head.appendChild(sc);
   }
-  function ensureApp(l) {
-    if (layers[l.name]) return;
-    var name = l.name;
+  function ensureRec(name) {
+    if (layers[name]) return;
     var box = document.createElement('div');
-    box.className = name === 'main' ? '' : 'rec-t';
-    box.style.cssText = 'position:absolute;transform-origin:0 0;overflow:hidden;pointer-events:none;z-index:' + l.z + (name === 'main' ? ';background:#0c0b0a' : '');
+    box.style.cssText = 'position:absolute;transform-origin:0 0;overflow:hidden;pointer-events:none';
     layers[name] = box;
     screenEl.appendChild(box);
-    var rec = recs[name] = { replayer: null, buf: [], ready: false, meta: null, dims: null, cursor: null };
+    var rec = recs[name] = { replayer: null, shown: null, buf: [], ready: false, meta: null, dims: null, cursor: null };
     if (name === 'main') {
       rec.cursor = document.createElement('div');
       rec.cursor.id = 'cur';
@@ -97,8 +90,8 @@ const PAGE = `<!doctype html>
       box.appendChild(rec.cursor);
     }
     withRr(function () {
-      rec.replayer = new rrweb.Replayer([], { root: box, liveMode: true, mouseTail: false, showWarning: false, skipInactive: false });
-      rec.replayer.startLive();
+      if (recs[name] !== rec) return;
+      rec.replayer = rec.shown = newPlayer(box);
       var q = rec.buf; rec.buf = [];
       q.forEach(function (m) { feedApp(name, m); });
     });
@@ -106,8 +99,6 @@ const PAGE = `<!doctype html>
     pend.forEach(function (m) { feedApp(name, m); });
   }
   function feedApp(name, m) {
-    /* A single-overlay source never draws the other windows: keeping their events would only pile up memory in OBS. */
-    if (only && name !== only) return;
     var rec = recs[name];
     if (!rec) {
       if (m.type === 4) earlyMeta[name] = m;
@@ -115,59 +106,78 @@ const PAGE = `<!doctype html>
       if (m.type === 2) early[name] = earlyMeta[name] ? [earlyMeta[name], m] : [m];
       return;
     }
-    if (m.type === 4 && m.data) { rec.meta = m; rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) placeLive(live[name]); }
-    if (m.type === 3 && m.data && m.data.source === 4) { rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) placeLive(live[name]); }
+    if (m.type === 4 && m.data) { rec.meta = m; rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) place(live[name]); }
+    if (m.type === 3 && m.data && m.data.source === 4) { rec.dims = { w: m.data.width, h: m.data.height }; if (live[name]) place(live[name]); }
     if (!rec.replayer) { if (m.type === 2) rec.buf = rec.meta ? [rec.meta] : []; rec.buf.push(m); return; }
+    /* A new full frame (its Meta comes first) goes to a fresh player: the old one is thrown away with every event it kept. */
+    if (m.type === 4 && rec.ready) swap(name, rec);
     if (m.type === 2) rec.ready = true;
     if (!rec.ready && m.type !== 4) return;
     try { rec.replayer.addEvent(m); } catch (err) {}
   }
+  function newPlayer(root) {
+    var r = new rrweb.Replayer([], { root: root, liveMode: true, mouseTail: false, showWarning: false, skipInactive: false, insertStyleRules: LIVE_RULES });
+    r.startLive();
+    return r;
+  }
+  function kill(r) { if (r) { try { r.destroy(); } catch (err) {} } }
+  /*
+   * A live player keeps every event it ever got, so a long live would only grow. Each new full frame of a window starts
+   * a new player, hidden until its page and icons are ready; then it replaces the old one (no blink).
+   * A window that is hidden in OBS (closed, reopening with another item) drops the old one right away: when it shows
+   * again it must never show the previous screen.
+   */
+  function swap(name, rec) {
+    if (rec.replayer !== rec.shown) kill(rec.replayer);
+    if (layers[name].style.display === 'none') {
+      kill(rec.shown);
+      rec.replayer = rec.shown = newPlayer(layers[name]);
+      return;
+    }
+    var next = rec.replayer = newPlayer(layers[name]);
+    next.wrapper.style.visibility = 'hidden';
+    next.on('fullsnapshot-rebuilded', function () {
+      whenLoaded(next, function () {
+        if (recs[name] !== rec || rec.replayer !== next || rec.shown === next) return;
+        kill(rec.shown);
+        next.wrapper.style.visibility = '';
+        rec.shown = next;
+      });
+    });
+  }
+  /* Waits (1 s at most) for the images and fonts of a new frame. */
+  function whenLoaded(r, cb) {
+    var t0 = Date.now();
+    (function check() {
+      var d = r.iframe && r.iframe.contentDocument;
+      var ok = d && Array.prototype.every.call(d.images, function (i) { return i.complete; }) && (!d.fonts || d.fonts.status === 'loaded');
+      if (ok || Date.now() - t0 > 1000) cb(); else setTimeout(check, 50);
+    })();
+  }
+  /* Window closed for good (menus and popups are created on demand): its replay goes away too. */
+  function drop(name) {
+    var rec = recs[name];
+    if (rec) { if (rec.replayer !== rec.shown) kill(rec.replayer); kill(rec.shown); }
+    if (layers[name]) layers[name].remove();
+    delete layers[name]; delete recs[name]; delete live[name]; delete early[name]; delete earlyMeta[name];
+  }
   function fit() {
     var w = Math.min(innerWidth, innerHeight * size.w / size.h);
-    screenEl.style.width = only ? '100%' : w + 'px';
-    screenEl.style.height = only ? '100%' : (w * size.h / size.w) + 'px';
-    for (var n in live) placeLive(live[n]);
+    screenEl.style.width = w + 'px';
+    screenEl.style.height = (w * size.h / size.w) + 'px';
+    for (var n in live) place(live[n]);
   }
   addEventListener('resize', fit);
   function pct(v, t) { return (v / t * 100) + '%'; }
   var es = new EventSource('obs-api/events?key=' + encodeURIComponent(key));
-  es.addEventListener('ver', function (e) { if (e.data !== '7') location.reload(); });
+  es.addEventListener('ver', function (e) { if (e.data !== '10') location.reload(); });
   es.addEventListener('screen', function (e) { size = JSON.parse(e.data); fit(); });
   es.addEventListener('layer', function (e) {
     var l = JSON.parse(e.data);
-    if (only && l.name !== only) return;
-    if (l.live && l.route === 'app') {
-      ensureApp(l);
-      live[l.name] = l;
-      placeLive(l);
-      layers[l.name].style.display = 'block';
-      return;
-    }
-    if (l.live) {
-      var fr = layers[l.name];
-      if (!fr) {
-        fr = layers[l.name] = document.createElement('iframe');
-        fr.style.cssText = 'color-scheme:dark;position:absolute;border:0;background:transparent;transform-origin:0 0;pointer-events:none;z-index:' + l.z;
-        fr.setAttribute('scrolling', 'no');
-        fr.setAttribute('allowtransparency', 'true');
-        fr.src = 'app/index.html?key=' + encodeURIComponent(key) + '#/' + (l.route || l.name);
-        screenEl.appendChild(fr);
-      }
-      live[l.name] = l;
-      placeLive(l);
-      fr.style.display = 'block';
-      return;
-    }
-    var img = layers[l.name];
-    if (!img) { img = layers[l.name] = new Image(); img.style.zIndex = l.z; screenEl.appendChild(img); }
-    if (only) { img.style.left = '0'; img.style.top = '0'; img.style.width = '100%'; img.style.height = 'auto'; }
-    else { img.style.left = pct(l.x, size.w); img.style.top = pct(l.y, size.h); img.style.width = pct(l.w, size.w); img.style.height = pct(l.h, size.h); }
-    if (l.v !== img.dataset.v) {
-      img.dataset.v = l.v;
-      var next = new Image();
-      next.onload = function () { img.src = next.src; img.style.display = 'block'; };
-      next.src = 'obs-api/layer/' + l.name + '.png?key=' + encodeURIComponent(key) + '&v=' + l.v;
-    } else img.style.display = 'block';
+    ensureRec(l.name);
+    live[l.name] = l;
+    place(l);
+    layers[l.name].style.display = 'block';
   });
   es.addEventListener('app', function (e) { var m = JSON.parse(e.data); feedApp(m.w, m.e); });
   es.addEventListener('cur', function (e) {
@@ -180,50 +190,18 @@ const PAGE = `<!doctype html>
     rm.cursor.className = c.d ? 'down' : '';
   });
   es.addEventListener('hide', function (e) {
-    var img = layers[JSON.parse(e.data).name];
-    if (img) img.style.display = 'none';
+    var el = layers[JSON.parse(e.data).name];
+    if (el) el.style.display = 'none';
   });
+  es.addEventListener('drop', function (e) { drop(JSON.parse(e.data).name); });
   fit();
 })();
 </script></body></html>`;
 
-/** Makes the app (loaded in OBS) work without Electron: config and HUD state come from the local server. */
-const SHIM = `(function () {
-  var key = new URLSearchParams(location.search).get('key') || '';
-  window.GDE_OBS = true;
-  function deep() { return new Proxy(function () {}, { get: function (t, k) { return k === 'then' ? undefined : deep(); }, apply: function () { return deep(); } }); }
-  var noop = function () {};
-  var subs = {};
-  var last = {};
-  function on(channel) {
-    return function (cb) {
-      (subs[channel] = subs[channel] || []).push(cb);
-      if (last[channel] !== undefined) cb(last[channel]);
-      return function () { subs[channel] = (subs[channel] || []).filter(function (x) { return x !== cb; }); };
-    };
-  }
-  var es = new EventSource('/obs-api/events?key=' + encodeURIComponent(key));
-  es.addEventListener('ov', function (e) {
-    var m = JSON.parse(e.data);
-    if (m.c !== 'regex:key') last[m.c] = m.p;
-    (subs[m.c] || []).forEach(function (cb) { cb(m.p); });
-  });
-  var offs = function () { return noop; };
-  var api = {
-    hud: { onState: on('hud:state'), ready: noop, sendState: noop, onRequestState: offs, command: noop, onCommand: offs, setRects: noop, dragStart: noop, dragEnd: noop, resetPosition: noop },
-    widgets: { onState: on('widgets:state'), ready: noop, sendState: noop, onRequestState: offs, command: noop, onCommand: offs, size: noop, dragStart: noop, dragEnd: noop, resetPosition: noop },
-    macros: { onShow: on('macros:show'), run: noop, close: noop, size: noop },
-    regex: { onShow: on('regex:show'), onKey: on('regex:key'), pick: noop, close: noop, size: noop },
-    item: { onShow: on('item:show'), size: noop, hide: noop, interactive: noop, craftOfExile: noop },
-    compare: { onState: on('compare:state'), size: noop, close: noop, pin: noop, openFromItem: noop },
-    config: {
-      get: function () { return fetch('/obs-api/config?key=' + encodeURIComponent(key)).then(function (r) { return r.json(); }); },
-      set: function () { return Promise.resolve(true); },
-      onChanged: offs
-    }
-  };
-  window.exilado = new Proxy({}, { get: function (t, k) { return api[k] || deep(); } });
-})();`;
+/** Data waiting for one OBS client that is not reading; past it, that client is dropped. */
+const MAX_PENDING_BYTES = 16 * 1024 * 1024;
+/** App files (icons, fonts) stay in OBS's cache for a while: every new frame of a window would fetch them again. */
+const APP_FILES_CACHE = 'private, max-age=600';
 
 /** Sends a file; if reading fails midway, closes the connection instead of leaving the error unhandled. */
 function pipeFile(file, res) {
@@ -246,16 +224,15 @@ class ObsServer {
     /** @type {Set<import('http').ServerResponse>} */
     this.clients = new Set();
     this.screen = null;
-    /** @type {Map<string, {png: Buffer, v: number, x: number, y: number, w: number, h: number, z: number}>} */
+    /** @type {Map<string, {x: number, y: number, w: number, h: number, z: number, round: number, bg: string}>} */
     this.layers = new Map();
     this.hidden = new Set();
     this.keepAlive = null;
-    this.last = new Map();
     this.onConnect = null;
     this.rendererDir = '';
   }
 
-  /** Recorded event of the open app (rrweb): local file URLs become paths of the server itself (/app/). */
+  /** Recorded event of a window (rrweb): local file URLs become paths of the server itself (/app/). */
   publishApp(win, base, event) {
     if (!this.clients.size) return;
     let txt = JSON.stringify(event);
@@ -266,13 +243,6 @@ class ObsServer {
   /** Cursor position over the open app (fraction of the window); not stored. */
   publishCursor(c) {
     if (this.clients.size) this.broadcast('event: cur\ndata: ' + JSON.stringify(c) + '\n\n');
-  }
-
-  /** Data an overlay window received (HUD state, widgets, menus...): each overlay in OBS receives the same. */
-  publish(channel, payload) {
-    // States and "show" are replayed to whoever connects later; single key presses are not.
-    if (channel !== 'regex:key') this.last.set(channel, payload);
-    if (this.clients.size) this.broadcast('event: ov\ndata: ' + JSON.stringify({ c: channel, p: payload }) + '\n\n');
   }
 
   get running() {
@@ -314,8 +284,16 @@ class ObsServer {
     this.server = null;
   }
 
+  /** A client that stopped reading (OBS frozen) is dropped instead of piling data up in memory; OBS reconnects by itself. */
   broadcast(text) {
-    for (const c of this.clients) c.write(text);
+    for (const c of this.clients) {
+      if (c.writableLength > MAX_PENDING_BYTES) {
+        this.clients.delete(c);
+        c.destroy();
+        continue;
+      }
+      c.write(text);
+    }
   }
 
   setScreen(w, h) {
@@ -324,10 +302,9 @@ class ObsServer {
     this.broadcast(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
   }
 
-  setLayer(name, png, rect, z, extra) {
-    const prev = this.layers.get(name);
-    const v = png ? (prev?.v || 0) + 1 : prev?.v || 0;
-    const layer = { png: png || prev?.png, v, ...rect, z, ...(extra || {}) };
+  /** Where a window is on screen, its order, corners and solid background (none = transparent). */
+  setLayer(name, rect, z, extra) {
+    const layer = { ...rect, z, ...(extra || {}) };
     this.layers.set(name, layer);
     this.hidden.delete(name);
     this.broadcast(`event: layer\ndata: ${JSON.stringify(this.meta(name, layer))}\n\n`);
@@ -339,12 +316,19 @@ class ObsServer {
     this.broadcast(`event: hide\ndata: ${JSON.stringify({ name })}\n\n`);
   }
 
-  meta(name, l) {
-    return { name, v: l.v, x: l.x, y: l.y, w: l.w, h: l.h, z: l.z, live: !!l.live, zoom: l.zoom || 0, route: l.route || '' };
+  /** Window closed for good: OBS drops its replay (menus and popups are new windows each time). */
+  removeLayer(name) {
+    if (!this.layers.delete(name)) return;
+    this.hidden.delete(name);
+    this.broadcast(`event: drop\ndata: ${JSON.stringify({ name })}\n\n`);
   }
 
-  /** App files (for the live HUD): only inside the renderer folder, read only. */
-  serveApp(res, pathname, key) {
+  meta(name, l) {
+    return { name, x: l.x, y: l.y, w: l.w, h: l.h, z: l.z, round: l.round || 0, bg: l.bg || '' };
+  }
+
+  /** App files (fonts, icons and images the recorded pages use): only inside the renderer folder, read only. */
+  serveApp(res, pathname) {
     const root = this.rendererDir;
     if (!root) return void res.writeHead(404).end();
     let rel;
@@ -357,12 +341,7 @@ class ObsServer {
     if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return void res.writeHead(404).end();
     const ext = path.extname(file).toLowerCase();
     const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon' };
-    if (rel === 'index.html') {
-      // Injects the "shim" before everything: it makes the app believe it is in Electron, reading the HUD from the server.
-      const html = fs.readFileSync(file, 'utf8').replace('<head>', '<head><script src="/obs-api/shim.js?key=' + encodeURIComponent(key) + '"></script>');
-      return void res.writeHead(200, { 'Content-Type': types['.html'] }).end(html);
-    }
-    res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': APP_FILES_CACHE });
     pipeFile(file, res);
   }
 
@@ -396,44 +375,26 @@ class ObsServer {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(PAGE);
       return;
     }
-    // App files (open source, read only) for the live HUD; the data still requires the key.
-    if (url.pathname.startsWith('/app/') && !url.pathname.includes('..')) return this.serveApp(res, url.pathname, url.searchParams.get('key') || '');
+    // App files (open source, read only) used by the recorded pages; the data still requires the key.
+    if (url.pathname.startsWith('/app/') && !url.pathname.includes('..')) return this.serveApp(res, url.pathname);
     if (!this.keyOk(url)) return void res.writeHead(401).end();
-    if (url.pathname === '/obs-api/shim.js') {
-      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(SHIM);
-      return;
-    }
     if (url.pathname === '/obs-api/rrweb.js' || url.pathname === '/obs-api/rrweb.css') {
       const js = url.pathname.endsWith('.js');
       res.writeHead(200, { 'Content-Type': js ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8' });
       pipeFile(path.join(__dirname, 'vendor', js ? 'rrweb.min.js' : 'rrweb.css'), res);
       return;
     }
-    if (url.pathname === '/obs-api/config') {
-      const c = this.getConfig() || {};
-      // Only what the HUD needs (language and appearance); no paths, keys or personal data.
-      res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ui: c.ui, hud: { scale: 1, opacity: c.hud && c.hud.opacity }, guide: c.guide }));
-      return;
-    }
-
     if (url.pathname === '/obs-api/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', Connection: 'keep-alive' });
-      res.write('event: ver\ndata: 7\n\n');
+      res.write('event: ver\ndata: 10\n\n');
       if (this.screen) res.write(`event: screen\ndata: ${JSON.stringify(this.screen)}\n\n`);
       for (const [name, l] of this.layers) {
         res.write(`event: layer\ndata: ${JSON.stringify(this.meta(name, l))}\n\n`);
         if (this.hidden.has(name)) res.write(`event: hide\ndata: ${JSON.stringify({ name })}\n\n`);
       }
-      for (const [c, p] of this.last) res.write('event: ov\ndata: ' + JSON.stringify({ c, p }) + '\n\n');
       this.clients.add(res);
       if (this.onConnect) setTimeout(() => this.onConnect(), 50);
       req.on('close', () => this.clients.delete(res));
-      return;
-    }
-    const m = /^\/obs-api\/layer\/([a-z]+)\.png$/.exec(url.pathname);
-    const layer = m && this.layers.get(m[1]);
-    if (layer?.png) {
-      res.writeHead(200, { 'Content-Type': layer.mime || 'image/png' }).end(layer.png);
       return;
     }
     res.writeHead(404).end();

@@ -37,12 +37,8 @@ function rendererUrl(hash) {
   return `file://${file.replace(/\\/g, '/')}#/${hash}`;
 }
 
-/** Whatever the overlay windows receive also goes to OBS (each overlay is redrawn there, live, with the same data). */
-const OBS_CHANNELS = new Set(['hud:state', 'widgets:state', 'macros:show', 'regex:show', 'regex:key', 'item:show', 'compare:state']);
-
 function send(win, channel, payload) {
   if (win && !win.isDestroyed()) win.webContents.send(channel, payload);
-  if (OBS_CHANNELS.has(channel) && shared.obs?.running && win && win !== shared.mainWin && win !== shared.priceWin) shared.obs.publish(channel, payload);
 }
 
 /**

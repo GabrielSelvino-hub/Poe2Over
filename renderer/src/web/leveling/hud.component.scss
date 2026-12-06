@@ -403,8 +403,3 @@ button.route {
     opacity: 0.35;
   }
 }
-
-:host-context(.obs-live) .grip,
-:host-context(.obs-live) .hclose {
-  display: none;
-}

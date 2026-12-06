@@ -1,12 +1,10 @@
-// Checks that the bridge between the main process and the interface is written the same way in its four places.
+// Checks that the bridge between the main process and the interface is written the same way in its three places.
 // Usage: npm run check:ipc
 // 1) main/src/preload.cjs (window.exilado) against ipc/types.ts (ExiladoBridge): same members;
-// 2) every channel the preload invokes/sends has a handler in the main process, and every channel it listens to is sent by it;
-// 3) the OBS shim (main/src/server/obs-server.cjs) only uses members and channels the preload has.
+// 2) every channel the preload invokes/sends has a handler in the main process, and every channel it listens to is sent by it.
 import fs from 'node:fs';
 import path from 'node:path';
 import Module from 'node:module';
-import vm from 'node:vm';
 import ts from 'typescript';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -98,14 +96,8 @@ collect(mainDir);
 const handles = new Set();
 const listens = new Set();
 const sends = new Set();
-let obsServerSrc = '';
 for (const f of mainFiles) {
-  let src = fs.readFileSync(f, 'utf8');
-  if (f.endsWith('obs-server.cjs')) {
-    obsServerSrc = src;
-    // The shim is page code sent to OBS, not main process code.
-    src = src.replace(/const SHIM = `[\s\S]*?`;/, '');
-  }
+  const src = fs.readFileSync(f, 'utf8');
   for (const m of src.matchAll(/ipcMain\.handle\(\s*'([^']+)'/g)) handles.add(m[1]);
   for (const m of src.matchAll(/ipcMain\.on\(\s*'([^']+)'/g)) listens.add(m[1]);
   for (const m of src.matchAll(/\bsend\([^,()]*(?:\([^()]*\))?[^,()]*,\s*'([\w-]+:[\w-]+)'/g)) sends.add(m[1]);
@@ -125,40 +117,9 @@ for (const c of handles) if (!used.invoke.has(c)) warn(`ipcMain.handle('${c}') n
 for (const c of listens) if (!used.send.has(c)) warn(`ipcMain.on('${c}') não é usado pelo preload.cjs`);
 for (const c of sends) if (!used.on.has(c)) fail(`o processo principal manda '${c}', mas o preload.cjs não escuta esse canal`);
 
-/* 4) OBS shim: same members and channels as the preload */
-const apiSrc = obsServerSrc.match(/var api = (\{[\s\S]*?\n {2}\});/);
-if (!apiSrc) fail('não achei o "var api" do SHIM em obs-server.cjs');
-else {
-  const sandbox = {
-    on: (channel) => ({ __on: channel }),
-    noop: () => undefined,
-    offs: () => undefined,
-    fetch: () => Promise.resolve(),
-    encodeURIComponent,
-    key: '',
-  };
-  const api = vm.runInNewContext('(' + apiSrc[1] + ')', sandbox);
-  const walkShim = (obj, prefix) => {
-    for (const [k, v] of Object.entries(obj)) {
-      const p = prefix ? `${prefix}.${k}` : k;
-      if (v && typeof v === 'object' && !v.__on) {
-        walkShim(v, p);
-        continue;
-      }
-      if (!preload.has(p)) {
-        fail(`o SHIM do OBS tem window.exilado.${p}, que não existe no preload.cjs`);
-        continue;
-      }
-      const real = preload.get(p).find(([kind]) => kind === 'on');
-      if (v && v.__on && (!real || real[1] !== v.__on)) fail(`o SHIM do OBS escuta '${v.__on}' em ${p}, mas o preload.cjs usa '${real ? real[1] : '(nenhum)'}'`);
-    }
-  };
-  walkShim(api, '');
-}
-
 console.log(`ponte: ${preload.size} membros, ${handles.size + listens.size} canais recebidos e ${sends.size} enviados pelo processo principal`);
 if (errors) {
   console.log(`\n${errors} problema(s) na ponte.`);
   process.exit(1);
 }
-console.log(warnings ? `\nPonte certa (${warnings} aviso(s) acima).` : '\nPonte certa nos quatro lugares.');
+console.log(warnings ? `\nPonte certa (${warnings} aviso(s) acima).` : '\nPonte certa nos três lugares.');

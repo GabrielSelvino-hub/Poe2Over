@@ -9,7 +9,6 @@ const { dlog } = require('../app/debug-log.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { tr } = require('../app/lang.cjs');
 const { compareWidth, compareZoom, applyZoom } = require('./zoom.cjs');
-const obsMirror = require('../server/obs-mirror.cjs');
 const clipboardWatch = require('../shortcuts/clipboard-watch.cjs');
 const itemWindow = require('./item-window.cjs');
 const overlays = require('./overlays.cjs');
@@ -56,7 +55,6 @@ function createCompareWindow() {
   shared.compareWin.setAlwaysOnTop(true, 'screen-saver');
   shared.compareWin.loadURL(overlays.overlayUrl('compare', 'compare'));
   shared.compareWin.webContents.on('did-finish-load', () => applyZoom(shared.compareWin));
-  shared.compareWin.on('move', () => obsMirror.obsPushOverlay('compare'));
   shared.compareWin.on('closed', () => (shared.compareWin = null));
 }
 
@@ -149,7 +147,6 @@ async function showCompare(text) {
   emit({ status: 'loading' });
   placeCompareWindow();
   shared.compareWin.showInactive();
-  if (shared.obs?.running) obsMirror.obsMirrorTick();
   startCompareWatch();
 
   if (!prof?.xmlPath) return emit({ status: 'no-build', profileName: '', context: 'MAP' });

@@ -9,7 +9,6 @@ const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { kindZoom, applyZoom } = require('./zoom.cjs');
-const obsMirror = require('../server/obs-mirror.cjs');
 const overlays = require('./overlays.cjs');
 
 const WIDGET_KINDS = ['alarm', 'note'];
@@ -110,18 +109,12 @@ function evalWidgets(fg = shared.lastFg) {
 }
 
 /**
- * Where OBS draws a widget: whenever it has something (an alarm, a note), even when hidden on screen or not created
- * yet (author's rule: on = always in OBS). Null when there is nothing to show.
+ * The widget has something (an alarm, a note): OBS shows it even while hidden on screen (author's rule: on = always in
+ * OBS). Its window exists whenever it has something (see evalWidgets), so OBS records it.
  */
-function obsWidget(kind) {
-  if (!widgetState) return null;
-  const has = kind === 'alarm' ? !!widgetState.alarmOverlay && widgetState.alarms.length > 0 : widgetState.notes.length > 0;
-  if (!has) return null;
-  const win = widgetWins[kind];
-  if (win && !win.isDestroyed()) return { bounds: win.getBounds(), zoom: win.webContents.getZoomFactor() };
-  const z = kindZoom(kind);
-  const pos = widgetPos[kind] || widgetDefaultPosition(kind);
-  return { bounds: { x: pos.x, y: pos.y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) }, zoom: z };
+function widgetHasContent(kind) {
+  if (!widgetState) return false;
+  return kind === 'alarm' ? !!widgetState.alarmOverlay && widgetState.alarms.length > 0 : widgetState.notes.length > 0;
 }
 
 /** The game may put itself on top again when focused: raises the visible widgets without stealing focus. */
@@ -134,8 +127,6 @@ function registerWidgetIpc() {
     // Only a well-formed state is kept: evalWidgets runs every second and reads both lists.
     widgetState = state && typeof state === 'object' && Array.isArray(state.alarms) && Array.isArray(state.notes) ? state : null;
     for (const kind of WIDGET_KINDS) overlays.send(widgetWins[kind], 'widgets:state', widgetState);
-    // Widgets are created on demand: OBS needs the state even when the window does not exist yet.
-    if (shared.obs?.running && WIDGET_KINDS.some((k) => !widgetWins[k] || widgetWins[k].isDestroyed())) shared.obs.publish('widgets:state', widgetState);
     evalWidgets();
   });
   ipcMain.on('widgets:ready', (e) => {
@@ -185,7 +176,6 @@ function registerWidgetIpc() {
       // setBounds with a fixed size: setPosition on scaled monitors makes the window grow.
       const z = kindZoom(kind);
       win.setBounds({ x, y, width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
-      obsMirror.obsPushOverlay(kind);
     }, DRAG_MS);
   });
   // Settings › Overlays "Restore": back to the starting corner (also when the widget is closed: used next time it opens).
@@ -197,7 +187,6 @@ function registerWidgetIpc() {
     if (!win || win.isDestroyed()) return;
     const z = kindZoom(kind);
     win.setBounds({ ...widgetDefaultPosition(kind), width: Math.round(WIDGET_WIDTH[kind] * z), height: Math.round(widgetSize[kind] * z) });
-    obsMirror.obsPushOverlay(kind);
   });
   ipcMain.on('widget:drag-end', (_e, kind) => {
     if (!widgetDrag[kind]) return;
@@ -219,4 +208,4 @@ function resizeWidgets() {
   }
 }
 
-Object.assign(exports, { resizeWidgets, evalWidgets, raiseShownWidgets, loadWidgetPositions, registerWidgetIpc, obsWidget });
+Object.assign(exports, { resizeWidgets, evalWidgets, raiseShownWidgets, loadWidgetPositions, registerWidgetIpc, widgetHasContent });

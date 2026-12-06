@@ -5,6 +5,9 @@ import { IconComponent } from '../ui/icon.component';
 import { TPipe } from '../i18n/i18n';
 import { SettingsState } from './settings.state';
 
+/** How long the copy button says "Copied". */
+const COPIED_MS = 2000;
+
 @Component({
   selector: 'app-settings-obs',
   imports: [TPipe, IconComponent],
@@ -18,15 +21,9 @@ export class SettingsObsComponent {
   private cfg = inject(ConfigService);
 
   protected readonly obsStatus = signal<ObsStatus | null>(null);
-  /** Link just copied ('all' = the full-screen one), to show "Copied" on that button only. */
-  protected readonly copied = signal('');
-  /** One OBS Browser source per overlay; size = recommended source size (null = whatever the player likes). */
-  protected readonly sources: { id: 'hud' | 'alarm' | 'note' | 'main'; icon: string; size: string | null }[] = [
-    { id: 'hud', icon: 'map', size: '440 × 300' },
-    { id: 'alarm', icon: 'bell', size: null },
-    { id: 'note', icon: 'scroll', size: null },
-    { id: 'main', icon: 'window', size: '1320 × 822' },
-  ];
+  /** Link just copied: shows "Copied" on the button for a moment. */
+  protected readonly copied = signal(false);
+  private copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     void this.refreshObs();
@@ -37,9 +34,9 @@ export class SettingsObsComponent {
   }
 
   /** OBS Browser Source address (the key stays only on this computer). */
-  protected obsUrl(masked = false, only = ''): string {
+  private obsUrl(): string {
     const o = this.obs();
-    return `http://127.0.0.1:${o.port}/?key=${masked ? '•'.repeat(12) : o.key}${only ? '&only=' + only : ''}`;
+    return `http://127.0.0.1:${o.port}/?key=${o.key}`;
   }
 
   private newKey(): string {
@@ -60,11 +57,11 @@ export class SettingsObsComponent {
     await this.refreshObs();
   }
 
-  protected async obsCopy(only = ''): Promise<void> {
-    if (!(await bridge.clipboard.write(this.obsUrl(false, only)).catch(() => false))) return;
-    const id = only || 'all';
-    this.copied.set(id);
-    setTimeout(() => this.copied.update((c) => (c === id ? '' : c)), 2000);
+  protected async obsCopy(): Promise<void> {
+    if (!(await bridge.clipboard.write(this.obsUrl()).catch(() => false))) return;
+    this.copied.set(true);
+    clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => this.copied.set(false), COPIED_MS);
   }
 
   private async refreshObs(): Promise<void> {

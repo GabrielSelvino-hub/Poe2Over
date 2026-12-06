@@ -496,13 +496,6 @@ code {
   color: #ead6bb;
 }
 
-/* Overlays drawn inside OBS: no close/drag buttons (nobody clicks there). */
-body.obs-live .x,
-body.obs-live .grip,
-body.obs-live .hclose {
-  display: none !important;
-}
-
 /* Tab with a side menu (app-side-nav) + the open page: Regex, Tools, Economy. */
 .side-shell {
   display: grid;

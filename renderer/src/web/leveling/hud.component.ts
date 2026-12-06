@@ -32,8 +32,6 @@ export class HudComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     document.body.classList.add('hud-mode');
-    // Loaded by OBS (live HUD): no drag handle and no close button.
-    if ((window as unknown as { GDE_OBS?: boolean }).GDE_OBS) document.body.classList.add('obs-live');
     this.subs.push(bridge.hud.onState((s) => this.snap.set(s)));
     bridge.hud.ready();
     effect(() => {

@@ -19,36 +19,7 @@
 </label>
 
 @if (obs().enabled) {
-  <!-- One Browser source per overlay (recommended) -->
-  <h3 class="set-group gap">{{ 'set.obs.g.single' | t }}</h3>
-  <p class="set-intro">{{ 'set.obs.single.d' | t }}</p>
-  <div class="obs-table">
-    <div class="obs-tr obs-th">
-      <span>{{ 'set.obs.col.source' | t }}</span>
-      <span>{{ 'set.obs.col.size' | t }}</span>
-      <span>{{ 'set.obs.col.action' | t }}</span>
-    </div>
-    @for (s of sources; track s.id) {
-      <div class="obs-tr">
-        <span class="obs-src">
-          <app-icon [name]="s.icon" [size]="18" />
-          <span class="obs-txt">
-            <b>{{ 'set.obs.src.' + s.id | t }}</b>
-            <small>{{ 'set.obs.src.' + s.id + '.d' | t }}</small>
-          </span>
-        </span>
-        <span class="obs-size">{{ s.size ?? ('set.obs.size.custom' | t) }}</span>
-        <span class="obs-act">
-          <button class="btn small" (click)="obsCopy(s.id)">
-            <app-icon [name]="copied() === s.id ? 'check' : 'copy'" [size]="15" />
-            {{ (copied() === s.id ? 'set.obs.copied' : 'set.obs.copy') | t }}
-          </button>
-        </span>
-      </div>
-    }
-  </div>
-
-  <!-- Everything in a single full-screen source -->
+  <!-- A single full-screen source with everything the Guide shows -->
   <h3 class="set-group gap">{{ 'set.obs.g.all' | t }}</h3>
   <div class="obs-card">
     <div class="obs-card-top">
@@ -59,13 +30,12 @@
           <small>{{ 'set.obs.src.all.d' | t }}</small>
         </span>
       </span>
-      <button class="btn small" (click)="obsCopy('')">
-        <app-icon [name]="copied() === 'all' ? 'check' : 'copy'" [size]="15" />
-        {{ (copied() === 'all' ? 'set.obs.copied' : 'set.obs.copy') | t }}
+      <button class="btn small" (click)="obsCopy()">
+        <app-icon [name]="copied() ? 'check' : 'copy'" [size]="15" />
+        {{ (copied() ? 'set.obs.copied' : 'set.obs.copy') | t }}
       </button>
     </div>
     <p class="obs-meta">{{ 'set.obs.all.size' | t }}</p>
-    <p class="obs-warn"><app-icon name="info" [size]="14" /> {{ 'set.obs.all.warn' | t }}</p>
   </div>
 
   <!-- How to set it up -->

@@ -16,6 +16,7 @@
     "test:lootfilter": "node --no-warnings scripts/test-lootfilter.mjs",
     "test:keys": "node --no-warnings scripts/test-one-press.mjs",
     "test:worker": "node --no-warnings scripts/test-pob-worker.mjs",
+    "test:obs": "node --no-warnings scripts/test-obs-server.mjs",
     "regex:data": "node dataParser/import-poe2db-regex.mjs",
     "craft:data": "node dataParser/import-poe2db-craft.mjs",
     "icons": "node dataParser/import-icons.mjs",

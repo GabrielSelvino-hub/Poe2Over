@@ -17,7 +17,6 @@ export abstract class WidgetBase implements AfterViewInit, OnDestroy {
 
   constructor() {
     document.body.classList.add('hud-mode');
-    if ((window as unknown as { GDE_OBS?: boolean }).GDE_OBS) document.body.classList.add('obs-live');
     this.subs.push(bridge.widgets.onState((s) => this.snap.set(s)));
     bridge.widgets.ready();
   }

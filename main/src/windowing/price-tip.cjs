@@ -6,7 +6,6 @@ const { BrowserWindow, screen, ipcMain } = require('electron');
 const shared = require('../app/shared.cjs');
 const { PRELOAD } = require('../app/constants.cjs');
 const { priceZoom, applyZoom } = require('./zoom.cjs');
-const obsMirror = require('../server/obs-mirror.cjs');
 const overlays = require('./overlays.cjs');
 const priceWindow = require('./price-window.cjs');
 
@@ -36,7 +35,6 @@ function createPriceTipWindow() {
   shared.priceTipWin.setIgnoreMouseEvents(true);
   shared.priceTipWin.loadURL(overlays.overlayUrl('price-tip', 'price'));
   shared.priceTipWin.webContents.on('did-finish-load', () => applyZoom(shared.priceTipWin));
-  shared.priceTipWin.on('move', () => obsMirror.obsPushOverlay('pricetip'));
   shared.priceTipWin.on('closed', () => (shared.priceTipWin = null));
 }
 

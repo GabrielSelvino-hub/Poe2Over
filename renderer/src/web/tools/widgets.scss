@@ -83,11 +83,6 @@
     background: rgba(255, 255, 255, 0.03);
   }
 }
-:host-context(.obs-live) .grip,
-:host-context(.obs-live) .close {
-  display: none;
-}
-
 .x {
   width: 24px;
   height: 24px;

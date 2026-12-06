@@ -8,7 +8,6 @@ const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { hudSize, applyZoom, kindZoom } = require('./zoom.cjs');
-const obsMirror = require('../server/obs-mirror.cjs');
 const mainWindow = require('./main-window.cjs');
 const overlays = require('./overlays.cjs');
 
@@ -56,6 +55,8 @@ function createHudWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // Not throttled while hidden: OBS shows the HUD even then (it records its own page) and the timer must keep running.
+      backgroundThrottling: false,
     },
   });
   shared.hudWin.setAlwaysOnTop(true, 'screen-saver');
@@ -184,7 +185,6 @@ function registerHudIpc() {
       ly = y;
       // setBounds with a fixed size: setPosition on scaled monitors (125%, 150%) makes the window grow.
       shared.hudWin.setBounds({ x, y, ...hudSize() });
-      obsMirror.obsPushOverlay('hud');
     }, DRAG_MS);
   });
   ipcMain.on('hud:drag-end', () => endHudDrag());

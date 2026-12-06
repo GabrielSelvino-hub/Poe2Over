@@ -10,8 +10,11 @@ import { PersistedStateService } from './leveling/persisted-state.service';
 import { TimerService } from './leveling/timer.service';
 import { UpdateService } from './background/update.service';
 
-/** Overlay windows (HUD and item info) only display data; the state lives in the main window. */
-const isHudWindow = () => /^#\/(hud|item|macros|price|widget|regex-quick)/.test(location.hash);
+/**
+ * Overlay windows (HUD, item info, PoB2 card...) only display data; the state lives in the main window.
+ * They must skip the full start (log watcher, timer, updates): it would run twice, and in OBS it breaks the page.
+ */
+const isHudWindow = () => /^#\/(hud|item|compare|macros|price|widget|regex-quick)/.test(location.hash);
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -27,15 +30,15 @@ export const appConfig: ApplicationConfig = {
       const updates = inject(UpdateService);
       const obsView = inject(ObsAppViewService);
       await Promise.all([data.load(), config.load()]);
-      // The price check and the listing preview also go to OBS (recorded, like the open app).
-      if (/^#\/price/.test(location.hash)) obsView.start();
+      // Every window of the app goes to OBS by itself (it records its own page while OBS asks); only the app has
+      // sensitive fields (Settings), so only it hides what is typed.
+      obsView.start(!isHudWindow());
       if (isHudWindow()) return; // the HUD only displays the snapshot sent by the main window
       await state.load();
       guide.init();
       timer.init();
       log.start();
       updates.start();
-      obsView.start();
     }),
   ],
 };

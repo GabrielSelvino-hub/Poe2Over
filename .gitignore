@@ -73,3 +73,6 @@ cloudflare/twitch-status/README.md
 /backend/dist
 /backend/.local-db.json
 guia-do-exilado-main.zip
+
+# Graphify generated output
+/graphify-out/

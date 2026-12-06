@@ -409,6 +409,13 @@ label.set-row {
   }
 }
 
+/* An open modal can sit over the top bar, which is a window-drag area (-webkit-app-region: drag). Electron
+   applies drag areas by screen position, ignoring the modal on top, so clicks there would drag the window
+   instead of reaching the modal's buttons (such as close). */
+dialog[open] {
+  -webkit-app-region: no-drag;
+}
+
 .icon-btn {
   display: inline-flex;
   align-items: center;

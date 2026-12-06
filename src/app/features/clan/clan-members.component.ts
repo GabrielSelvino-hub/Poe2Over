@@ -17,6 +17,7 @@ import { IconComponent } from '../../shared/icon.component';
 import { formatDuration, formatGold } from './format-utils';
 import { GEAR_SLOTS } from './gear-capture';
 import { GearPaperdollComponent } from './gear-paperdoll.component';
+import { MemberFiltersDialogComponent } from './member-filters-dialog.component';
 import { SessionTrackerService } from './session-tracker.service';
 import { CurrencyWealthService } from './currency-wealth.service';
 import { SocialApiService } from './social-api.service';
@@ -24,7 +25,13 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
 
 @Component({
   selector: 'app-clan-members',
-  imports: [FormsModule, TPipe, IconComponent, GearPaperdollComponent],
+  imports: [
+    FormsModule,
+    TPipe,
+    IconComponent,
+    GearPaperdollComponent,
+    MemberFiltersDialogComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!api.activeClan()) {
@@ -116,6 +123,17 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
             <p class="muted">{{ api.members().length }} membros</p>
           </div>
           <div class="hero-actions">
+            @if (clan.role === 'owner' || clan.role === 'officer' || clan.inviteVisibleToMembers) {
+              <button
+                class="btn"
+                type="button"
+                [attr.aria-expanded]="invitesShown()"
+                (click)="invitesShown.set(!invitesShown())"
+              >
+                <app-icon [name]="invitesShown() ? 'eyeOff' : 'eye'" [size]="15" />
+                {{ (invitesShown() ? 'clan.invites.hide' : 'clan.invites.reveal') | t }}
+              </button>
+            }
             <button class="btn" (click)="showJoinOrCreate.set(!showJoinOrCreate())">
               <app-icon name="plus" [size]="15" /> Outro Clã
             </button>
@@ -172,89 +190,92 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
 
         <!-- Clan invite: hidden from plain members unless the owner turned the option on (the server enforces it too). -->
         @if (
-          clan.role === 'owner' ||
-          clan.role === 'officer' ||
-          (clan.inviteVisibleToMembers && api.invites().length > 0)
+          invitesShown() &&
+          (clan.role === 'owner' ||
+            clan.role === 'officer' ||
+            (clan.inviteVisibleToMembers && api.invites().length > 0))
         ) {
           <section class="panel invites-bar" aria-labelledby="inv-title">
             <div class="inv-head">
               <h3 id="inv-title">
                 <app-icon name="key" [size]="17" /> {{ 'clan.invites.title' | t }}
               </h3>
-              @if (clan.role === 'owner' || clan.role === 'officer') {
-                <button class="btn small" type="button" (click)="api.createInvite()">
-                  <app-icon name="plus" [size]="14" /> {{ 'clan.invites.new' | t }}
-                </button>
-              }
+              <div class="inv-actions">
+                @if (invitesShown() && (clan.role === 'owner' || clan.role === 'officer')) {
+                  <button class="btn small" type="button" (click)="api.createInvite()">
+                    <app-icon name="plus" [size]="14" /> {{ 'clan.invites.new' | t }}
+                  </button>
+                }
+              </div>
             </div>
-            <p class="muted small inv-note">{{ 'clan.invites.distinct' | t }}</p>
-            @if (clan.role === 'owner') {
-              <label class="toggle-line">
-                <input
-                  type="checkbox"
-                  [checked]="!!clan.inviteVisibleToMembers"
-                  (change)="api.setInviteVisibility($any($event.target).checked)"
-                />
-                <span>{{ 'clan.invites.showMembers' | t }}</span>
-              </label>
-              <p class="muted small inv-note">{{ 'clan.invites.showMembersHelp' | t }}</p>
-            } @else if (clan.role === 'officer') {
-              <p class="muted small inv-note">{{ 'clan.invites.officerNote' | t }}</p>
-            }
-            <div class="invite-list">
-              @for (inv of api.invites(); track inv.code) {
-                <div class="inv-chip">
-                  <strong class="code-badge">{{ inv.code }}</strong>
-                  <span class="muted">{{ 'clan.invites.uses' | t: { n: inv.usesCount } }}</span>
-                  <button
-                    class="icon-btn"
-                    type="button"
-                    (click)="copy(inv.code, 'code-' + inv.code)"
-                    [title]="'clan.copyCode' | t"
-                    [attr.aria-label]="'clan.copyCode' | t"
-                  >
-                    <app-icon
-                      [name]="copiedId() === 'code-' + inv.code ? 'check' : 'copy'"
-                      [size]="14"
-                    />
-                  </button>
-                  <button
-                    class="icon-btn"
-                    type="button"
-                    (click)="copy(api.buildShareLink(inv.code), 'link-' + inv.code)"
-                    [title]="'clan.copyLink' | t"
-                    [attr.aria-label]="'clan.copyLink' | t"
-                  >
-                    <app-icon
-                      [name]="copiedId() === 'link-' + inv.code ? 'check' : 'link'"
-                      [size]="14"
-                    />
-                  </button>
-                  @if (clan.role === 'owner') {
+              <p class="muted small inv-note">{{ 'clan.invites.distinct' | t }}</p>
+              @if (clan.role === 'owner') {
+                <label class="toggle-line">
+                  <input
+                    type="checkbox"
+                    [checked]="!!clan.inviteVisibleToMembers"
+                    (change)="api.setInviteVisibility($any($event.target).checked)"
+                  />
+                  <span>{{ 'clan.invites.showMembers' | t }}</span>
+                </label>
+                <p class="muted small inv-note">{{ 'clan.invites.showMembersHelp' | t }}</p>
+              } @else if (clan.role === 'officer') {
+                <p class="muted small inv-note">{{ 'clan.invites.officerNote' | t }}</p>
+              }
+              <div class="invite-list">
+                @for (inv of api.invites(); track inv.code) {
+                  <div class="inv-chip">
+                    <strong class="code-badge">{{ inv.code }}</strong>
+                    <span class="muted">{{ 'clan.invites.uses' | t: { n: inv.usesCount } }}</span>
                     <button
                       class="icon-btn"
                       type="button"
-                      (click)="rotateInvite(inv.code)"
-                      [title]="'clan.invites.rotate' | t"
-                      [attr.aria-label]="'clan.invites.rotate' | t"
+                      (click)="copy(inv.code, 'code-' + inv.code)"
+                      [title]="'clan.copyCode' | t"
+                      [attr.aria-label]="'clan.copyCode' | t"
                     >
-                      <app-icon name="refresh" [size]="14" />
+                      <app-icon
+                        [name]="copiedId() === 'code-' + inv.code ? 'check' : 'copy'"
+                        [size]="14"
+                      />
                     </button>
                     <button
-                      class="icon-btn danger"
+                      class="icon-btn"
                       type="button"
-                      (click)="revokeInvite(inv.code)"
-                      [title]="'clan.invites.revoke' | t"
-                      [attr.aria-label]="'clan.invites.revoke' | t"
+                      (click)="copy(api.buildShareLink(inv.code), 'link-' + inv.code)"
+                      [title]="'clan.copyLink' | t"
+                      [attr.aria-label]="'clan.copyLink' | t"
                     >
-                      <app-icon name="trash" [size]="14" />
+                      <app-icon
+                        [name]="copiedId() === 'link-' + inv.code ? 'check' : 'link'"
+                        [size]="14"
+                      />
                     </button>
-                  }
-                </div>
-              } @empty {
-                <span class="muted small">{{ 'clan.invites.empty' | t }}</span>
-              }
-            </div>
+                    @if (clan.role === 'owner') {
+                      <button
+                        class="icon-btn"
+                        type="button"
+                        (click)="rotateInvite(inv.code)"
+                        [title]="'clan.invites.rotate' | t"
+                        [attr.aria-label]="'clan.invites.rotate' | t"
+                      >
+                        <app-icon name="refresh" [size]="14" />
+                      </button>
+                      <button
+                        class="icon-btn danger"
+                        type="button"
+                        (click)="revokeInvite(inv.code)"
+                        [title]="'clan.invites.revoke' | t"
+                        [attr.aria-label]="'clan.invites.revoke' | t"
+                      >
+                        <app-icon name="trash" [size]="14" />
+                      </button>
+                    }
+                  </div>
+                } @empty {
+                  <span class="muted small">{{ 'clan.invites.empty' | t }}</span>
+                }
+              </div>
           </section>
         }
 
@@ -324,6 +345,9 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
                     m.gear?.summary?.totalSlotsFilled ?? 0
                   }})
                 </button>
+                <button class="btn small" type="button" (click)="openFilters(m, $event)">
+                  <app-icon name="filter" [size]="14" /> {{ 'clan.filters.member.button' | t }}
+                </button>
                 @if (allowCompare()) {
                   <button
                     class="btn small primary-outline"
@@ -355,6 +379,9 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
         </section>
       }
     }
+
+    <!-- Filters a member published in this clan (own native dialog). -->
+    <app-member-filters-dialog #filtersDlg />
 
     <!-- View Gear: native modal dialog (focus trap, Esc closes, focus returns to the opener button). -->
     <dialog
@@ -555,7 +582,14 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
       margin-bottom: 10px;
+    }
+    .inv-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
     .invite-list {
       display: flex;
@@ -679,8 +713,16 @@ import type { CharacterSummary, GearSnapshot, MemberStatsView } from './social-m
     }
     .m-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: auto;
+    }
+    /* Each action keeps its text on one line and shares the row; a button that does not fit drops to the next row. */
+    .m-actions .btn {
+      flex: 1 1 108px;
+      justify-content: center;
+      white-space: nowrap;
+      min-height: 36px;
     }
     .btn {
       display: inline-flex;
@@ -874,6 +916,7 @@ export class ClanMembersComponent {
   protected readonly selectedCharId = signal('');
   private readonly i18n = inject(I18n);
   private readonly gearDlg = viewChild<ElementRef<HTMLDialogElement>>('gearDlg');
+  private readonly filtersDlg = viewChild<MemberFiltersDialogComponent>('filtersDlg');
   private gearOpener: HTMLElement | null = null;
 
   /** Characters of the inspected player that already have gear shared with the clan (old servers: just the one). */
@@ -889,6 +932,8 @@ export class ClanMembersComponent {
     const list = this.inspectedChars();
     return list.find((c) => c.character.id === this.selectedCharId()) ?? list[0] ?? null;
   });
+  /** Invite codes stay hidden until the player asks to see them (every time this tab is opened). */
+  protected readonly invitesShown = signal(false);
   protected readonly copiedId = signal<string | null>(null);
   protected readonly showJoinOrCreate = signal(false);
 
@@ -947,6 +992,13 @@ export class ClanMembersComponent {
     this.gearDlg()?.nativeElement.close();
   }
 
+  protected openFilters(m: MemberStatsView, ev: Event): void {
+    this.filtersDlg()?.open(
+      { userId: m.userId, displayName: m.displayName },
+      ev.currentTarget as HTMLElement | null,
+    );
+  }
+
   protected onGearClosed(): void {
     this.inspecting.set(null);
     // Return focus to the "Ver Gear" button that opened the dialog (if it is still on screen).
@@ -976,7 +1028,9 @@ export class ClanMembersComponent {
     const dlg = this.gearDlg()?.nativeElement;
     if (!dlg || ev.target !== dlg) return false;
     const r = dlg.getBoundingClientRect();
-    return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom;
+    return (
+      ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom
+    );
   }
 
   protected async rotateInvite(code: string): Promise<void> {

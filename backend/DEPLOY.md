@@ -38,3 +38,13 @@ cd C:\Projetos\Poe2Over\backend
 npm run dev
 ```
 Sem `DATABASE_URL`, a API usa automaticamente `.local-db.json` em `http://127.0.0.1:3001`.
+
+## Código de recuperação (gerar um novo)
+
+`POST /api/auth/recovery-code` (cabeçalho `Authorization: Bearer <sessão>`, sem corpo). É o código que `POST /api/auth/recover` aceita para voltar à conta; não é o convite do clã nem o código de compartilhamento do perfil.
+
+- A conta vem **só da sessão**; nenhum ID do cliente é lido. Sem sessão válida: `401`.
+- Troca `users.recovery_hash` por um novo hash (um único `UPDATE`; no armazenamento local, com reversão se a gravação falhar). O código antigo deixa de autenticar; a sessão atual, a conta, o clã, os cargos, os personagens e o gear não mudam.
+- O código novo volta na resposta (`{ "recoveryCode": "XXXX-XXXX-XXXX-XXXX" }`, `Cache-Control: no-store`) e **nunca** é gravado em texto puro (só o hash SHA-256), nem em log nem no armazenamento do app: a tela de Configurações → Conta só o mostra uma vez.
+- Limites: 10 pedidos/min por IP e 5/hora por conta (`429`). Falha ao gravar: `500` genérico e o código anterior continua válido.
+- Testes: `backend/scripts/test-recovery-code.mjs` (roda em `npm test`), só com contas fictícias.

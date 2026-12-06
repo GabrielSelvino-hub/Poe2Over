@@ -245,3 +245,46 @@ button.set-row.src {
   color: var(--text-2);
   font-weight: 600;
 }
+
+.set-note {
+  margin: 8px 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.set-note.rc-err {
+  color: var(--danger, #e5534b);
+}
+.rc-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 10px 0 14px;
+  padding: 14px 16px;
+  background: var(--bg-2);
+  border: 1px solid var(--copper-dim);
+  border-radius: 10px;
+}
+.rc-box p {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-2);
+}
+.rc-box .rc-warn {
+  color: var(--warn);
+}
+.rc-code {
+  align-self: flex-start;
+  padding: 8px 14px;
+  font-size: var(--fs-lg);
+  letter-spacing: 0.12em;
+  color: var(--ember);
+  background: var(--bg);
+  border: 1px solid var(--copper);
+  border-radius: 8px;
+  user-select: all;
+}
+.rc-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

@@ -434,6 +434,21 @@ export class LocalSocialStore implements SocialStore {
     return { user: this.toPublicUser(user), token };
   }
 
+  async regenerateRecoveryCode(userId: string) {
+    const user = this.db.users.find((u) => u.id === userId);
+    if (!user) return null;
+    const previousHash = user.recoveryHash;
+    const recoveryCode = generateRecoveryCode();
+    user.recoveryHash = hashSecret(recoveryCode);
+    try {
+      this.persist();
+    } catch (err) {
+      user.recoveryHash = previousHash; // the old code keeps working if nothing was saved
+      throw err;
+    }
+    return { recoveryCode };
+  }
+
   async findUserByToken(token: string) {
     const th = hashSecret(token);
     const user = this.db.users.find((u) => u.tokenHash === th);

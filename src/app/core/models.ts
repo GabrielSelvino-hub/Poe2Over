@@ -152,8 +152,8 @@ export interface AppConfig {
     /** Text size of the main app (1 = original; default 1.1). */ appScale?: number;
   };
   window: { escMenu: boolean; startMinimized: boolean; disableGpu?: boolean; gameTitle?: string };
-  /** Menu visibility (visual only): ids of the hidden top-bar tabs and Tools sub-tabs. Missing = everything visible. */
-  nav?: { hiddenTabs: string[]; hiddenTools: string[]; hiddenClan?: string[] };
+  /** Saved visibility overrides for top-level tabs and Tools and Clan sub-tabs. */
+  nav?: { hiddenTabs: string[]; hiddenTools: string[]; hiddenClanTabs?: string[] };
   /** OBS Browser Source: mirror of the app windows (HUD, popups and the app opened with ESC), local server with a key. */
   obs?: { enabled: boolean; port: number; key: string };
   itemInfo: { enabled: boolean; omnikey: boolean };

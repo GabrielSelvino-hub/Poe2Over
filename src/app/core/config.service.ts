@@ -85,7 +85,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   nav: {
     hiddenTabs: ['guides', 'builds', 'ranking'],
     hiddenTools: ['craft', 'profit'],
-    hiddenClan: ['compare', 'stash', 'loans', 'inspect'],
+    hiddenClanTabs: ['compare', 'stash', 'loans', 'inspect'],
   },
   mapInfo: {
     enabled: true,
@@ -123,6 +123,19 @@ function merge<T>(base: T, over: unknown): T {
   return out as T;
 }
 
+function mergeConfig(stored: Partial<AppConfig> | null | undefined): AppConfig {
+  const cfg = merge(structuredClone(DEFAULT_CONFIG), stored ?? {});
+  // Profiles saved before the merge can use the original Clan visibility field.
+  if (stored?.nav && cfg.nav) {
+    const { hiddenClan, ...nav } = stored.nav as NonNullable<AppConfig['nav']> & { hiddenClan?: string[] };
+    if (Array.isArray(hiddenClan)) {
+      cfg.nav = { ...cfg.nav, ...nav, hiddenClanTabs: nav.hiddenClanTabs ?? hiddenClan };
+      delete (cfg.nav as typeof cfg.nav & { hiddenClan?: string[] }).hiddenClan;
+    }
+  }
+  return cfg;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ConfigService {
   readonly config = signal<AppConfig>(structuredClone(DEFAULT_CONFIG));
@@ -130,7 +143,7 @@ export class ConfigService {
 
   async load(): Promise<void> {
     const stored = await bridge.config.get();
-    let cfg = merge(structuredClone(DEFAULT_CONFIG), stored ?? {});
+    let cfg = mergeConfig(stored);
     if (!stored?.ui?.lang) {
       // 1st launch (or old config without a language): follows the Windows language; whoever already used the app in Portuguese stays in Portuguese.
       const first = !stored || Object.keys(stored).length === 0;
@@ -258,7 +271,7 @@ export class ConfigService {
     this.config.set(cfg);
     this.loaded.set(true);
     // Changes made by the main process (e.g. show/hide HUD hotkey).
-    bridge.config.onChanged((c) => this.config.set(merge(structuredClone(DEFAULT_CONFIG), c)));
+    bridge.config.onChanged((c) => this.config.set(mergeConfig(c)));
   }
 
   update(fn: (c: AppConfig) => AppConfig): void {

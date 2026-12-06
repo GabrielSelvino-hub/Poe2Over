@@ -244,6 +244,27 @@ export async function handleApiRequest(
       return;
     }
 
+    // Auth: new recovery code. The account comes from the session only; the previous code stops working.
+    if (pathname === '/api/auth/recovery-code' && method === 'POST') {
+      const user = await requireUser(req, store);
+      enforceRate(req, 'recovery-regen', 10, 60_000);
+      const perUser = checkRateLimit(`recovery-regen-user:${user.id}`, 5, 3_600_000);
+      if (!perUser.allowed)
+        throw new HttpError(429, `Muitas tentativas. Aguarde ${perUser.retryAfterSec}s.`);
+      let result: { recoveryCode: string } | null;
+      try {
+        result = await store.regenerateRecoveryCode(user.id);
+      } catch {
+        throw new HttpError(
+          500,
+          'Não foi possível gerar um novo código agora. O código anterior continua válido.',
+        );
+      }
+      if (!result) throw new HttpError(401, 'Sessão inválida ou expirada');
+      sendJson(res, 200, result);
+      return;
+    }
+
     // Public code lookup / shared profile (4-char)
     m = /^\/api\/share\/([A-Za-z0-9]{4})$/i.exec(pathname);
     if (m && method === 'GET') {

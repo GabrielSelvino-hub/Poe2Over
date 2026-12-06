@@ -1,6 +1,6 @@
 {
   "name": "guia-do-exilado",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "scripts": {
     "ng": "ng",
     "content": "node scripts/build-content.mjs",
@@ -92,6 +92,7 @@
       "node_modules/@koromix/**"
     ],
     "win": {
+      "icon": "electron/icon.ico",
       "target": [
         {
           "target": "nsis",

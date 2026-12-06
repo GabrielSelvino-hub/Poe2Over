@@ -76,11 +76,8 @@ import type { ClanLoan, GearItemData, LoanKind } from './social-models';
               <app-icon name="spark" [size]="14" /> {{ api.captureMode() === 'loan' ? 'Capturando…' : 'Ctrl+Alt+C' }}
             </button>
           }
-        </div>
-
-        <div class="loan-form-2">
-          <input [(ngModel)]="note" placeholder="Observação (ex.: pra fechar o arco novo)" />
           <input type="date" [(ngModel)]="dueDate" title="Prazo combinado (opcional)" />
+          <input [(ngModel)]="note" placeholder="Observação (ex.: pra fechar o arco novo)" />
           <button class="btn primary" [disabled]="!canSubmit()" (click)="submitLoan()">
             <app-icon name="plus" [size]="15" /> Registrar Empréstimo
           </button>
@@ -190,10 +187,14 @@ import type { ClanLoan, GearItemData, LoanKind } from './social-models';
     .panel { background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
     .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     h3 { display: flex; align-items: center; gap: 8px; color: var(--title); margin: 0; }
-    .loan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 8px; }
-    .loan-form-2 { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; }
+    .loan-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+    .loan-form > * { min-width: 0; }
+    .loan-form > input[placeholder^="Observação"] { grid-column: span 2; }
+    .loan-form > button { justify-self: start; white-space: nowrap; }
+    .loan-form > button.primary { justify-self: end; }
+    @media (max-width: 700px) { .loan-form { grid-template-columns: 1fr; } .loan-form > input[placeholder^="Observação"] { grid-column: auto; } }
     .item-preview { margin-top: 10px; }
-    .filter-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .filter-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px; }
     .pill { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--line-2); background: var(--panel); color: var(--text-2); cursor: pointer; font-size: var(--fs-xs); }
     .pill.on { background: rgba(201, 138, 82, 0.22); border-color: var(--copper); color: var(--title); font-weight: 600; }
     .loans-list { display: flex; flex-direction: column; gap: 12px; }

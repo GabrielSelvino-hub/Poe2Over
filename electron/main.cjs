@@ -618,6 +618,7 @@ function createMainWindow() {
     show: false,
     backgroundColor: '#181613',
     title: 'Olho O Poe Aee!',
+    icon: path.join(__dirname, 'icon.ico'),
     titleBarStyle: 'hidden',
     titleBarOverlay: { color: '#00000000', symbolColor: '#c9a27a', height: 40 },
     webPreferences: {

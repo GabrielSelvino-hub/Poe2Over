@@ -73,7 +73,7 @@ export class NavVisibilityService {
 
   readonly hiddenClan = computed(() =>
     ids(
-      (this.canEditClan() ? this.cfg.config().nav?.hiddenClan : undefined) ?? DEFAULT_NAV.hiddenClan,
+      (this.canEditClan() ? this.cfg.config().nav?.hiddenClanTabs : undefined) ?? DEFAULT_NAV.hiddenClanTabs,
       CLAN_TABS.map((t) => t.id),
     ),
   );
@@ -87,7 +87,7 @@ export class NavVisibilityService {
     () =>
       this.differs(this.hiddenTabs(), DEFAULT_NAV.hiddenTabs) ||
       this.differs(this.hiddenTools(), DEFAULT_NAV.hiddenTools) ||
-      this.differs(this.hiddenClan(), DEFAULT_NAV.hiddenClan ?? []),
+      this.differs(this.hiddenClan(), DEFAULT_NAV.hiddenClanTabs ?? []),
   );
 
   tabVisible(id: string): boolean {
@@ -113,7 +113,7 @@ export class NavVisibilityService {
 
   setClan(id: ClanTabId, visible: boolean): void {
     if (!this.canEditClan()) return;
-    this.setVisibility('hiddenClan', id, visible);
+    this.setVisibility('hiddenClanTabs', id, visible);
   }
 
   restore(): void {
@@ -121,7 +121,7 @@ export class NavVisibilityService {
       const nav = structuredClone(DEFAULT_NAV);
       if (!this.canEditClan()) {
         if (c.nav?.hiddenTabs.includes('clan')) nav.hiddenTabs.push('clan');
-        nav.hiddenClan = c.nav?.hiddenClan ?? nav.hiddenClan;
+        nav.hiddenClanTabs = c.nav?.hiddenClanTabs ?? nav.hiddenClanTabs;
       }
       return { ...c, nav };
     });

@@ -418,6 +418,11 @@ export interface SocialStore {
     poeAccount: string,
   ): Promise<{ user: UserProfile; token: string; recoveryCode: string }>;
   recoverUser(recoveryCode: string): Promise<{ user: UserProfile; token: string } | null>;
+  /**
+   * Replaces the account's recovery code hash with a fresh one and returns the new plain code (shown once, never stored).
+   * The session token, account, clans and gear are untouched. If the write fails the old hash stays valid. Null = unknown user.
+   */
+  regenerateRecoveryCode(userId: string): Promise<{ recoveryCode: string } | null>;
   findUserByToken(token: string): Promise<UserProfile | null>;
   updateProfile(
     userId: string,

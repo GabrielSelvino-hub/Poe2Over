@@ -189,6 +189,16 @@ export class SocialApiService {
     }
   }
 
+  /**
+   * New recovery code for the signed-in account (the old one stops working; the session stays).
+   * The plain code is only returned to the caller: never kept in a signal, the config or localStorage.
+   */
+  async regenerateRecoveryCode(): Promise<{ ok: true; code: string } | { ok: false; error: string }> {
+    const r = await this.req<{ recoveryCode: string }>('/api/auth/recovery-code', 'POST');
+    if (!r.ok) return { ok: false, error: r.error };
+    return { ok: true, code: r.data.recoveryCode };
+  }
+
   async logout(): Promise<void> {
     await bridge.social.clearSession();
     this.user.set(null);

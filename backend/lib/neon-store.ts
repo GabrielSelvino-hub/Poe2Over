@@ -121,6 +121,15 @@ export class NeonSocialStore implements SocialStore {
     return { user: this.mapUser(rows[0]), token };
   }
 
+  async regenerateRecoveryCode(userId: string) {
+    const recoveryCode = generateRecoveryCode();
+    // One UPDATE: either the new hash replaces the old one or nothing changes.
+    const rows = await this.sql`
+      UPDATE users SET recovery_hash = ${hashSecret(recoveryCode)} WHERE id = ${userId} RETURNING id
+    `;
+    return rows.length ? { recoveryCode } : null;
+  }
+
   async findUserByToken(token: string) {
     const rows = await this.sql`
       UPDATE users

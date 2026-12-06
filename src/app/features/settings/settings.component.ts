@@ -8,6 +8,7 @@ import { ConfigService } from '../../core/config.service';
 import { I18n, TPipe } from '../../core/i18n/i18n';
 import { LogWatcherService } from '../../core/log-watcher.service';
 import { UpdateService } from '../../core/update.service';
+import { SocialApiService } from '../clan/social-api.service';
 import {
   CLAN_TABS,
   NAV_TABS,
@@ -33,6 +34,7 @@ type Section =
   | 'price'
   | 'obs'
   | 'behavior'
+  | 'account'
   | 'version'
   | 'about';
 const SECTION_KEY = 'gde.settings.section';
@@ -56,6 +58,7 @@ export class SettingsComponent {
   protected log = inject(LogWatcherService);
   protected i18n = inject(I18n);
   protected updates = inject(UpdateService);
+  protected social = inject(SocialApiService);
 
   private router = inject(Router);
 
@@ -69,6 +72,7 @@ export class SettingsComponent {
     { id: 'price', icon: 'diamond' },
     { id: 'obs', icon: 'broadcast' },
     { id: 'behavior', icon: 'window' },
+    { id: 'account', icon: 'key' },
     { id: 'version', icon: 'download' },
     { id: 'about', icon: 'info' },
   ];
@@ -277,6 +281,7 @@ export class SettingsComponent {
   }
 
   protected go(id: Section): void {
+    if (id !== 'account') this.rcReset();
     this.section.set(id);
     try {
       localStorage.setItem(SECTION_KEY, id);
@@ -294,6 +299,46 @@ export class SettingsComponent {
       /* ignore */
     }
     return 'appearance';
+  }
+
+  // ---- Account: new recovery code. The plain code lives only in this signal while the screen is open. ----
+  protected readonly rcStage = signal<'idle' | 'confirm' | 'busy' | 'shown'>('idle');
+  protected readonly rcCode = signal<string | null>(null);
+  protected readonly rcError = signal<string | null>(null);
+  protected readonly rcCopied = signal(false);
+
+  protected rcAsk(): void {
+    this.rcError.set(null);
+    this.rcStage.set('confirm');
+  }
+
+  protected rcReset(): void {
+    this.rcStage.set('idle');
+    this.rcCode.set(null);
+    this.rcError.set(null);
+    this.rcCopied.set(false);
+  }
+
+  protected async rcGenerate(): Promise<void> {
+    if (this.rcStage() === 'busy') return;
+    this.rcStage.set('busy');
+    this.rcError.set(null);
+    const r = await this.social.regenerateRecoveryCode();
+    if (!r.ok) {
+      this.rcError.set(r.error);
+      this.rcStage.set('idle');
+      return;
+    }
+    this.rcCode.set(r.code);
+    this.rcStage.set('shown');
+  }
+
+  protected async rcCopy(): Promise<void> {
+    const code = this.rcCode();
+    if (!code) return;
+    await bridge.clipboard.write(code);
+    this.rcCopied.set(true);
+    setTimeout(() => this.rcCopied.set(false), 2000);
   }
 
   /** Opens another tab (e.g. Campaign › Settings). */

@@ -10,14 +10,17 @@ import { AlarmsComponent } from '../alarms/alarms.component';
 import { CraftComponent } from '../craft/craft.component';
 import { NotesComponent } from '../notes/notes.component';
 import { TradesComponent } from './trades.component';
+// --- slot: anoints --- (import the Anoints tab component here and add it to `imports`)
+import { AnointsComponent } from '../anoints/anoints.component';
 
-type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'profit';
-const TAB_IDS: Tab[] = ['macros', 'craft', 'profit', 'alarm', 'notes', 'trades'];
+// --- slot: anoints --- (add 'anoints' to Tab and TAB_IDS)
+type Tab = 'alarm' | 'notes' | 'trades' | 'macros' | 'craft' | 'anoints' | 'profit';
+const TAB_IDS: Tab[] = ['macros', 'craft', 'anoints', 'profit', 'alarm', 'notes', 'trades'];
 
 /** Tools tab: side menu (shared app-side-nav) with Macros, Craft, Profit Calculator, Alarms, Notes and Trades. Opens on one of them with ?tab=alarm etc. */
 @Component({
   selector: 'app-tools',
-  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent],
+  imports: [SideNavComponent, AlarmsComponent, CraftComponent, NotesComponent, TradesComponent, MacrosComponent, ComingSoonComponent, AnointsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tools.component.html',
   styleUrl: './tools.component.scss',
@@ -30,6 +33,8 @@ export class ToolsComponent {
   protected readonly tabs: readonly (SideNavItem & { id: Tab })[] = [
     { id: 'macros', icon: 'chat', label: 'tools.tab.macros' },
     { id: 'craft', icon: 'hammer', label: 'tools.tab.craft' },
+    // --- slot: anoints --- ({ id: 'anoints', icon: ..., label: 'anoints.title' })
+    { id: 'anoints', icon: 'drop', label: 'anoints.title' },
     { id: 'profit', icon: 'spark', label: 'tools.tab.profit' },
     { id: 'alarm', icon: 'timer', label: 'tools.tab.alarm' },
     { id: 'notes', icon: 'book', label: 'tools.tab.notes' },

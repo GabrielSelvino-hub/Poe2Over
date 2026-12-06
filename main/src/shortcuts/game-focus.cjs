@@ -11,6 +11,40 @@ const macroMenu = require('../windowing/macro-menu.cjs');
 const overlays = require('../windowing/overlays.cjs');
 const overlayLifecycle = require('../windowing/overlay-lifecycle.cjs');
 const regexMenu = require('../windowing/regex-menu.cjs');
+const layoutWindow = require('../windowing/layout-window.cjs');
+const overlayExclusive = require('../windowing/overlay-exclusive.cjs');
+
+/** Pinned overlays hidden because the game went away (name -> true); they show again when it comes back. */
+const awayHidden = new Set();
+
+/**
+ * Pinned overlay and the game left the front: hide it (it must not float over other programs); game back: show it
+ * again without taking focus. An overlay closed meanwhile (× is impossible while hidden, but turning the feature off
+ * closes it) is not shown again.
+ */
+function awayHide(name, win, pinnedOpen, gameHere) {
+  if (!win || win.isDestroyed()) return void awayHidden.delete(name);
+  if (!pinnedOpen) return void awayHidden.delete(name);
+  if (!gameHere && !awayHidden.has(name)) {
+    awayHidden.add(name);
+    win.hide();
+  } else if (gameHere && awayHidden.has(name)) {
+    awayHidden.delete(name);
+    win.showInactive();
+  }
+}
+// --- slot: gems ---
+const gemsWindow = require('../windowing/gems-window.cjs');
+
+// --- slot: tree ---
+const treeWindow = require('../windowing/tree-window.cjs');
+
+// --- slot: stash ---
+const stashWindow = require('../windowing/stash-window.cjs');
+
+// --- slot: runes ---
+const runesWindow = require('../windowing/runes-window.cjs');
+
 const widgets = require('../windowing/widgets.cjs');
 const { showOverlay, hideOverlay } = require('../windowing/overlay-show.cjs');
 
@@ -18,7 +52,7 @@ const { showOverlay, hideOverlay } = require('../windowing/overlay-show.cjs');
 function focusedOwnWindow() {
   const win = BrowserWindow.getFocusedWindow();
   if (!win) return '';
-  const roles = { mainWin: 'principal', hudWin: 'hud', itemWin: 'item', macroWin: 'macros', regexWin: 'regex', priceWin: 'preço', priceTipWin: 'preço-dica', compareWin: 'comparar' };
+  const roles = { mainWin: 'principal', hudWin: 'hud', itemWin: 'item', macroWin: 'macros', regexWin: 'regex', priceWin: 'preço', priceTipWin: 'preço-dica', compareWin: 'comparar', layoutWin: 'layouts', gemsWin: 'gemas', treeWin: 'árvore', stashWin: 'baú', runesWin: 'runas' };
   for (const [key, role] of Object.entries(roles)) if (shared[key] === win) return role;
   if (Object.values(shared.widgetWins || {}).includes(win)) return 'widget';
   return 'outra';
@@ -161,6 +195,48 @@ function pollEnv() {
     dlog('regex rapida: menu fechou sozinho', { motivo: fg.poeFocused ? 'tempo' : 'jogo sem foco' });
     regexMenu.closeRegexMenu();
   }
+  // Pinned overlays hide while the game is away and come back with it (same as the pinned tree).
+  if (!process.env.GDE_SNAPSHOT_DIR) {
+    awayHide('layouts', shared.layoutWin, layoutWindow.isLayoutsOpen() && layoutWindow.isLayoutsPinned(), !!fg.poeFocused);
+    awayHide('gems', shared.gemsWin, gemsWindow.isGemsShown() && gemsWindow.isGemsPinned(), !!fg.poeFocused);
+    // The runes panel has the keyboard while the player types in its search: that is not "away".
+    const runesHere = !!fg.poeFocused || runesWindow.isRunesFocused() || runesWindow.isRunesFocusMoving();
+    awayHide('runes', shared.runesWin, runesWindow.isRunesOpen() && runesWindow.isRunesPinned(), runesHere);
+  }
+  // Zone layouts belong to the game: they close when the player leaves it (the key opens them again); pinned ones stay.
+  if (layoutWindow.isLayoutsOpen() && !layoutWindow.isLayoutsPinned() && !fg.poeFocused && !process.env.GDE_SNAPSHOT_DIR) {
+    dlog('layouts: fechou sozinho', { motivo: 'jogo sem foco' });
+    layoutWindow.closeLayouts();
+  }
+  // Phase 1 overlays that belong to the game close when it loses focus (one block per slot).
+  // --- slot: gems ---
+  if (gemsWindow.isGemsOpen() && !gemsWindow.isGemsPinned() && !fg.poeFocused && !process.env.GDE_SNAPSHOT_DIR) {
+    dlog('gemas: fechou sozinho', { motivo: 'jogo sem foco' });
+    gemsWindow.closeGems();
+  }
+
+  // --- slot: tree ---
+  // Not pinned: closes when the game loses focus. Pinned: hidden while the game is away, back when it returns.
+  if (treeWindow.isTreeOpen() && !process.env.GDE_SNAPSHOT_DIR) {
+    if (!fg.poeFocused && !overlayExclusive.isPinned('tree')) dlog('árvore: fechou sozinha', { motivo: 'jogo sem foco' });
+    treeWindow.setTreeGameFocus(!!fg.poeFocused);
+  }
+
+  // --- slot: stash ---
+  if (stashWindow.isStashOpen() && !fg.poeFocused && !process.env.GDE_SNAPSHOT_DIR) {
+    dlog('baú: preços escondidos', { motivo: 'jogo sem foco' });
+    stashWindow.hideStash();
+  }
+
+  // --- slot: runes ---
+  // The runeshape panel belongs to the game too; while the player types in its search box it has the focus and stays.
+  // Right after the keyboard is asked for or given back, Windows is still moving it: the panel waits that moment out.
+  // Pinned by the player, it stays until × or its key.
+  if (runesWindow.isRunesOpen() && !runesWindow.isRunesPinned() && !fg.poeFocused && !runesWindow.isRunesFocused() && !runesWindow.isRunesFocusMoving() && !process.env.GDE_SNAPSHOT_DIR) {
+    dlog('runas: fechou sozinho', { motivo: 'jogo sem foco' });
+    runesWindow.closeRunes();
+  }
+
   // Game running as administrator and the Guide not: Windows does not deliver global keys (only when the window really is the game).
   // Time without focus is not enough: the player may be reading the Guide with the game open.
   if (!fg.poeFocused && gameElevated && Date.now() - lastPoeAt > 10000 && !process.env.GDE_FAKE_ELEVATED && gameWindowExists() === false) {

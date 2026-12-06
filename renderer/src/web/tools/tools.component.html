@@ -10,6 +10,10 @@
         @case ('craft') {
           <app-craft />
         }
+        <!-- slot: anoints (@case ('anoints') with the Anoints component) -->
+        @case ('anoints') {
+          <app-anoints />
+        }
         @case ('profit') {
           <app-coming-soon feature="profit" [embedded]="true" />
         }

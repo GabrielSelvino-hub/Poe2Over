@@ -45,9 +45,26 @@ const overlays = require('./windowing/overlays.cjs');
 const priceTipWindow = require('./windowing/price-tip.cjs');
 const priceWindow = require('./windowing/price-window.cjs');
 const regexMenu = require('./windowing/regex-menu.cjs');
+const layoutWindow = require('./windowing/layout-window.cjs');
 const splashWindow = require('./windowing/splash-window.cjs');
 const trayMenu = require('./windowing/tray.cjs');
 const widgets = require('./windowing/widgets.cjs');
+
+// Phase 1 features: each one requires its own module in its slot (keep the blank lines between slots).
+// --- slot: anoints ---
+const anointsIpc = require('./anoints/anoints-ipc.cjs');
+
+// --- slot: gems ---
+const gemsWindow = require('./windowing/gems-window.cjs');
+
+// --- slot: tree ---
+const treeWindow = require('./windowing/tree-window.cjs');
+
+// --- slot: stash ---
+const stashWindow = require('./windowing/stash-window.cjs');
+
+// --- slot: runes ---
+const runesWindow = require('./windowing/runes-window.cjs');
 
 // Development/tests: separate data folder (does not touch the real settings).
 if (process.env.GDE_USER_DATA) app.setPath('userData', process.env.GDE_USER_DATA);
@@ -90,9 +107,28 @@ function registerIpc() {
   tradeIpc.registerTradeIpc();
   macroMenu.registerMacroIpc();
   regexMenu.registerRegexIpc();
+  layoutWindow.registerLayoutIpc();
   widgets.registerWidgetIpc();
   hudWindow.registerHudIpc();
   obsMirror.registerObsIpc();
+  // Phase 1 features: register IPC and omnikey item routes (clipboardWatch.registerItemRoute) in each slot.
+  // --- slot: anoints ---
+  anointsIpc.registerAnointsIpc();
+
+  // --- slot: gems ---
+  gemsWindow.registerGemsIpc();
+  // Omnikey on a gem or an uncut gem: only taken with the feature on and a PoB2 build added (else the item popup opens).
+  clipboardWatch.registerItemRoute('gem', gemsWindow.onGemCopied, gemsWindow.routeEnabled);
+  clipboardWatch.registerItemRoute('uncutGem', gemsWindow.onUncutCopied, gemsWindow.routeEnabled);
+
+  // --- slot: tree ---
+  treeWindow.registerTreeIpc();
+
+  // --- slot: stash ---
+  stashWindow.registerStashIpc();
+
+  // --- slot: runes ---
+  runesWindow.registerRunesIpc();
 }
 
 app.on('second-instance', () => mainWindow.showMain());

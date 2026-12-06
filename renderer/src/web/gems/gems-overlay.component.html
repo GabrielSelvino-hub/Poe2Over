@@ -1,0 +1,112 @@
+<div class="gems card" [class.cut]="mode() === 'uncut'" [class.pinned]="pinned()">
+  <app-overlay-topbar
+    icon="gem"
+    [title]="title() || ('gemsov.title' | t)"
+    [pinned]="pinned()"
+    (pinChange)="setPinned($event)"
+    (closed)="close()"
+    (dragStart)="dragStart()"
+    (dragEnd)="dragEnd()"
+  >
+    @if (pasted()) {
+      <span class="pasted"><app-icon name="check" [size]="12" [stroke]="2.4" />{{ 'gemsov.pasted' | t }}</span>
+    }
+  </app-overlay-topbar>
+
+  @if (state() === 'loading') {
+    <p class="msg">{{ 'gemsov.loading' | t }}</p>
+  } @else if (state() === 'error') {
+    <p class="msg">{{ errorText() }}</p>
+  } @else if (!sets().length) {
+    <p class="msg">{{ 'gemsov.empty' | t }}</p>
+  } @else {
+    @if (sets().length > 1) {
+      <div class="sets">
+        <button class="nav" [title]="'gemsov.prevSet' | t" [attr.aria-label]="'gemsov.prevSet' | t" (click)="stepSet(-1)"><kbd>Q</kbd></button>
+        <span class="set-name">
+          {{ setLabel() || ('gemsov.setN' | t: { n: setIndex() + 1 }) }}
+          <span class="count">{{ 'gemsov.setOf' | t: { n: setIndex() + 1, total: sets().length } }}</span>
+        </span>
+        <button class="nav" [title]="'gemsov.nextSet' | t" [attr.aria-label]="'gemsov.nextSet' | t" (click)="stepSet(1)"><kbd>E</kbd></button>
+      </div>
+    }
+
+    @if (mode() === 'gem') {
+      @if (!inBuild()) {
+        <p class="notice">{{ 'gemsov.notInBuild' | t }}</p>
+      } @else if (!inSet()) {
+        <p class="notice">{{ 'gemsov.notInSet' | t }}</p>
+      }
+      <div class="groups">
+        @for (g of gemGroups(); track g.key) {
+          <ng-container *ngTemplateOutlet="groupTpl; context: { $implicit: g }" />
+        }
+      </div>
+      @if (inSet() && (hiddenGroups() > 0 || showAll())) {
+        <button class="more" (click)="showAll.set(!showAll())">
+          {{ showAll() ? ('gemsov.onlyWithGem' | t) : ('gemsov.showAll' | t: { n: hiddenGroups() }) }}
+        </button>
+      }
+    } @else {
+      @if (cutViews().length) {
+        @if (allOfType().searches.length) {
+          <div class="all">
+            @for (s of allOfType().searches; track $index) {
+              <button class="all-btn" [title]="'gemsov.searchAll' | t" (click)="pick(s)">
+                <app-icon name="search" [size]="15" [stroke]="2" />
+                {{ 'gemsov.all' | t: { n: allOfType().count } }}
+                @if (allOfType().split) {
+                  <span class="part">{{ 'gemsov.part' | t: { n: $index + 1 } }}</span>
+                }
+              </button>
+            }
+          </div>
+          @if (allOfType().split) {
+            <p class="notice">{{ 'gemsov.split' | t: { n: allOfType().searches.length } }}</p>
+          }
+        }
+        @if (allOfType().tooLong) {
+          <p class="notice">{{ 'gemsov.tooLong' | t }}</p>
+        }
+        <div class="groups">
+          @for (g of cutViews(); track g.key) {
+            <ng-container *ngTemplateOutlet="groupTpl; context: { $implicit: g }" />
+          }
+        </div>
+      } @else {
+        <p class="msg">{{ 'gemsov.noneOfType' | t }}</p>
+      }
+    }
+    <p class="hint">{{ (sets().length > 1 ? 'gemsov.hintSets' : 'gemsov.hint') | t }}</p>
+  }
+</div>
+
+<!-- One socket group: the header pastes the group's search, each gem pastes its own -->
+<ng-template #groupTpl let-g>
+  <section class="group" [class.hit]="g.hit">
+    @for (s of g.searches; track $index) {
+      <button class="group-head" [title]="'gemsov.searchGroup' | t" (click)="pick(s)">
+        <app-icon name="search" [size]="14" [stroke]="2" />
+        <span class="g-title">{{ g.title || ('gemsov.group' | t) }}</span>
+        @if (g.split) {
+          <span class="part">{{ 'gemsov.part' | t: { n: $index + 1 } }}</span>
+        }
+      </button>
+    }
+    @for (r of g.gems; track r.key) {
+      <button class="gem" [class]="'gem c-' + r.color" [class.sup]="r.support" [class.hit]="r.hit" [class.off]="!r.enabled" [title]="'gemsov.searchGem' | t" (click)="pick(r.search, $event)">
+        <span class="dot" aria-hidden="true"></span>
+        <span class="g-name">{{ r.name }}</span>
+        @if (r.level) {
+          <span class="lvl">{{ r.level }}</span>
+        }
+      </button>
+    }
+    @if (g.split) {
+      <p class="notice small">{{ 'gemsov.split' | t: { n: g.searches.length } }}</p>
+    }
+    @if (g.tooLong) {
+      <p class="notice small">{{ 'gemsov.tooLong' | t }}</p>
+    }
+  </section>
+</ng-template>

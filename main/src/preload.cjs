@@ -57,6 +57,16 @@ contextBridge.exposeInMainWorld('exilado', {
     close: () => ipcRenderer.send('macros:close'),
     size: (h) => ipcRenderer.send('macros:size', h),
   },
+  layouts: {
+    onShow: on('layouts:show'),
+    onArea: on('layouts:area'),
+    size: (w, h) => ipcRenderer.send('layouts:size', w, h),
+    close: () => ipcRenderer.send('layouts:close'),
+    dragStart: () => ipcRenderer.send('layouts:drag-start'),
+    dragEnd: () => ipcRenderer.send('layouts:drag-end'),
+    pin: (pinned) => ipcRenderer.send('layouts:pin', !!pinned),
+    resetPosition: () => ipcRenderer.send('layouts:reset-position'),
+  },
   regex: {
     onShow: on('regex:show'),
     onKey: on('regex:key'),
@@ -93,7 +103,66 @@ contextBridge.exposeInMainWorld('exilado', {
     setPreset: (opts) => ipcRenderer.invoke('pob:set-preset', opts),
     evaluate: (opts) => ipcRenderer.invoke('pob:evaluate', opts),
     deleteXml: (filePath) => ipcRenderer.invoke('pob:delete-xml', filePath),
+    buildData: (profileId) => ipcRenderer.invoke('pob:build-data', profileId),
   },
+  // Data read from the player's own PoB2 install (passive tree, anoint recipes, gems).
+  pob2: {
+    tree: (version) => ipcRenderer.invoke('pob2:tree', version),
+    anoints: () => ipcRenderer.invoke('pob2:anoints'),
+    gems: () => ipcRenderer.invoke('pob2:gems'),
+  },
+
+  // Phase 1 features: each one fills only its own namespace (keep the blank lines between slots).
+  // --- slot: anoints ---
+  anoints: {
+    searchInGame: (text) => ipcRenderer.invoke('anoints:search', text),
+  },
+
+  // --- slot: gems ---
+  gems: {
+    onShow: on('gems:show'),
+    onKey: on('gems:key'),
+    size: (w, h, token) => ipcRenderer.send('gems:size', w, h, token),
+    pick: (search) => ipcRenderer.send('gems:pick', String(search ?? '')),
+    close: () => ipcRenderer.send('gems:close'),
+    dragStart: () => ipcRenderer.send('gems:drag-start'),
+    dragEnd: () => ipcRenderer.send('gems:drag-end'),
+    pin: (pinned) => ipcRenderer.send('gems:pin', !!pinned),
+    resetPosition: () => ipcRenderer.send('gems:reset-position'),
+  },
+
+  // --- slot: tree ---
+  tree: {
+    onShow: on('tree:show'),
+    onKey: on('tree:key'),
+    onPan: on('tree:pan'),
+    setRects: (rects) => ipcRenderer.send('tree:rects', rects),
+    saveView: (v) => ipcRenderer.send('tree:view', v),
+    close: () => ipcRenderer.send('tree:close'),
+    resetPosition: () => ipcRenderer.send('tree:reset-position'),
+  },
+
+  // --- slot: stash ---
+  // Prices over the stash tab (#/stash-prices): shown by the main process while the player holds the key.
+  stash: {
+    onShow: on('stash:show'),
+    rects: (rects) => ipcRenderer.send('stash:rects', rects),
+    setTab: (tab) => ipcRenderer.send('stash:tab', String(tab ?? '')),
+  },
+
+  // --- slot: runes ---
+  runes: {
+    onShow: on('runes:show'),
+    size: (w, h) => ipcRenderer.send('runes:size', w, h),
+    close: () => ipcRenderer.send('runes:close'),
+    dragStart: () => ipcRenderer.send('runes:drag-start'),
+    dragEnd: () => ipcRenderer.send('runes:drag-end'),
+    pin: (pinned) => ipcRenderer.send('runes:pin', !!pinned),
+    resetPosition: () => ipcRenderer.send('runes:reset-position'),
+    focus: () => ipcRenderer.invoke('runes:focus'),
+    blur: () => ipcRenderer.send('runes:blur'),
+  },
+
   lootfilter: {
     status: () => ipcRenderer.invoke('lootfilter:status'),
     pickFolder: () => ipcRenderer.invoke('lootfilter:pick-folder'),

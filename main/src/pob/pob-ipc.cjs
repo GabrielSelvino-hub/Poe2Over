@@ -3,7 +3,10 @@
  * PoB2 IPC handlers: engine lifecycle, build profiles, item evaluation and the upgrade search on the official trade site.
  */
 const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const fs = require('node:fs');
 const { PobWorker } = require('./pob-worker.cjs');
+const { parseBuildData, isPobXml } = require('./pob-build-data.cjs');
+const pob2Data = require('./pob2-data.cjs');
 const shared = require('../app/shared.cjs');
 const { tr } = require('../app/lang.cjs');
 const { dlog } = require('../app/debug-log.cjs');
@@ -185,6 +188,49 @@ function registerTraderIpc() {
   });
 }
 
+/** Build files bigger than this are not read (a PoB2 build is usually well under 1 MB). */
+const MAX_BUILD_BYTES = 16 * 1024 * 1024;
+
+/** Build profile (Upgrader › My builds): the one asked for, else the active one, else the first with a file. */
+function profileFor(profileId) {
+  const pob = shared.config?.pob || {};
+  const list = Array.isArray(pob.profiles) ? pob.profiles.filter((p) => p && p.xmlPath) : [];
+  const id = String(profileId || pob.activeProfileId || '');
+  return list.find((p) => p.id === id) || list[0] || null;
+}
+
+/**
+ * Gem setups and passive trees of a saved build, for the gems and passive tree overlays. Only reads the file of a
+ * profile the player added (never a path sent by the page).
+ */
+async function buildData(profileId) {
+  const profile = profileFor(profileId);
+  if (!profile) return { ok: false, code: 'NO_BUILD', error: tr('Nenhuma build do Path of Building 2 foi adicionada.', 'No Path of Building 2 build was added.') };
+  try {
+    const st = await fs.promises.stat(profile.xmlPath);
+    if (st.size > MAX_BUILD_BYTES) throw new Error('build file too large');
+    const xml = await fs.promises.readFile(profile.xmlPath, 'utf8');
+    if (!isPobXml(xml)) return { ok: false, code: 'INVALID_XML', error: tr('O arquivo da build não é do Path of Building 2.', 'The build file is not a Path of Building 2 file.') };
+    return { ok: true, data: { profileId: profile.id, name: profile.name || '', ...parseBuildData(xml) } };
+  } catch (err) {
+    dlog('build do PoB2: leitura falhou', { code: err?.code || 'erro' });
+    return { ok: false, code: 'READ_FAILED', error: tr('Não foi possível ler o arquivo da build.', 'Could not read the build file.') };
+  }
+}
+
+/** Data from the player's PoB2 install; without PoB2 the feature says it needs it. */
+function pob2Reply(res) {
+  if (res.ok || res.code !== 'POB2_MISSING') return res;
+  return { ...res, error: tr('Esta função precisa do Path of Building 2 instalado no computador.', 'This feature needs Path of Building 2 installed on this computer.') };
+}
+
+function registerPob2Ipc() {
+  ipcMain.handle('pob:build-data', (_e, profileId) => buildData(profileId));
+  ipcMain.handle('pob2:tree', (_e, version) => pob2Reply(pob2Data.treeJson(shared.config?.pob?.pobPath, String(version || ''))));
+  ipcMain.handle('pob2:anoints', () => pob2Reply(pob2Data.anointRecipes(shared.config?.pob?.pobPath)));
+  ipcMain.handle('pob2:gems', () => pob2Reply(pob2Data.gemsInfo(shared.config?.pob?.pobPath)));
+}
+
 function registerPobIpc() {
   ipcMain.handle('pob:status', () => shared.pobWorker?.getStatus() ?? { state: 'idle', running: false, pid: null, pobPath: '', buildPath: '', lastError: '' });
   ipcMain.handle('pob:discover', (_e, savedPath) => shared.pobWorker.discover(String(savedPath || '')));
@@ -211,6 +257,7 @@ function registerPobIpc() {
   ipcMain.handle('pob:evaluate', (_e, opts) => shared.pobWorker.evaluateItem(opts && typeof opts === 'object' ? opts : {}));
   ipcMain.handle('pob:delete-xml', (_e, filePath) => shared.pobWorker.deleteManagedXml(String(filePath || '')));
   registerTraderIpc();
+  registerPob2Ipc();
 }
 
 Object.assign(exports, { initPobWorker, shutdownPobWorker, registerPobIpc });

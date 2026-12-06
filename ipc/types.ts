@@ -3,6 +3,7 @@ import type {
   AppConfig,
   EnvInfo,
   HudSnapshot,
+  LayoutArea,
   LogEvent,
   PersistedState,
   PobBuildMeta,
@@ -228,6 +229,113 @@ export interface ExiladoPobApi {
   setPreset(opts: { context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string }): Promise<PobReply<PobLoadBuildData>>;
   evaluate(opts: { itemRaw: string; buildPath?: string; pobPath?: string; context?: PobContext; itemSet?: string; treeSet?: string; loadout?: string; valueProfile?: string }): Promise<PobReply<PobEvaluateData>>;
   deleteXml(filePath: string): Promise<boolean>;
+  /** Gem setups and passive trees of a saved build (missing id = active build). Codes: NO_BUILD, INVALID_XML, READ_FAILED. */
+  buildData(profileId?: string): Promise<PobReply<PobBuildData>>;
+}
+
+/* ---------- Build data and the player's PoB2 install (main/src/pob/pob-build-data.cjs, pob2-data.cjs) ---------- */
+
+/** One gem of a socket group, as saved by PoB2 (`nameSpec` is the English name). */
+export interface PobGemData {
+  name: string;
+  support: boolean;
+  enabled: boolean;
+  level: number | null;
+  quality: number;
+  gemId: string;
+}
+
+/** Socket group (one skill and its supports). `source` is set for skills granted by an item or passive. */
+export interface PobSkillGroup {
+  label: string;
+  enabled: boolean;
+  slot: string;
+  source: string;
+  gems: PobGemData[];
+}
+
+export interface PobSkillSet {
+  id: number;
+  title: string;
+  active: boolean;
+  groups: PobSkillGroup[];
+}
+
+/** One passive tree of the build. classId = tree class integerId; ascendClassId = 1-based index in that class's ascendancies. */
+export interface PobTreeSpec {
+  id: number;
+  title: string;
+  active: boolean;
+  treeVersion: string;
+  classId: number;
+  ascendClassId: number;
+  nodes: number[];
+}
+
+export interface PobBuildData {
+  profileId: string;
+  name: string;
+  meta: { className: string; ascendClassName: string; level: number; targetVersion: string };
+  skillSets: PobSkillSet[];
+  treeSpecs: PobTreeSpec[];
+}
+
+/** Passive tree node, trimmed for drawing. `group` = key of Pob2Tree.groups (1-based, as in tree.json). */
+export interface Pob2TreeNode {
+  id: number;
+  group: number | null;
+  orbit: number;
+  orbitIndex: number;
+  connections: { id: number; orbit: number }[];
+  name: string;
+  notable?: boolean;
+  keystone?: boolean;
+  jewel?: boolean;
+  attribute?: boolean;
+  onlyImage?: boolean;
+  ascendancy?: string;
+  ascendancyStart?: boolean;
+  classesStart?: string[];
+}
+
+export interface Pob2Tree {
+  version: string;
+  /** Every tree version the install has, newest first. */
+  versions: string[];
+  bounds: { minX: number; minY: number; maxX: number; maxY: number };
+  constants: { orbitRadii: number[]; skillsPerOrbit: number[] };
+  classes: { id: number; name: string; startNode: number | null; ascendancies: { id: string; name: string }[] }[];
+  groups: Record<string, { x: number; y: number }>;
+  nodes: Record<string, Pob2TreeNode>;
+}
+
+/** Anoint recipe: a notable and its three emotions (English base names: 'Ire', 'Despair'...). */
+export interface AnointRecipe {
+  id: number;
+  name: string;
+  stats: string[];
+  recipe: string[];
+}
+
+export interface Pob2GemInfo {
+  support: boolean;
+  attribute: 'str' | 'dex' | 'int' | 'none';
+  color: 'red' | 'green' | 'blue' | 'white';
+  gemType: string;
+  tags: string[];
+  tier: number;
+  maxLevel: number;
+  family: string;
+  gameId: string;
+}
+
+/** Without PoB2 installed every call answers { ok: false, code: 'POB2_MISSING' }. */
+export interface ExiladoPob2Api {
+  /** Missing or unknown version = newest. */
+  tree(version?: string): Promise<PobReply<Pob2Tree>>;
+  anoints(): Promise<PobReply<{ version: string; recipes: AnointRecipe[] }>>;
+  /** Gems by English name. */
+  gems(): Promise<PobReply<Record<string, Pob2GemInfo>>>;
 }
 
 export interface PobTraderItemSummary {
@@ -666,6 +774,18 @@ export interface ExiladoBridge {
     close(): void;
     size(height: number): void;
   };
+  /** Zone layouts overlay: the area to show (on opening and when the log says the player changed area). */
+  layouts: {
+    onShow(cb: (a: LayoutArea | null) => void): Unsub;
+    onArea(cb: (a: LayoutArea | null) => void): Unsub;
+    size(width: number, height: number): void;
+    close(): void;
+    dragStart(): void;
+    dragEnd(): void;
+    /** Thumbtack: pinned, the overlay only closes with × or its own key (saved in config). */
+    pin(pinned: boolean): void;
+    resetPosition(): void;
+  };
   regex: {
     onShow(cb: (p: QuickRegexPayload) => void): Unsub;
     onKey(cb: (key: string) => void): Unsub;
@@ -683,6 +803,24 @@ export interface ExiladoBridge {
   };
   compare: ExiladoCompareApi;
   pob: ExiladoPobApi;
+  pob2: ExiladoPob2Api;
+
+  // Phase 1 features: each one fills only its own interface at the end of this file.
+  // --- slot: anoints ---
+  anoints: ExiladoAnointsApi;
+
+  // --- slot: gems ---
+  gems: ExiladoGemsApi;
+
+  // --- slot: tree ---
+  tree: ExiladoTreeApi;
+
+  // --- slot: stash ---
+  stash: ExiladoStashApi;
+
+  // --- slot: runes ---
+  runes: ExiladoRunesApi;
+
   lootfilter: ExiladoLootfilterApi;
   pobTrader: ExiladoPobTraderApi;
   price: ExiladoPriceApi;
@@ -719,4 +857,126 @@ export interface ChannelStatus {
   title: string;
   game: string;
   viewers: number;
+}
+
+/* ---------- Phase 1 features: one interface per feature, each filled only by its own feature ---------- */
+
+// --- slot: anoints --- (Tools › Anoints)
+/** Answer of a notable click: ok = pasted in the game's search; otherwise why not. */
+export interface AnointSearchReply {
+  ok: boolean;
+  reason?: 'invalid' | 'busy' | 'copy-failed' | 'no-game' | 'app-only';
+}
+
+export interface ExiladoAnointsApi {
+  /** Copies the search (^(Name)$), brings the game to the front and pastes it (Ctrl+F, Ctrl+V). One click = one search. */
+  searchInGame(text: string): Promise<AnointSearchReply>;
+}
+
+// --- slot: gems --- (gemcutting + gem setup overlay, #/gems)
+/** What the omnikey copied: a skill/support gem (gem setup) or an uncut gem (gemcutting). `token` pairs the size reply. */
+export interface GemsShowPayload {
+  mode: 'gem' | 'uncut';
+  gem?: { name: string; support: boolean; level: number | null; lang: 'en' | 'pt' };
+  uncut?: { type: 'skill' | 'support' | 'spirit'; level: number | null; lang: 'en' | 'pt' };
+  token: number;
+}
+
+export interface ExiladoGemsApi {
+  onShow(cb: (p: GemsShowPayload) => void): Unsub;
+  /** Q / E pressed while the overlay is open (previous / next skill set). */
+  onKey(cb: (key: string) => void): Unsub;
+  /** Content size in page pixels; the overlay shows up after the reply with the same token. */
+  size(width: number, height: number, token: number): void;
+  /** Pastes this search into the game's search field (one click = one Ctrl+F + Ctrl+V). */
+  pick(search: string): void;
+  close(): void;
+  /** Drag by the top bar: the main process moves the window with the cursor until the button is released. */
+  dragStart(): void;
+  dragEnd(): void;
+  /** Thumbtack: pinned, the overlay only closes with × or its own key (saved in config). */
+  pin(pinned: boolean): void;
+  /** Settings › Overlays "Restore": back to the starting place. */
+  resetPosition(): void;
+}
+
+// --- slot: tree --- (passive tree overlay, #/tree)
+/** Sent when the tree overlay shows and when its zoom changes: page zoom and the game window height (DIP). */
+export interface TreeShow {
+  zoom: number;
+  gameHeight: number;
+}
+
+/** Keys registered only while the tree is visible: Q/E change tree, arrows nudge (Shift = bigger step), +/- zoom. */
+export type TreeKey = 'prev' | 'next' | 'zoomIn' | 'zoomOut' | 'up' | 'down' | 'left' | 'right' | 'upFast' | 'downFast' | 'leftFast' | 'rightFast';
+
+/** What the player set on the overlay: class start offset from the game centre (DIP), tree zoom, opacity, follow the drag, pin. */
+export interface TreeViewPatch {
+  pos?: { x: number; y: number } | null;
+  scale?: number;
+  opacity?: number;
+  follow?: boolean;
+  pinned?: boolean;
+}
+
+/** The player is dragging the game's tree: move the drawing by dx/dy (DIP); end = the drag is over (save the place). */
+export interface TreePan {
+  dx: number;
+  dy: number;
+  end: boolean;
+}
+
+export interface ExiladoTreeApi {
+  onShow(cb: (s: TreeShow) => void): Unsub;
+  onKey(cb: (k: TreeKey) => void): Unsub;
+  /** Follow the drag: cursor moves while the left button is held on the game (see main/src/windowing/tree-pan.cjs). */
+  onPan(cb: (p: TreePan) => void): Unsub;
+  /** Toolbar rectangles (page px): the mouse is released only over them; every other click goes to the game. */
+  setRects(rects: { x: number; y: number; w: number; h: number }[]): void;
+  saveView(v: TreeViewPatch): void;
+  close(): void;
+  /** Settings › Overlays "Restore": class start back to the game centre and zoom 100%. */
+  resetPosition(): void;
+}
+
+// --- slot: stash --- (stash prices overlay, #/stash-prices)
+/** Size of the game window's inside in physical pixels (the slot table is scaled to it). game = false: no game window, the screen. */
+export interface StashShow {
+  clientW: number;
+  clientH: number;
+  game: boolean;
+}
+/** Rectangle in the page's CSS px. */
+export interface StashRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface ExiladoStashApi {
+  /** The player pressed the key: the overlay is about to show over the game window. */
+  onShow(cb: (s: StashShow) => void): Unsub;
+  /** strip: the tab buttons (the mouse is released over them); follow: the game's rune sub-tab buttons (a click there switches the tab too). */
+  rects(rects: { strip: StashRect[]; follow: (StashRect & { tab: string })[] }): void;
+  /** Saves the chosen tab (config.stash.tab) and sends it to every window. */
+  setTab(tab: string): void;
+}
+
+// --- slot: runes --- (runeshape rewards price panel, #/runes)
+export interface ExiladoRunesApi {
+  /** The player's key opened the panel (a new runeshape window: the comparison starts empty). */
+  onShow(cb: (payload: null) => void): Unsub;
+  /** Content size in page pixels (the window is this times the overlay zoom). */
+  size(width: number, height: number): void;
+  close(): void;
+  /** Drag by the top bar: the main process moves the window with the cursor until the button is released. */
+  dragStart(): void;
+  dragEnd(): void;
+  /** Thumbtack: pinned, the overlay only closes with × or its own key (saved in config). */
+  pin(pinned: boolean): void;
+  /** Settings › Overlays "Restore": back to the starting place. */
+  resetPosition(): void;
+  /** The search box was clicked: the window takes the keyboard (blur gives it back to the game). False when Windows refused. */
+  focus(): Promise<boolean>;
+  blur(): void;
 }

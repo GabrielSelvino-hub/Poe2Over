@@ -12,7 +12,30 @@ import { SettingsAppearanceComponent } from './settings-appearance.component';
 import { SettingsBehaviorComponent } from './settings-behavior.component';
 
 /** Overlay blocks that open and close (one per overlay shown over the game). */
-type BlockId = 'hud' | 'item' | 'map' | 'compare' | 'price' | 'alarm' | 'note';
+// Phase 1 overlays: each sets its own block id in its slot (e.g. `type GemsBlock = 'gems';`) and adds it to `blocks`.
+// --- slot: gems ---
+type GemsBlock = 'gems';
+
+// --- slot: tree ---
+import { treeSettingsActions, type TreeSettingsActions } from '../passive-tree/tree-settings';
+type TreeBlock = 'tree';
+/** The passive tree block carries its own Settings actions (Restore, opacity): this component has no method for them. */
+interface Block {
+  treeActions?: TreeSettingsActions;
+}
+
+// --- slot: stash ---
+type StashBlock = 'stash';
+import { StashSettings } from '../stash-prices/stash-settings';
+/** The stash block carries its own controls (merged into Block below, so the shared component code stays untouched). */
+interface Block {
+  ctl?: StashSettings;
+}
+
+// --- slot: runes ---
+type RunesBlock = 'runes';
+
+type BlockId = 'hud' | 'layouts' | 'item' | 'map' | 'compare' | 'price' | 'alarm' | 'note' | GemsBlock | TreeBlock | StashBlock | RunesBlock;
 interface Block {
   id: BlockId;
   icon: string;
@@ -46,12 +69,25 @@ export class SettingsOverlaysComponent {
 
   protected readonly blocks: Record<BlockId, Block> = {
     hud: { id: 'hud', icon: 'map', title: 'set.ov.hud' },
+    layouts: { id: 'layouts', icon: 'route', title: 'set.ov.layouts' },
     item: { id: 'item', icon: 'info', title: 'set.ov.item' },
     map: { id: 'map', icon: 'compass', title: 'set.ov.map' },
     compare: { id: 'compare', icon: 'swords', title: 'set.ov.compare' },
     price: { id: 'price', icon: 'coins', title: 'set.ovSize.price' },
     alarm: { id: 'alarm', icon: 'bell', title: 'set.ovAlarm' },
     note: { id: 'note', icon: 'scroll', title: 'set.ovSize.note' },
+
+    // --- slot: gems ---
+    gems: { id: 'gems', icon: 'gem', title: 'gemsov.title' },
+
+    // --- slot: tree ---
+    tree: { id: 'tree', icon: 'branch', title: 'treeov.title', treeActions: treeSettingsActions() },
+
+    // --- slot: stash ---
+    stash: { id: 'stash', icon: 'bag', title: 'stashov.title', ctl: new StashSettings() },
+
+    // --- slot: runes ---
+    runes: { id: 'runes', icon: 'coins', title: 'runesov.title' },
   };
   /** Open blocks (all start closed; the player opens the ones they want to change). */
   private readonly open = signal<ReadonlySet<BlockId>>(new Set());
@@ -121,9 +157,12 @@ export class SettingsOverlaysComponent {
     this.cfg.patch('pob', { overlayPosition });
   }
 
-  /** Puts the HUD, the alarm or the note back where it starts. */
-  protected resetPosition(kind: 'hud' | 'alarm' | 'note'): void {
+  /** Puts the HUD, the alarm, the note or a game overlay back where it starts. */
+  protected resetPosition(kind: 'hud' | 'alarm' | 'note' | 'layouts' | 'gems' | 'runes'): void {
     if (kind === 'hud') bridge.hud.resetPosition();
+    else if (kind === 'layouts') bridge.layouts.resetPosition();
+    else if (kind === 'gems') bridge.gems.resetPosition();
+    else if (kind === 'runes') bridge.runes.resetPosition();
     else bridge.widgets.resetPosition(kind);
     this.restored.set(kind);
     setTimeout(() => this.restored.update((k) => (k === kind ? '' : k)), RESTORED_MS);

@@ -109,7 +109,46 @@ export interface AppConfig {
     layout: HudLayout;
     position?: { x: number; y: number };
   };
-  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string; pobCompare: string };
+  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string; pobCompare: string; zoneLayouts: string; passiveTree: string; stashPrices: string; runeshape: string };
+  /**
+   * Zone layouts over the game (drawings of the current area, opened by the player's key). pos = where the player dragged it;
+   * pinned = the thumbtack is on (only × or the key close it). Both are changed only by the main process.
+   */
+  layouts: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
+
+  // Phase 1 features: each one only changes its own section (keep the blank lines between slots).
+  // --- slot: anoints ---
+  /** Anoint finder (Tools): how many of each emotion the player has, by English base name ('Ire', 'Despair'...); reforge = count
+   * emotions made from 3 of the previous one; sortDesc = most expensive first. */
+  anoints: { stock: Record<string, number>; reforge: boolean; sortDesc: boolean };
+
+  // --- slot: gems ---
+  /** Gemcutting and gem setup overlay (omnikey on a gem or an uncut gem). pos and pinned: same as layouts. */
+  gems: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
+
+  // --- slot: tree ---
+  /**
+   * PoB2 passive tree over the game (hotkeys.passiveTree). pos = where the player put the class start, as an offset
+   * from the game window centre in DIP (null = centre); scale = tree zoom (1 = game height / 10000 px per tree unit);
+   * opacity of the drawing (0.3 to 1); follow = the drawing pans with the game's tree while the player drags it with
+   * the left mouse button (default true; only the cursor and the button state are read); pinned = a quick Esc and other
+   * overlays opening do not close it (default false).
+   */
+  tree: { enabled: boolean; pos?: { x: number; y: number } | null; scale?: number; opacity?: number; follow?: boolean; pinned?: boolean };
+
+  // --- slot: stash ---
+  /**
+   * Prices over the stash tab (hotkeys.stashPrices, held). tab = which special tab layout is open (id in stash-tabs.json);
+   * min = smallest price shown, in the core currency (price.coreCurrency); offsetX/offsetY = fine adjustment in game pixels;
+   * folders = tabs the player keeps inside a stash folder (the game draws them lower). The prices never move or pin: they
+   * sit over the game's slots.
+   */
+  stash: { enabled: boolean; tab: string; min: number; offsetX: number; offsetY: number; folders: Record<string, boolean> };
+
+  // --- slot: runes ---
+  /** Runeshape rewards price panel (hotkeys.runeshape). pos and pinned: same as layouts. */
+  runes: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
+
   /** Price check (Exiled Exchange 2 model). */
   price: { enabled: boolean; league: string; statRange: number; exact: boolean; listing: 'securable' | 'available' | 'online' | 'any'; coreCurrency: 'exalted' | 'chaos'; showSeller: boolean; accountName: string; defaultAll: boolean };
   /** PoB2 item comparison (optional: uses the player's own Path of Building install). */
@@ -284,5 +323,11 @@ export interface PersistedState {
 }
 
 /** Overlays that have their own size slider (Settings › Overlays). */
-export type OverlaySizeKind = 'hud' | 'alarm' | 'note' | 'price' | 'compare';
+export type OverlaySizeKind = 'hud' | 'alarm' | 'note' | 'price' | 'compare' | 'layouts' | 'gems' | 'tree' | 'stash' | 'runes';
+
+/** Area from the log, as the zone layouts overlay gets it (null before the first area). */
+export interface LayoutArea {
+  areaId: string;
+  seed: string;
+}
 export type OverlaySizes = Record<OverlaySizeKind, number>;

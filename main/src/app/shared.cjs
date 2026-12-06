@@ -14,6 +14,24 @@ module.exports = {
   priceTipWin: null,
   /** PoB2 item comparison overlay window. */
   compareWin: null,
+  /** Zone layouts over the game (opened by the player's key). */
+  layoutWin: null,
+
+  // --- slot: gems --- (gemcutting + gem setup overlay)
+  gemsWin: null,
+
+  // --- slot: tree --- (PoB2 passive tree over the game)
+  treeWin: null,
+
+  // --- slot: stash --- (prices over the stash tab)
+  stashWin: null,
+
+  // --- slot: runes --- (runeshape rewards price panel)
+  runesWin: null,
+
+  /** Overlays that show one at a time (windowing/overlay-exclusive.cjs): name -> { isOpen, close }. */
+  exclusiveOverlays: new Map(),
+
   /** Alarm and note windows over the game, by kind (null when closed). */
   widgetWins: {},
   /** PoB2 engine process manager (started only when the comparison is used). */
@@ -31,7 +49,8 @@ module.exports = {
   config: {},
   lastEnvKey: '',
   // Game state as seen by the log: on the login/character selection screen or inside an area.
-  game: { atLogin: false, hasArea: false, campaign: false },
+  // area = last area from the log ({ areaId, seed }), for the zone layouts.
+  game: { atLogin: false, hasArea: false, campaign: false, area: null },
   dragTimer: null,
   forceShowUntil: 0,
   // Hotkeys are only registered while PoE2 is in the foreground (CapsLock goes back to normal outside the game).

@@ -7,6 +7,7 @@ const { clipboardSequence, foregroundInfo } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { looksLikeItem } = require('../app/item-text.cjs');
+const { routeItem } = require('../app/item-route.cjs');
 const compareWindow = require('../windowing/compare-window.cjs');
 const itemWindow = require('../windowing/item-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
@@ -29,6 +30,51 @@ function detectGameLanguage(text) {
   shared.configStore.write(shared.config);
   overlays.broadcastConfig();
   dlog('idioma do jogo detectado', { gameNames: 'pt' });
+}
+
+/**
+ * Features that answer the omnikey on one kind of special item (see app/item-route.cjs): kind -> { handler, enabled }.
+ * handler(text, parsed) returns true when it took the copy (the item popup then does not open). Filled by each feature
+ * when the app starts (registerItemRoute); with none registered, every copy goes to the item popup as before.
+ */
+const itemRoutes = new Map();
+
+/**
+ * @param {'gem' | 'uncutGem' | 'emotion' | 'relic'} kind
+ * @param {(text: string, parsed: object) => boolean} handler
+ * @param {() => boolean} [enabled] the feature is on (Settings); off = the copy goes on to the item popup
+ */
+function registerItemRoute(kind, handler, enabled = () => true) {
+  itemRoutes.set(kind, { handler, enabled });
+}
+
+function anyItemRouteOn() {
+  for (const r of itemRoutes.values()) if (safeEnabled(r)) return true;
+  return false;
+}
+
+function safeEnabled(route) {
+  try {
+    return route.enabled() === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Gives the copied item to the feature of its kind; true when that feature took it. */
+function routeToFeature(text) {
+  if (!itemRoutes.size) return false;
+  const parsed = routeItem(text);
+  const route = parsed.kind ? itemRoutes.get(parsed.kind) : null;
+  if (!route || !safeEnabled(route)) return false;
+  try {
+    const taken = route.handler(text, parsed) === true;
+    if (taken) dlog('item especial', { tipo: parsed.kind });
+    return taken;
+  } catch (err) {
+    dlog('item especial: erro', { tipo: parsed.kind, msg: String(err?.message || err) });
+    return false;
+  }
 }
 
 let clipBusy = false;
@@ -108,6 +154,8 @@ async function clipboardTickInner() {
           void compareWindow.showCompare(text);
           return;
         }
+        // Gems, uncut gems, emotions and relics go to their own feature (anoints, gems...) when one is registered and on.
+        if (routeToFeature(text)) return;
         if (shared.config?.itemInfo?.enabled !== false) {
           itemWindow.showItem(text);
           return;
@@ -123,7 +171,7 @@ function stopClipboardWatch() {
 }
 
 function startClipboardWatch() {
-  const enabled = shared.config?.itemInfo?.enabled !== false || shared.config?.price?.enabled !== false || shared.config?.pob?.enabled === true;
+  const enabled = shared.config?.itemInfo?.enabled !== false || shared.config?.price?.enabled !== false || shared.config?.pob?.enabled === true || anyItemRouteOn();
   if (enabled && !clipTimer) {
     // Does not read the clipboard content when starting (GGG policy: only on a player action in the game). The Windows
     // sequence number is enough to ignore what had been copied before.
@@ -140,4 +188,4 @@ function startClipboardWatch() {
   }
 }
 
-Object.assign(exports, { clipboardTick, readClipboardText, startClipboardWatch, stopClipboardWatch });
+Object.assign(exports, { clipboardTick, readClipboardText, startClipboardWatch, stopClipboardWatch, registerItemRoute });

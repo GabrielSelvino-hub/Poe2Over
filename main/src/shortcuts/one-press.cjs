@@ -11,6 +11,8 @@
 const KEY_POLL_MS = 25;
 /** Extra wait after the Windows repeat delay before a key whose release the app fakes counts as a new press. */
 const REPEAT_MARGIN_MS = 80;
+/** Hold-to-show with a key whose release cannot be read: how long it stays shown. */
+const UNKNOWN_KEY_SHOW_MS = 3000;
 const MODIFIER_RE = /^(ctrl|control|alt|shift|super|meta|cmd|command|cmdorctrl|commandorcontrol)$/i;
 
 /**
@@ -67,13 +69,49 @@ function createPressGuard(deps) {
     };
   }
 
-  /** Forgets every held key (hotkeys registered again). */
-  function reset() {
-    for (const entry of held.values()) stop(entry.timer);
-    held.clear();
+  /**
+   * Hold to show (Exile-UI style): onDown once when the key goes down, onUp once when it is let go. The Windows repeats
+   * in between are ignored. A key whose release cannot be read (unknown code) shows for UNKNOWN_KEY_SHOW_MS.
+   * @param {string} accel Electron accelerator
+   * @param {() => void} onDown
+   * @param {() => void} onUp
+   */
+  function whileHeld(accel, onDown, onUp) {
+    const vk = mainKeyOf(accel);
+    return () => {
+      const lock = held.get(accel);
+      if (lock) {
+        lock.lastEvent = now();
+        return;
+      }
+      const started = now();
+      const entry = { lastEvent: started, timer: null, onRelease: onUp };
+      const release = () => {
+        stop(entry.timer);
+        held.delete(accel);
+        onUp();
+      };
+      entry.timer = every(() => {
+        const down = vk ? deps.isKeyDown(vk) : now() - started < UNKNOWN_KEY_SHOW_MS;
+        if (!down) release();
+      }, KEY_POLL_MS);
+      held.set(accel, entry);
+      onDown();
+    };
   }
 
-  return { oncePerPress, reset, mainKeyOf };
+  /** Forgets every held key (hotkeys registered again); a key held to show something hides it now. */
+  function reset() {
+    const releases = [];
+    for (const entry of held.values()) {
+      stop(entry.timer);
+      if (entry.onRelease) releases.push(entry.onRelease);
+    }
+    held.clear();
+    for (const fn of releases) fn();
+  }
+
+  return { oncePerPress, whileHeld, reset, mainKeyOf };
 }
 
-module.exports = { createPressGuard, KEY_POLL_MS };
+module.exports = { createPressGuard, KEY_POLL_MS, UNKNOWN_KEY_SHOW_MS };

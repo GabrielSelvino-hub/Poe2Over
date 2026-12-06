@@ -1,6 +1,10 @@
 import { Injectable, OnDestroy, computed, inject, signal } from '@angular/core';
 import {
   bridge,
+  type AnointRecipe,
+  type Pob2GemInfo,
+  type Pob2Tree,
+  type PobBuildData,
   type PobDiscoveryData,
   type PobEvaluateData,
   type PobLoadBuildData,
@@ -375,6 +379,37 @@ export class PobService implements OnDestroy {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /*
+   * Shared data for the gems, passive tree and anoints features. These calls do not touch the Upgrader's busy/error
+   * signals: each feature shows its own message (pob2MissingText() when PoB2 is not installed).
+   */
+
+  /** Gem setups and passive trees of a saved build (missing id = active build). */
+  buildData(profileId?: string): Promise<PobReply<PobBuildData>> {
+    return bridge.pob.buildData(profileId);
+  }
+
+  /** Passive tree of the player's PoB2 (missing version = newest). */
+  pob2Tree(version?: string): Promise<PobReply<Pob2Tree>> {
+    return bridge.pob2.tree(version);
+  }
+
+  /** Anoint recipes from the player's PoB2 (newest tree). */
+  anointRecipes(): Promise<PobReply<{ version: string; recipes: AnointRecipe[] }>> {
+    return bridge.pob2.anoints();
+  }
+
+  /** Gems from the player's PoB2, by English name. */
+  gemsInfo(): Promise<PobReply<Record<string, Pob2GemInfo>>> {
+    return bridge.pob2.gems();
+  }
+
+  /** Friendly message for a failed shared-data call (PoB2 missing, no build, unreadable file). */
+  pob2ErrorText(res: { code?: string }): string {
+    const key = { POB2_MISSING: 'pob2.missing', NO_BUILD: 'pob2.noBuild', APP_ONLY: 'pob2.appOnly' }[String(res.code || '')] ?? 'pob2.readFailed';
+    return this.i18n.t(key);
   }
 }
 

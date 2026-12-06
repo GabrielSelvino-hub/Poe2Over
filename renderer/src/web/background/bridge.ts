@@ -66,6 +66,21 @@ function browserFallback(): ExiladoBridge {
       onStatus: noop,
     },
     macros: { onShow: noop, run: () => {}, close: () => {}, size: () => {} },
+    // Browser test only: #/layouts?area=g1_5 shows that area (in the app the area comes from Client.txt).
+    layouts: {
+      onShow: (cb) => {
+        const m = /[?&]area=([^&]+)/.exec(location.hash);
+        if (m) setTimeout(() => cb({ areaId: decodeURIComponent(m[1]), seed: 'browser' }), 0);
+        return () => {};
+      },
+      onArea: noop,
+      size: () => {},
+      close: () => {},
+      dragStart: () => {},
+      dragEnd: () => {},
+      pin: () => {},
+      resetPosition: () => {},
+    },
     regex: { onShow: noop, onKey: noop, pick: () => {}, close: () => {}, size: () => {} },
     item: {
       onShow: noop,
@@ -88,7 +103,99 @@ function browserFallback(): ExiladoBridge {
       setPreset: async () => ({ ok: false, error: appOnly() }),
       evaluate: async () => ({ ok: false, error: appOnly() }),
       deleteXml: async () => false,
+      buildData: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
     },
+    // The player's PoB2 install is only reachable from the app.
+    pob2: {
+      tree: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
+      anoints: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
+      gems: async () => ({ ok: false, error: appOnly(), code: 'APP_ONLY' }),
+    },
+
+    // Phase 1 features: browser fallbacks, each filled only by its own feature.
+    // --- slot: anoints ---
+    anoints: {
+      searchInGame: async () => ({ ok: false, reason: 'app-only' as const }),
+    },
+
+    // --- slot: gems ---
+    // Browser test only: #/gems?demo=1 (gem setup) or #/gems?demo=1&mode=uncut&type=spirit (gemcutting), with sample data.
+    gems: {
+      onShow: (cb) => {
+        const q = new URLSearchParams(location.hash.split('?')[1] || '');
+        if (q.get('demo') !== '1') return () => {};
+        const type = (['skill', 'support', 'spirit'] as const).find((t) => t === q.get('type')) ?? 'skill';
+        const payload =
+          q.get('mode') === 'uncut'
+            ? { mode: 'uncut' as const, uncut: { type, level: 18, lang: 'en' as const }, token: 1 }
+            : { mode: 'gem' as const, gem: { name: q.get('gem') || 'Rapid Attacks II', support: true, level: 5, lang: 'en' as const }, token: 1 };
+        setTimeout(() => cb(payload), 0);
+        return () => {};
+      },
+      onKey: noop,
+      size: () => {},
+      pick: (search) => void navigator.clipboard?.writeText(search).catch(() => undefined),
+      close: () => {},
+      dragStart: () => {},
+      dragEnd: () => {},
+      pin: () => {},
+      resetPosition: () => {},
+    },
+
+    // --- slot: tree ---
+    // Browser test only (#/tree?demo=1): the page fills the window and the keys come from the page itself.
+    tree: {
+      onShow: (cb) => {
+        const fire = () => cb({ zoom: 1, gameHeight: window.innerHeight });
+        const t = setTimeout(fire, 0);
+        window.addEventListener('resize', fire);
+        return () => (clearTimeout(t), window.removeEventListener('resize', fire));
+      },
+      onKey: (cb) => {
+        const keys: Record<string, import('../../../../ipc/types').TreeKey> = { q: 'prev', e: 'next', '=': 'zoomIn', '+': 'zoomIn', '-': 'zoomOut', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+        const fn = (ev: KeyboardEvent) => {
+          const k = keys[ev.key.length === 1 ? ev.key.toLowerCase() : ev.key];
+          if (k) cb(ev.shiftKey && /^(up|down|left|right)$/.test(k) ? (`${k}Fast` as import('../../../../ipc/types').TreeKey) : k);
+        };
+        window.addEventListener('keydown', fn);
+        return () => window.removeEventListener('keydown', fn);
+      },
+      // No game to follow in the browser: the drawing moves only by the toolbar's handle.
+      onPan: () => () => {},
+      setRects: () => {},
+      saveView: () => {},
+      close: () => {},
+      resetPosition: () => {},
+    },
+
+    // --- slot: stash ---
+    // Browser test only: #/stash-prices?demo=1 draws sample prices over a 1920x1080 frame.
+    stash: {
+      onShow: (cb) => {
+        if (/[?&]demo=1/.test(location.hash)) setTimeout(() => cb({ clientW: 1920, clientH: 1080, game: false }), 0);
+        return () => {};
+      },
+      rects: () => {},
+      setTab: () => {},
+    },
+
+    // --- slot: runes ---
+    // Browser test: #/runes opens once by itself (#/runes?demo=1 uses sample prices, see runes-overlay.component).
+    runes: {
+      onShow: (cb) => {
+        setTimeout(() => cb(null), 0);
+        return () => {};
+      },
+      size: () => {},
+      close: () => {},
+      dragStart: () => {},
+      dragEnd: () => {},
+      pin: () => {},
+      resetPosition: () => {},
+      focus: async () => true,
+      blur: () => {},
+    },
+
     // The loot filter lives in the game folder: in the browser there is none.
     lootfilter: {
       status: async () => ({ error: 'no-game-folder' as const }),

@@ -10,7 +10,21 @@ export const routes: Routes = [
   { path: 'compare', loadComponent: () => import('./compare/compare-overlay.component').then((m) => m.CompareOverlayComponent) },
   { path: 'widget/alarm', loadComponent: () => import('./alarms/widget-alarm.component').then((m) => m.WidgetAlarmComponent) },
   { path: 'widget/note', loadComponent: () => import('./notes/widget-note.component').then((m) => m.WidgetNoteComponent) },
+  { path: 'layouts', loadComponent: () => import('./leveling/zone-layouts.component').then((m) => m.ZoneLayoutsComponent) },
   { path: 'hud', loadComponent: () => import('./leveling/hud.component').then((m) => m.HudComponent) },
+  // Phase 1 overlays: each one uncomments/adds only its own route (keep the blank lines between slots).
+  // --- slot: gems ---
+  { path: 'gems', loadComponent: () => import('./gems/gems-overlay.component').then((m) => m.GemsOverlayComponent) },
+
+  // --- slot: tree ---
+  { path: 'tree', loadComponent: () => import('./passive-tree/tree-overlay.component').then((m) => m.TreeOverlayComponent) },
+
+  // --- slot: stash ---
+  { path: 'stash-prices', loadComponent: () => import('./stash-prices/stash-overlay.component').then((m) => m.StashOverlayComponent) },
+
+  // --- slot: runes ---
+  { path: 'runes', loadComponent: () => import('./runes/runes-overlay.component').then((m) => m.RunesOverlayComponent) },
+
   {
     path: '',
     loadComponent: () => import('./shell/shell.component').then((m) => m.ShellComponent),
@@ -30,6 +44,7 @@ export const routes: Routes = [
       { path: 'profit', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=profit') },
       { path: 'craft', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=craft') },
       { path: 'macros-chat', redirectTo: () => inject(Router).parseUrl('/ferramentas?tab=macros') },
+      // --- slot: anoints --- (Anoints is a tab inside Tools: /ferramentas?tab=anoints, see tools.component.ts)
       { path: 'ferramentas', loadComponent: () => import('./tools/tools.component').then((m) => m.ToolsComponent) },
       { path: 'regex', loadComponent: () => import('./stash-search/regex.component').then((m) => m.RegexComponent) },
       { path: 'configuracoes', loadComponent: () => import('./settings/settings.component').then((m) => m.SettingsComponent) },

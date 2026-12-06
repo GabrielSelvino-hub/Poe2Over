@@ -11,7 +11,7 @@ const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-const CONFIG_VERSION = 12;
+const CONFIG_VERSION = 14;
 
 /** Default "App text size" (Settings › Appearance). */
 export const APP_SCALE_DEFAULT = 1;
@@ -21,8 +21,25 @@ const DEFAULT_CONFIG: AppConfig = {
   log: { file: null, character: '' },
   guide: { showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true },
-  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1, compare: 1 }, layout: 'panel' },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C' },
+  hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1, compare: 1, layouts: 1, gems: 1, tree: 1, stash: 1, runes: 1 }, layout: 'panel' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C', zoneLayouts: 'Alt+L', passiveTree: 'Alt+T', stashPrices: 'F7', runeshape: 'Alt+R' },
+  layouts: { enabled: true, pos: null, pinned: false },
+  // New sections and keys need no migration: merge() fills them in on old configs.
+  // --- slot: anoints ---
+  anoints: { stock: {}, reforge: false, sortDesc: false },
+
+  // --- slot: gems ---
+  gems: { enabled: true, pos: null, pinned: false },
+
+  // --- slot: tree ---
+  tree: { enabled: true, pos: null, scale: 1, opacity: 0.8, follow: true, pinned: false },
+
+  // --- slot: stash ---
+  stash: { enabled: true, tab: 'currency1', min: 1, offsetX: 0, offsetY: 0, folders: {} },
+
+  // --- slot: runes ---
+  runes: { enabled: true, pos: null, pinned: false },
+
   price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: false },
   // Optional: off until the player adds a Path of Building build.
   pob: { enabled: false, pobPath: '', activeProfileId: '', profiles: [], overlayPosition: 'cursor' },
@@ -171,6 +188,27 @@ export class ConfigService {
       const old = cfg.hud?.scale ?? 1;
       const scale = old === 1 ? 1 : clampOverlayScale(Math.round((old / 0.9) * 20) / 20);
       cfg = { ...cfg, version: 12, hud: { ...cfg.hud, scale } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 13) {
+      // v13: stash prices key is F7 (was Alt+S: PoE2 reads keys through raw input, so the held S walked the character).
+      // Only the old default changes; any other key the player chose stays. F7 already taken by another key: F8.
+      const used = new Set(
+        Object.entries(cfg.hotkeys)
+          .filter(([k]) => k !== 'stashPrices')
+          .map(([, v]) => String(v || '').trim().toLowerCase()),
+      );
+      const free = ['F7', 'F8'].find((k) => !used.has(k.toLowerCase())) ?? 'Alt+S';
+      const stashPrices = cfg.hotkeys.stashPrices === 'Alt+S' ? free : cfg.hotkeys.stashPrices;
+      cfg = { ...cfg, version: 13, hotkeys: { ...cfg.hotkeys, stashPrices } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 14) {
+      // v14: stash prices are fixed over the slots again (test builds let the strip drag the tags up to 120 px and pin
+      // them). The tags go back to their place (fine offset 0/0) and the old pin flag is dropped.
+      const stash: Record<string, unknown> = { ...cfg.stash, offsetX: 0, offsetY: 0 };
+      delete stash['pinned'];
+      cfg = { ...cfg, version: 14, stash: stash as AppConfig['stash'] };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

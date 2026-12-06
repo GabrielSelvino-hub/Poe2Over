@@ -9,6 +9,7 @@ const { ipcMain, dialog } = require('electron');
 const { tr } = require('../app/lang.cjs');
 const shared = require('../app/shared.cjs');
 const overlays = require('../windowing/overlays.cjs');
+const layoutWindow = require('../windowing/layout-window.cjs');
 
 let watcher;
 let autoDetectTimer = null;
@@ -32,6 +33,8 @@ function createWatcher() {
       shared.game.hasArea = true;
       shared.game.atLogin = false;
       shared.game.campaign = isCampaignArea(ev.areaId);
+      shared.game.area = { areaId: ev.areaId, seed: ev.seed || '' };
+      layoutWindow.onAreaChanged();
     } else if (ev.type === 'login') {
       shared.game.atLogin = true;
     } else if (ev.type === 'status' && !ev.ok) {

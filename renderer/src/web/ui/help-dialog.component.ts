@@ -286,6 +286,10 @@ export class HelpDialogComponent {
         title: t('help.g.campaign'),
         rows: [
           hk('regexMenu', 'help.k.regex'),
+          hk('zoneLayouts', 'help.k.layouts', c.layouts?.enabled !== false),
+          hk('passiveTree', 'help.k.tree', c.tree?.enabled !== false),
+          hk('stashPrices', 'help.k.stash', c.stash?.enabled !== false),
+          hk('runeshape', 'help.k.runes', c.runes?.enabled !== false),
           hk('omnikey', 'help.k.omnikey', c.itemInfo.enabled && c.itemInfo.omnikey),
           hk('next', 'help.k.next'),
           hk('prev', 'help.k.prev'),

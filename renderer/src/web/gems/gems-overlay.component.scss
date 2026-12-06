@@ -1,0 +1,283 @@
+// Gems overlay (card shared with the other game overlays: widgets.scss; top bar: ui/overlay-topbar).
+:host {
+  display: inline-block;
+}
+
+.gems {
+  display: inline-block;
+  min-width: 290px;
+  max-width: 466px;
+}
+
+// Pinned (thumbtack on): copper border, like the PoB2 card.
+.card.pinned {
+  border-color: var(--copper-dim);
+}
+
+// Inside the top bar title (which is uppercase): plain text.
+.pasted {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  font-family: var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  border-radius: 999px;
+  background: rgba(124, 178, 106, 0.16);
+  color: #9fd08c;
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+}
+
+.msg,
+.notice,
+.hint {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--fs-sm);
+  color: var(--text-2);
+}
+.notice {
+  padding-bottom: 0;
+  color: #e3b277;
+  font-size: var(--fs-xs);
+  &.small {
+    padding: 2px 0 0;
+  }
+}
+.hint {
+  padding-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+// Skill set switch: Q ‹ name › E
+.sets {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md) 0;
+}
+.set-name {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  color: #f1e6d4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  .count {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: var(--fs-xs);
+  }
+}
+.nav {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    height: 24px;
+    border: 1px solid #4a3b2b;
+    border-radius: 6px;
+    background: #241b13;
+    color: #c9a06a;
+    font: inherit;
+    font-size: var(--fs-xs);
+    font-weight: 600;
+  }
+  &:hover kbd {
+    border-color: #a9784a;
+    color: #f6dcb2;
+  }
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  padding: var(--space-sm) var(--space-md);
+}
+
+.group {
+  border: 1px solid #3b3026;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 2px 4px 4px;
+  &.hit {
+    border-color: #a9784a;
+    box-shadow: inset 0 0 0 1px rgba(227, 154, 91, 0.18);
+  }
+}
+
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #9a8a76;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: left;
+  cursor: pointer;
+  .g-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: #e3b277;
+  }
+}
+
+.part {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #35261a;
+  color: #e3b277;
+  font-size: var(--fs-xs);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+// One gem: colored by its attribute (red = strength, green = dexterity, blue = intelligence).
+.gem {
+  --gem: #d8d2c8;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--gem);
+  font-size: var(--fs-md);
+  text-align: left;
+  cursor: pointer;
+  &.c-red {
+    --gem: #e0685a;
+  }
+  &.c-green {
+    --gem: #6fcf6a;
+  }
+  &.c-blue {
+    --gem: #6f9cf2;
+  }
+  .dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--gem);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--gem) 55%, transparent);
+  }
+  // Supports sit under the skill, like in the game's skill panel.
+  &.sup {
+    padding-left: 22px;
+    font-size: var(--fs-sm);
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 2px;
+    }
+  }
+  .g-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lvl {
+    flex: none;
+    min-width: 22px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: #241b13;
+    color: #b4a899;
+    font-size: var(--fs-xs);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+  &.hit {
+    background: #35261a;
+    border-color: #5a4733;
+    .g-name {
+      font-weight: 600;
+    }
+  }
+  &.off {
+    opacity: 0.5;
+  }
+  &:hover {
+    border-color: #a9784a;
+  }
+}
+
+// Gemcutting: the gems of the uncut gem's type stand out, the other types stay faint.
+.cut .gem {
+  &.hit {
+    background: transparent;
+    border-color: transparent;
+  }
+  &:not(.hit) {
+    opacity: 0.45;
+  }
+  &:hover {
+    border-color: #a9784a;
+  }
+}
+
+.all {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: var(--space-sm) var(--space-md) 0;
+}
+.all-btn,
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #5a4733;
+  border-radius: 7px;
+  background: #241b13;
+  color: #e8c99b;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  &:hover {
+    border-color: #a9784a;
+    color: #f6dcb2;
+  }
+}
+.all-btn {
+  flex: 1;
+}
+.more {
+  display: flex;
+  margin: 0 var(--space-md) var(--space-sm);
+  width: calc(100% - 2 * var(--space-md));
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}

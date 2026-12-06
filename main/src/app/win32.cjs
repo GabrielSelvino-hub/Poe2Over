@@ -39,6 +39,17 @@ function load() {
       GetTopWindow: user32.func('void* __stdcall GetTopWindow(void* hWnd)'),
       GetWindow: user32.func('void* __stdcall GetWindow(void* hWnd, uint32_t cmd)'),
     };
+    // Size and place of the game window's inside (read only, like any window manager): only to put an overlay next to
+    // the game's own panels (gems, passive tree, stash), as fractions of the game's size.
+    try {
+      koffi.struct('GdeRect', { left: 'int32_t', top: 'int32_t', right: 'int32_t', bottom: 'int32_t' });
+      koffi.struct('GdePoint', { x: 'int32_t', y: 'int32_t' });
+      api.GetClientRect = user32.func('bool __stdcall GetClientRect(void* hWnd, _Out_ GdeRect* rect)');
+      api.ClientToScreen = user32.func('bool __stdcall ClientToScreen(void* hWnd, _Inout_ GdePoint* point)');
+      api.IsIconic = user32.func('bool __stdcall IsIconic(void* hWnd)');
+    } catch (err) {
+      console.warn('[win32] tamanho da janela do jogo indisponível:', err.message);
+    }
     // Last resort detection (executable name). If it fails, the other strategies still apply.
     try {
       const kernel32 = koffi.load('kernel32.dll');
@@ -236,6 +247,31 @@ function focusGameWindow() {
     return !!hwnd && !!a.SetForegroundWindow(hwnd);
   } catch {
     return false;
+  }
+}
+
+/**
+ * Inside of the game window (without borders and title bar) in physical screen pixels, or null (no game, minimized,
+ * or no Win32). Read only: the game window in front when it is the game, else the one with the game's class.
+ * @returns {{ x: number, y: number, width: number, height: number } | null}
+ */
+function gameClientRect() {
+  const a = load();
+  if (!a || !a.GetClientRect || !a.ClientToScreen) return null;
+  try {
+    const fg = a.GetForegroundWindow();
+    const fgIsGame = !!fg && !!(matchGame(readWide(a.GetClassNameW, fg), readWide(a.GetWindowTextW, fg)) || matchByExe(a, fg, readWide(a.GetWindowTextW, fg)));
+    const hwnd = fgIsGame ? fg : a.FindWindowW('POEWindowClass', null);
+    if (!hwnd || a.IsIconic(hwnd)) return null;
+    const rect = {};
+    if (!a.GetClientRect(hwnd, rect)) return null;
+    const origin = { x: 0, y: 0 };
+    if (!a.ClientToScreen(hwnd, origin)) return null;
+    const width = rect.right - rect.left;
+    const height = rect.bottom - rect.top;
+    return width > 0 && height > 0 ? { x: origin.x, y: origin.y, width, height } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -550,4 +586,4 @@ function windowZOrder(handles) {
   }
 }
 
-module.exports = { windowZOrder, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };
+module.exports = { gameClientRect, windowZOrder, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };

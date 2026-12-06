@@ -52,7 +52,15 @@ function broadcastConfig(except) {
 
 /** The one list of the app's windows, as [name, window]; closed ones are left out. Add a new window here. */
 function namedWindows() {
-  const all = [['main', shared.mainWin], ['hud', shared.hudWin], ['item', shared.itemWin], ['compare', shared.compareWin], ['macros', shared.macroWin], ['regex', shared.regexWin], ['price', shared.priceWin], ['price-tip', shared.priceTipWin]];
+  const all = [['main', shared.mainWin], ['hud', shared.hudWin], ['item', shared.itemWin], ['compare', shared.compareWin], ['macros', shared.macroWin], ['regex', shared.regexWin], ['price', shared.priceWin], ['price-tip', shared.priceTipWin], ['layouts', shared.layoutWin]];
+  // --- slot: gems ---
+  all.push(['gems', shared.gemsWin]);
+  // --- slot: tree ---
+  all.push(['tree', shared.treeWin]);
+  // --- slot: stash ---
+  all.push(['stash', shared.stashWin]);
+  // --- slot: runes ---
+  all.push(['runes', shared.runesWin]);
   for (const [kind, w] of Object.entries(shared.widgetWins)) all.push(['widget-' + kind, w]);
   return all.filter(([, w]) => w && !w.isDestroyed());
 }

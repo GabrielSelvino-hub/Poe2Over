@@ -82,9 +82,18 @@ function priceWidth() {
   return Math.round((441 / PRICE_FONT_BOOST) * priceZoom());
 }
 
-/** PoB2 comparison card: slightly smaller than the other overlays, times its own size (Settings › Overlays). */
+/**
+ * Cards over the game with the price/PoB2 top bar (PoB2 comparison, zone layouts, gems, runes): slightly smaller than
+ * the other overlays, times their own size (Settings › Overlays), so the bar and the text are the same size in all.
+ */
+const CARD_SCALE = 0.9;
+
+function cardZoom(kind) {
+  return kindZoom(kind) * CARD_SCALE;
+}
+
 function compareZoom() {
-  return kindZoom('compare') * 0.9;
+  return cardZoom('compare');
 }
 
 function compareWidth() {
@@ -102,6 +111,15 @@ function zoomOf(win) {
   if (win === shared.priceWin || win === shared.priceTipWin) return priceZoom();
   if (win === shared.regexWin || win === shared.macroWin) return regexZoom();
   if (win === shared.hudWin) return kindZoom('hud');
+  if (win === shared.layoutWin) return cardZoom('layouts');
+  // --- slot: gems ---
+  if (win === shared.gemsWin) return cardZoom('gems');
+  // --- slot: tree ---
+  if (win === shared.treeWin) return kindZoom('tree');
+  // --- slot: stash ---
+  if (win === shared.stashWin) return kindZoom('stash');
+  // --- slot: runes ---
+  if (win === shared.runesWin) return cardZoom('runes');
   if (win === shared.widgetWins?.alarm) return kindZoom('alarm');
   if (win === shared.widgetWins?.note) return kindZoom('note');
   return overlayZoom();
@@ -111,4 +129,4 @@ function applyZoom(win) {
   if (win && !win.isDestroyed()) win.webContents.setZoomFactor(zoomOf(win));
 }
 
-Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, kindZoom, itemWidth, priceWidth, priceZoom, compareZoom, compareWidth, macroWidth, regexWidth, itemZoom });
+Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, kindZoom, cardZoom, itemWidth, priceWidth, priceZoom, compareZoom, compareWidth, macroWidth, regexWidth, itemZoom });

@@ -19,11 +19,15 @@ export class SettingsHotkeysComponent {
 
   protected readonly hotkeyGroups: { id: string; keys: HotkeyName[] }[] = [
     { id: 'campaign', keys: ['next', 'prev', 'pause', 'toggleHud'] },
-    { id: 'game', keys: ['omnikey', 'pobCompare', 'priceLocked', 'priceCheck', 'regexMenu', 'macroMenu', 'hideout'] },
+    { id: 'game', keys: ['omnikey', 'zoneLayouts', 'passiveTree', 'stashPrices', 'runeshape', 'pobCompare', 'priceLocked', 'priceCheck', 'regexMenu', 'macroMenu', 'hideout'] },
   ];
 
   /** Short explanation under some keys (what the key does beyond its name). */
   protected readonly hint: Partial<Record<HotkeyName, string>> = {
+    zoneLayouts: 'set.hk.zoneLayouts.d',
+    passiveTree: 'set.hk.passiveTree.d',
+    stashPrices: 'set.hk.stashPrices.d',
+    runeshape: 'set.hk.runeshape.d',
     pobCompare: 'set.pob.key.d',
     priceLocked: 'set.price.key2.d',
     priceCheck: 'set.price.key1.d',

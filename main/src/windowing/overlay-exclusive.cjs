@@ -13,7 +13,7 @@
  */
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
-const { isKeyDown } = require('../app/win32.cjs');
+const { isKeyDown, vkOf } = require('../app/win32.cjs');
 
 /** How often an open overlay's keys are looked at (a tap is far longer than this). */
 const KEY_POLL_MS = 25;
@@ -24,12 +24,14 @@ const KEY_POLL_MS = 25;
  * isPinned (optional): the player pinned it, so another overlay opening does not close it (nor a quick Esc, a click
  * outside or the game losing focus; each window module checks that for its own closing rules).
  * @param {string} name
- * @param {{ isOpen: () => boolean, close: () => void, isPinned?: () => boolean }} overlay
+ * isShown (optional): really on screen (the stash counts as open while its key is held, before the page shows).
+ * @param {{ isOpen: () => boolean, close: () => void, isPinned?: () => boolean, isShown?: () => boolean }} overlay
  */
 function registerOverlay(name, overlay) {
   if (!name || typeof overlay?.isOpen !== 'function' || typeof overlay?.close !== 'function') return;
   const pinned = typeof overlay.isPinned === 'function' ? overlay.isPinned : () => false;
-  shared.exclusiveOverlays.set(String(name), { isOpen: overlay.isOpen, close: overlay.close, isPinned: pinned });
+  const shown = typeof overlay.isShown === 'function' ? overlay.isShown : overlay.isOpen;
+  shared.exclusiveOverlays.set(String(name), { isOpen: overlay.isOpen, close: overlay.close, isPinned: pinned, isShown: shown });
 }
 
 /** The overlay is registered, open and pinned by the player. */
@@ -54,6 +56,25 @@ function closeOthers(except) {
       dlog('overlay: erro ao fechar', { janela: name, msg: String(err?.message || err) });
     }
   }
+}
+
+/**
+ * Quick Esc: closes every open overlay that is not pinned; returns the names of those that were on screen (empty = the
+ * player saw nothing close, so the Esc goes to the game).
+ */
+function closeUnpinned() {
+  const closed = [];
+  for (const [name, overlay] of shared.exclusiveOverlays) {
+    try {
+      if (!overlay.isOpen() || overlay.isPinned()) continue;
+      const shown = overlay.isShown();
+      overlay.close();
+      if (shown) closed.push(name);
+    } catch (err) {
+      dlog('overlay: erro ao fechar', { janela: name, msg: String(err?.message || err) });
+    }
+  }
+  return closed;
 }
 
 function isRegistered(name) {
@@ -94,4 +115,23 @@ function watchKeyPresses(keys, active, onPress) {
   return () => clearInterval(timer);
 }
 
-Object.assign(exports, { registerOverlay, isPinned, closeOthers, isRegistered, watchKeyPresses, KEY_POLL_MS });
+/**
+ * Virtual-key codes of an overlay's keys chosen in Settings › Hotkeys (single keys such as "Q", "=", "Up", "numadd").
+ * A cleared or unknown key is left out (that action has no key).
+ * @param {Record<string, string>} names action -> key name
+ * @returns {Record<string, number>} action -> virtual-key code
+ */
+function overlayKeys(names) {
+  const out = {};
+  const used = new Set();
+  for (const [action, key] of Object.entries(names)) {
+    const vk = key ? vkOf(key) : 0;
+    // The same key on two actions: only the first one keeps it (one key = one action).
+    if (!vk || used.has(vk)) continue;
+    used.add(vk);
+    out[action] = vk;
+  }
+  return out;
+}
+
+Object.assign(exports, { registerOverlay, isPinned, closeOthers, closeUnpinned, isRegistered, watchKeyPresses, overlayKeys, KEY_POLL_MS });

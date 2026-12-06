@@ -4,7 +4,7 @@
  * - omnikey on a skill or support gem: the active PoB2 build's gem setups next to the mouse, the copied gem marked;
  * - omnikey on an uncut gem: the build's groups with gems of that type, next to the game's gemcutting window.
  * A click on a group or a gem pastes its search into the game (Ctrl+F + Ctrl+V, same path as the F6 menu: one click =
- * one action). Q/E switch the skill set while the overlay is open; they are only read, never taken from the game. Nothing
+ * one action). Q/E (Settings › Hotkeys) switch the skill set while the overlay is open; they are only read, never taken from the game. Nothing
  * is read from the screen: the gem comes from the copied item text and the groups from the player's own build file.
  */
 const fs = require('node:fs');
@@ -14,7 +14,7 @@ const { parseSkillSets, isPobXml } = require('../pob/pob-build-data.cjs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { PRELOAD } = require('../app/constants.cjs');
-const { applyZoom, cardZoom } = require('./zoom.cjs');
+const { applyZoom, kindZoom } = require('./zoom.cjs');
 const { placeOnGame, gameBounds } = require('./game-place.cjs');
 const { watchClickOutside } = require('./click-outside.cjs');
 const overlays = require('./overlays.cjs');
@@ -26,7 +26,7 @@ const macroMenu = require('./macro-menu.cjs');
 const regexMenu = require('./regex-menu.cjs');
 
 /** Content size in page pixels (the renderer reports it); the window is this times the zoom. */
-const gemsState = { visible: false, booting: false, width: 320, height: 200, mode: 'gem', cursor: null, token: 0, pending: 0, shownAt: 0 };
+const gemsState = { visible: false, booting: false, width: 360, height: 220, mode: 'gem', cursor: null, token: 0, pending: 0, shownAt: 0 };
 const MIN_SIZE = 60;
 const MAX_SIZE = 1600;
 const CURSOR_GAP = 24;
@@ -51,8 +51,11 @@ const MAX_BUILD_BYTES = 16 * 1024 * 1024;
 const VK_CONTROL = 0x11;
 const VK_ALT = 0x12;
 
-/** Q and E switch the skill set while the overlay is open (virtual-key codes; read, never taken from the game). */
-const SET_KEYS = { Q: 0x51, E: 0x45 };
+/** Keys that switch the skill set while the overlay is open (Settings › Hotkeys; read, never taken from the game). */
+function setKeys() {
+  const hk = shared.config?.hotkeys || {};
+  return overlayExclusive.overlayKeys({ prev: hk.gemSetPrev ?? 'Q', next: hk.gemSetNext ?? 'E' });
+}
 let stopSetKeys = null;
 let escBound = false;
 let stopOutsideWatch = null;
@@ -113,6 +116,7 @@ function buildHasGroups() {
 }
 
 function createGemsWindow() {
+  overlayDrag.unpin('gems'); // a pin saved by an older version or a previous session does not carry over
   shared.gemsWin = new BrowserWindow({
     width: gemsState.width,
     height: gemsState.height,
@@ -139,7 +143,7 @@ function createGemsWindow() {
 }
 
 function windowSize() {
-  const z = cardZoom('gems');
+  const z = kindZoom('gems');
   return { width: Math.round(gemsState.width * z), height: Math.round(gemsState.height * z) };
 }
 
@@ -241,7 +245,7 @@ function startWhileOpen() {
     },
   );
   stopSetKeys?.();
-  stopSetKeys = overlayExclusive.watchKeyPresses(SET_KEYS, setKeysActive, (k) => overlays.send(shared.gemsWin, 'gems:key', k));
+  stopSetKeys = overlayExclusive.watchKeyPresses(setKeys(), setKeysActive, (k) => overlays.send(shared.gemsWin, 'gems:key', k));
   syncEscBinding();
   watchOtherOverlays();
 }
@@ -329,6 +333,7 @@ function closeGems() {
   unbindEsc();
   drag.cancel();
   if (shared.gemsWin && !shared.gemsWin.isDestroyed()) shared.gemsWin.hide();
+  overlayDrag.unpin('gems');
 }
 
 /** Omnikey route 'gem' (app/item-route.cjs): takes the copy only when the active build has gem groups to show. */

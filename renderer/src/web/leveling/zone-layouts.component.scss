@@ -1,9 +1,12 @@
+@use '../ui/overlay-type' as type;
+
 // Zone layouts overlay (card shared with the alarm and note overlays: widgets.scss; top bar: ui/overlay-topbar).
 :host {
   display: inline-block;
 }
 
 .zl {
+  @include type.overlay-type-scale;
   display: inline-block;
   min-width: 290px;
 }
@@ -17,13 +20,13 @@
 .hint {
   margin: 0;
   padding: var(--space-sm) var(--space-md);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--text-2);
 }
 .hint {
   padding-bottom: 0;
   color: var(--muted);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
 }
 
 .tiles {
@@ -111,7 +114,7 @@ figcaption {
   gap: 4px;
   .num {
     flex: 1;
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     color: #b4a899;
   }
 }

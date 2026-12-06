@@ -236,3 +236,13 @@
   background: linear-gradient(180deg, transparent, #0b0908 16px);
   z-index: 1;
 }
+
+/* Opens the zone layout drawings of this step's area (same as the Alt+L overlay) */
+.layouts-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-bottom: 8px;
+  font-size: var(--fs-sm);
+}

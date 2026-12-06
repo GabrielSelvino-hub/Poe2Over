@@ -9,18 +9,19 @@ const { foregroundInfo } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { PRELOAD } = require('../app/constants.cjs');
-const { applyZoom, cardZoom } = require('./zoom.cjs');
+const { applyZoom, kindZoom } = require('./zoom.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
 const overlayDrag = require('./overlay-drag.cjs');
 
 /** Content size in page pixels (the renderer reports it); the window is this times the zoom. */
-const layoutState = { visible: false, booting: false, width: 300, height: 120 };
+const layoutState = { visible: false, booting: false, width: 320, height: 130 };
 const MIN_SIZE = 60;
 const MAX_SIZE = 1800;
 const EDGE = 24;
 
 function createLayoutWindow() {
+  overlayDrag.unpin('layouts'); // a pin saved by an older version or a previous session does not carry over
   shared.layoutWin = new BrowserWindow({
     width: layoutState.width,
     height: layoutState.height,
@@ -47,7 +48,7 @@ function createLayoutWindow() {
 }
 
 function windowSize() {
-  const z = cardZoom('layouts');
+  const z = kindZoom('layouts');
   return { width: Math.round(layoutState.width * z), height: Math.round(layoutState.height * z) };
 }
 
@@ -95,6 +96,7 @@ function closeLayouts() {
   layoutState.visible = false;
   drag.cancel();
   shared.layoutWin?.hide();
+  overlayDrag.unpin('layouts');
 }
 
 /** Same key opens and closes. */

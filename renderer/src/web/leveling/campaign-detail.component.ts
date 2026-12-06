@@ -1,5 +1,5 @@
 // Current objective: art, area, rewards, notes and the step buttons.
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, linkedSignal, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ConfigService } from '../background/config.service';
 import { LogWatcherService } from '../background/log-watcher.service';
@@ -12,11 +12,14 @@ import { CampaignState } from './campaign.state';
 import { GuideEngine } from './guide-engine.service';
 import { RewardsService } from './rewards.service';
 import { TimerService } from './timer.service';
+import { normalizeAreaId } from './zone-layouts';
+import { ZoneLayoutsDialogComponent } from './zone-layouts-dialog.component';
+import { ZoneLayoutsIndexService } from './zone-layouts-index.service';
 
 @Component({
   selector: 'app-campaign-detail',
   host: { style: 'display: contents' },
-  imports: [TPipe, IconComponent, GuideTextComponent, RewardLineComponent, SceneComponent],
+  imports: [TPipe, IconComponent, GuideTextComponent, RewardLineComponent, SceneComponent, ZoneLayoutsDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campaign-detail.component.html',
   styleUrl: './campaign-detail.component.scss',
@@ -29,9 +32,22 @@ export class CampaignDetailComponent {
   protected rewards = inject(RewardsService);
   private router = inject(Router);
   private timer = inject(TimerService);
+  private layouts = inject(ZoneLayoutsIndexService);
   protected readonly state = inject(CampaignState);
 
   protected readonly step = this.guide.current;
+
+  /** The step's area has layout drawings (same as the Alt+L overlay): shows the button that opens them. */
+  protected readonly hasLayouts = computed(() => !!this.layouts.of(normalizeAreaId(this.step()?.area)));
+  /** Area whose layouts dialog is open; it resets (closes) whenever the step moves to another area. */
+  protected readonly layoutsArea = linkedSignal<string | undefined, string | null>({
+    source: () => this.step()?.area,
+    computation: () => null,
+  });
+
+  constructor() {
+    this.layouts.load();
+  }
 
   protected artUrl(act?: number): string | null {
     if (!act) return null;

@@ -884,7 +884,7 @@ export interface GemsShowPayload {
 
 export interface ExiladoGemsApi {
   onShow(cb: (p: GemsShowPayload) => void): Unsub;
-  /** Q / E pressed while the overlay is open (previous / next skill set). */
+  /** 'prev' / 'next': the skill set keys (Settings › Hotkeys, Q / E by default) pressed while the overlay is open. */
   onKey(cb: (key: string) => void): Unsub;
   /** Content size in page pixels; the overlay shows up after the reply with the same token. */
   size(width: number, height: number, token: number): void;

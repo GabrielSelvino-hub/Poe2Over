@@ -109,7 +109,37 @@ export interface AppConfig {
     layout: HudLayout;
     position?: { x: number; y: number };
   };
-  hotkeys: { prev: string; next: string; pause: string; toggleHud: string; omnikey: string; hideout: string; macroMenu: string; regexMenu: string; priceCheck: string; priceLocked: string; pobCompare: string; zoneLayouts: string; passiveTree: string; stashPrices: string; runeshape: string };
+  /**
+   * Global keys (Electron accelerators, registered only with PoE2 in front) and, from gemSetPrev on, single keys read inside
+   * an open overlay with the mouse over it (never taken from the game): gems skill set and PoB2 tree bar.
+   */
+  hotkeys: {
+    prev: string;
+    next: string;
+    pause: string;
+    toggleHud: string;
+    omnikey: string;
+    hideout: string;
+    macroMenu: string;
+    regexMenu: string;
+    priceCheck: string;
+    priceLocked: string;
+    pobCompare: string;
+    zoneLayouts: string;
+    passiveTree: string;
+    stashPrices: string;
+    runeshape: string;
+    gemSetPrev: string;
+    gemSetNext: string;
+    treePrev: string;
+    treeNext: string;
+    treeZoomIn: string;
+    treeZoomOut: string;
+    treeUp: string;
+    treeDown: string;
+    treeLeft: string;
+    treeRight: string;
+  };
   /**
    * Zone layouts over the game (drawings of the current area, opened by the player's key). pos = where the player dragged it;
    * pinned = the thumbtack is on (only × or the key close it). Both are changed only by the main process.

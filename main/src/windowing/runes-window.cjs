@@ -10,7 +10,7 @@ const { foregroundInfo, foregroundHandle, restoreForeground } = require('../app/
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const { PRELOAD } = require('../app/constants.cjs');
-const { applyZoom, cardZoom } = require('./zoom.cjs');
+const { applyZoom, kindZoom } = require('./zoom.cjs');
 const { placeOnGame, gameBounds } = require('./game-place.cjs');
 const overlays = require('./overlays.cjs');
 const overlayExclusive = require('./overlay-exclusive.cjs');
@@ -32,11 +32,12 @@ const FOCUS_GRACE_MS = 300;
 const FOCUS_CHECKS_MS = [0, 40, 80];
 
 /** Content size in page pixels (the renderer reports it); the window is this times the zoom. */
-const runesState = { visible: false, booting: false, width: 380, height: 460, prevFg: null, focusMovedAt: 0 };
+const runesState = { visible: false, booting: false, width: 480, height: 500, prevFg: null, focusMovedAt: 0 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 function createRunesWindow() {
+  overlayDrag.unpin('runes'); // a pin saved by an older version or a previous session does not carry over
   shared.runesWin = new BrowserWindow({
     width: runesState.width,
     height: runesState.height,
@@ -68,7 +69,7 @@ function createRunesWindow() {
 }
 
 function windowSize() {
-  const z = cardZoom('runes');
+  const z = kindZoom('runes');
   return { width: Math.round(runesState.width * z), height: Math.round(runesState.height * z) };
 }
 
@@ -139,6 +140,7 @@ function closeRunes() {
   drag.cancel();
   giveBackFocus();
   shared.runesWin?.hide();
+  overlayDrag.unpin('runes');
 }
 
 /** Same key opens and closes. */

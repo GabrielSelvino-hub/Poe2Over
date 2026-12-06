@@ -109,4 +109,12 @@ function setPinned(kind, on) {
   patchKind(kind, { pinned: !!on });
 }
 
-Object.assign(exports, { createWindowDrag, savedPos, clampToScreen, savePos, resetPos, isPinnedCfg, setPinned });
+/**
+ * The thumbtack lasts while the overlay is open: closing it (or a new app start) unpins it, so every opening starts
+ * unpinned and a quick Esc closes it (author's request). Only writes the config when something changes.
+ */
+function unpin(kind) {
+  if (isPinnedCfg(kind)) setPinned(kind, false);
+}
+
+Object.assign(exports, { createWindowDrag, savedPos, clampToScreen, savePos, resetPos, isPinnedCfg, setPinned, unpin });

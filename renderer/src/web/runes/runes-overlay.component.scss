@@ -1,12 +1,15 @@
+@use '../ui/overlay-type' as type;
+
 // Runeshape rewards panel (card shared with the alarm, note and layouts overlays: widgets.scss; top bar: ui/overlay-topbar).
 :host {
   display: inline-block;
 }
 
 .rn {
+  @include type.overlay-type-scale;
   display: flex;
   flex-direction: column;
-  width: 444px;
+  width: 470px;
 }
 
 // Pinned (thumbtack on): copper border, like the PoB2 card.
@@ -21,7 +24,7 @@
   gap: var(--space-sm);
   margin: var(--space-sm) var(--space-sm) 0;
   padding: 0 var(--space-sm);
-  height: 32px;
+  height: 34px;
   border: 1px solid #3b3026;
   border-radius: 7px;
   background: rgba(0, 0, 0, 0.25);
@@ -39,7 +42,7 @@
   background: transparent;
   color: var(--title);
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   cursor: text;
   &::placeholder {
     color: var(--muted);
@@ -64,9 +67,10 @@
 }
 .hint {
   padding-top: var(--space-sm);
+  font-size: var(--fs-sm);
 }
 .msg {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--text-2);
   list-style: none;
   &.err {
@@ -98,7 +102,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--text);
   text-align: left;
 }
@@ -107,7 +111,7 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--title);
   font-variant-numeric: tabular-nums;
   &.none {
@@ -138,7 +142,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 4px var(--space-sm);
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: #b4a899;
@@ -150,7 +154,7 @@
   padding: 0;
   color: var(--copper-2);
   font: inherit;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   letter-spacing: normal;
   text-transform: none;
   cursor: pointer;
@@ -187,7 +191,7 @@
 .qty {
   min-width: 30px;
   text-align: center;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: var(--copper-2);
   font-variant-numeric: tabular-nums;
 }

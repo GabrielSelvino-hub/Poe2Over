@@ -6,6 +6,7 @@ import { DataService } from '../background/data.service';
 import { PobService } from '../background/pob.service';
 import { TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
+import { keyLabel } from '../ui/key-label';
 import { OverlayTopbarComponent } from '../ui/overlay-topbar.component';
 import { DEMO_BUILD, DEMO_GEMS } from './gems-demo';
 import {
@@ -73,6 +74,11 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
 
   /** Thumbtack (saved by the main process); changes right away on click, then follows the saved value. */
   protected readonly pinned = linkedSignal(() => this.cfg.config().gems?.pinned === true);
+  /** Skill set keys chosen in Settings › Hotkeys, as shown on the buttons and in the hint. */
+  protected readonly setKeys = computed(() => {
+    const hk = this.cfg.config().hotkeys;
+    return { prev: keyLabel(hk.gemSetPrev), next: keyLabel(hk.gemSetNext) };
+  });
 
   private readonly demo = /[?&]demo=1\b/.test(location.hash);
   protected readonly payload = signal<GemsShowPayload | null>(null);
@@ -272,10 +278,10 @@ export class GemsOverlayComponent implements AfterViewInit, OnDestroy {
     };
   }
 
-  /** Q = previous skill set, E = next (read by the main process only while the overlay is open; the game still gets them). */
+  /** Previous/next skill set keys (Settings › Hotkeys; read by the main process only while the overlay is open; the game still gets them). */
   protected onKey(k: string): void {
     if (this.state() !== 'ready') return;
-    const step = k === 'Q' ? -1 : k === 'E' ? 1 : 0;
+    const step = k === 'prev' ? -1 : k === 'next' ? 1 : 0;
     if (step) this.stepSet(step);
   }
 

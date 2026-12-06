@@ -6,7 +6,7 @@
  * the drawing up by hand (drag, zoom, arrows), and the place is saved.
  *
  * Clicks go through the whole window to the game; the mouse is released only over the small toolbar (rectangles sent
- * by the page, same model as the HUD). Q/E, arrows and +/- are only read (never taken from the game, so a skill on Q
+ * by the page, same model as the HUD). Its keys (Settings › Hotkeys; Q/E, arrows and +/- by default) are only read (never taken from the game, so a skill on Q
  * still fires) and only act while the mouse is over the toolbar; nothing is sent to the game.
  *
  * Follow the drag (config.tree.follow, on by default): while the player holds the left button on the game and moves the
@@ -33,10 +33,29 @@ const { PAN_IDLE, panStep } = require('./tree-pan.cjs');
  */
 const treeState = { visible: false, away: false, booting: false, rects: [], hit: false, hitTimer: null, saveTimer: null, lastGame: '', boundsAt: 0, stopKeys: null, pan: PAN_IDLE };
 
-/** Keys read while the tree is visible: name → virtual-key code. */
-const TREE_VK = { Q: 0x51, E: 0x45, equals: 0xbb, numadd: 0x6b, minus: 0xbd, numsub: 0x6d, up: 0x26, down: 0x28, left: 0x25, right: 0x27 };
-/** What the page does for each key (arrows: the bigger step with Shift held). */
-const TREE_ACTION = { Q: 'prev', E: 'next', equals: 'zoomIn', numadd: 'zoomIn', minus: 'zoomOut', numsub: 'zoomOut' };
+/** Numpad + and − always zoom too, besides the zoom keys chosen in Settings › Hotkeys. */
+const NUMPAD_ZOOM = { zoomInNum: 0x6b, zoomOutNum: 0x6d };
+/** Arrow-like actions: the bigger step with Shift held. */
+const PAN_ACTIONS = new Set(['up', 'down', 'left', 'right']);
+
+/** Keys read while the tree is visible (Settings › Hotkeys): action → virtual-key code. */
+function treeKeys() {
+  const hk = shared.config?.hotkeys || {};
+  const chosen = overlayExclusive.overlayKeys({
+    prev: hk.treePrev ?? 'Q',
+    next: hk.treeNext ?? 'E',
+    zoomIn: hk.treeZoomIn ?? '=',
+    zoomOut: hk.treeZoomOut ?? '-',
+    up: hk.treeUp ?? 'Up',
+    down: hk.treeDown ?? 'Down',
+    left: hk.treeLeft ?? 'Left',
+    right: hk.treeRight ?? 'Right',
+  });
+  // Numpad +/- are extra zoom keys only when no chosen action already uses them (one key = one action).
+  const used = new Set(Object.values(chosen));
+  const extra = Object.fromEntries(Object.entries(NUMPAD_ZOOM).filter(([, vk]) => !used.has(vk)));
+  return { ...chosen, ...extra };
+}
 const VK_SHIFT = 0x10;
 const VK_CONTROL = 0x11;
 const VK_ALT = 0x12;
@@ -105,14 +124,15 @@ function treeKeysActive() {
 }
 
 function onTreeKey(name) {
-  const key = TREE_ACTION[name] || (isKeyDown(VK_SHIFT) ? `${name}Fast` : name);
+  const base = name === 'zoomInNum' ? 'zoomIn' : name === 'zoomOutNum' ? 'zoomOut' : name;
+  const key = PAN_ACTIONS.has(base) && isKeyDown(VK_SHIFT) ? `${base}Fast` : base;
   overlays.send(shared.treeWin, 'tree:key', key);
 }
 
 /** Keys are read without being taken from the game (the game still gets Q, E, arrows...). */
 function startTreeKeys() {
   if (treeState.stopKeys) return;
-  treeState.stopKeys = overlayExclusive.watchKeyPresses(TREE_VK, treeKeysActive, onTreeKey);
+  treeState.stopKeys = overlayExclusive.watchKeyPresses(treeKeys(), treeKeysActive, onTreeKey);
 }
 
 function stopTreeKeys() {

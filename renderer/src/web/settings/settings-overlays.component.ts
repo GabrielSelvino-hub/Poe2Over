@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { NgTemplateOutlet } from '@angular/common';
 import type { HudLayout, OverlaySizeKind } from '../background/models';
 import { bridge } from '../background/bridge';
-import { ConfigService, OVERLAY_SCALE_MAX, OVERLAY_SCALE_MIN, clampOverlayScale } from '../background/config.service';
+import { ConfigService, OVERLAY_SCALE_MAX, OVERLAY_SCALE_MIN, OVERLAY_SIZE_MAX, OVERLAY_SIZE_MIN, clampOverlayScale } from '../background/config.service';
 import { IconComponent } from '../ui/icon.component';
 import { SelectComponent, type SelectOption } from '../ui/select.component';
 import { I18n, TPipe } from '../i18n/i18n';
@@ -42,8 +42,8 @@ interface Block {
   title: string;
 }
 
-const SIZE_MIN = 0.6;
-const SIZE_MAX = 1.6;
+const SIZE_MIN = OVERLAY_SIZE_MIN;
+const SIZE_MAX = OVERLAY_SIZE_MAX;
 const RESTORED_MS = 1800;
 
 /** Settings › General and interface: language and scale, app behavior, then everything shown over the game in one expandable block per overlay. */
@@ -138,7 +138,7 @@ export class SettingsOverlaysComponent {
     return this.state.c().hud.sizes?.[kind] ?? 1;
   }
 
-  /** Own size of one overlay, on top of the general size (kept between 60% and 160%). */
+  /** Own size of one overlay, on top of the general size (kept between SIZE_MIN and SIZE_MAX). */
   protected setSize(kind: OverlaySizeKind, v: number | string): void {
     const value = Math.max(SIZE_MIN, Math.min(SIZE_MAX, Number(v) || 1));
     const sizes = { ...this.state.c().hud.sizes, [kind]: value };

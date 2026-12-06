@@ -5,6 +5,7 @@
 const { isKeyDown, sendKeyTap } = require('../app/win32.cjs');
 const { globalShortcut } = require('electron');
 const shared = require('../app/shared.cjs');
+const { dlog } = require('../app/debug-log.cjs');
 const itemWindow = require('../windowing/item-window.cjs');
 const macroMenu = require('../windowing/macro-menu.cjs');
 const mainWindow = require('../windowing/main-window.cjs');
@@ -78,26 +79,21 @@ function onEscHotkey() {
       if (opened) return;
       if (macroMenu.isMacroOpen()) macroMenu.closeMacroMenu();
       else if (regexMenu.isRegexOpen()) regexMenu.closeRegexMenu();
-      else if (layoutWindow.isLayoutsOpen() && !overlayExclusive.isPinned('layouts')) layoutWindow.closeLayouts();
-      // Phase 1 overlays: one "else if (x.isOpen()) x.close();" line in each slot.
-      // --- slot: gems ---
-      else if (gemsWindow.isGemsOpen() && !overlayExclusive.isPinned('gems')) gemsWindow.closeGems();
-
-      // --- slot: tree ---
-      // A pinned overlay ignores the quick Esc (only ×, its key, unpinning or holding Esc for the Guide close it).
-      else if (treeWindow.isTreeOpen() && !overlayExclusive.isPinned('tree')) treeWindow.closeTree();
-
-      // --- slot: stash ---
-      else if (stashWindow.isStashOpen()) stashWindow.hideStash();
-
-      // --- slot: runes ---
-      else if (runesWindow.isRunesOpen() && !overlayExclusive.isPinned('runes')) runesWindow.closeRunes();
-
+      // Key overlays (layouts, gems, tree, stash, runes): every open one that is not pinned closes. A pinned one ignores
+      // the quick Esc (only ×, its key, unpinning or holding Esc for the Guide close it).
+      else if (closeKeyOverlays()) return;
       else if (itemWindow.isItemVisible()) itemWindow.hideItem();
       else if (priceWindow.isPriceVisible()) priceWindow.hidePrice();
       else passEscToGame();
     }
   }, 20);
+}
+
+/** Quick Esc on the key overlays; true when one was closed (logged, so "Esc did nothing" can be explained). */
+function closeKeyOverlays() {
+  const closed = overlayExclusive.closeUnpinned();
+  if (closed.length) dlog('esc: fechou', { janelas: closed.join(',') });
+  return closed.length > 0;
 }
 
 /** Forwards ESC to the game: releases the hotkey, sends the key and registers it again. */

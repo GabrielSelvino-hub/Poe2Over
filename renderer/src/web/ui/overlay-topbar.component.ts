@@ -66,7 +66,7 @@ import { IconComponent } from './icon.component';
       gap: 6px;
       color: var(--muted);
       font-family: var(--font-title);
-      font-size: var(--fs-xs);
+      font-size: var(--fs-sm);
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }

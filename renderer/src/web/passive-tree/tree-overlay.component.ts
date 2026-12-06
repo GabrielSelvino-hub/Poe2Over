@@ -4,6 +4,7 @@ import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
 import { PobService } from '../background/pob.service';
 import { I18n, TPipe } from '../i18n/i18n';
+import { keyLabel } from '../ui/key-label';
 import { ascendancyOf, classOf, diffSpecs, startIndex, stepIndex } from './tree-diff';
 import { ascendancyInNodes, ascendancyStartOf, buildScene, type Scene } from './tree-scene';
 import { paintScene, type Viewport } from './tree-paint';
@@ -61,6 +62,18 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
   private data = inject(DataService);
   private pob = inject(PobService);
   private i18n = inject(I18n);
+
+  /** Bar keys chosen in Settings › Hotkeys, as shown in the buttons' tooltips and in the help text. */
+  protected readonly keys = computed(() => {
+    const hk = this.cfg.config().hotkeys;
+    return {
+      prev: keyLabel(hk.treePrev),
+      next: keyLabel(hk.treeNext),
+      zoomIn: keyLabel(hk.treeZoomIn),
+      zoomOut: keyLabel(hk.treeZoomOut),
+      arrows: [hk.treeUp, hk.treeDown, hk.treeLeft, hk.treeRight].map(keyLabel).join(''),
+    };
+  });
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('cv');
   private readonly toolbar = viewChild.required<ElementRef<HTMLElement>>('tb');

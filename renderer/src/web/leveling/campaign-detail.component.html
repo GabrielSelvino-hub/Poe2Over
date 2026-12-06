@@ -13,6 +13,9 @@
       @if (log.areaId() === s.area) {
         <span class="here"><app-icon name="compass" [size]="14" /> {{ 'campaign.youAreHere' | t }}</span>
       }
+      @if (hasLayouts()) {
+        <button class="link layouts-link" type="button" (click)="layoutsArea.set(s.area)"><app-icon name="map" [size]="15" /> {{ 'camp.viewLayouts' | t }} →</button>
+      }
       <h3 class="goal"><app-guide-text [text]="s.title" [iconSize]="24" /></h3>
       @if (s.notes?.length) {
         <p class="desc"><app-guide-text [text]="s.notes![0]" /></p>
@@ -111,3 +114,8 @@
     </div>
   }
 </section>
+@if (step(); as s) {
+  @if (layoutsArea() === s.area && hasLayouts()) {
+    <app-zone-layouts-dialog [areaId]="s.area" [areaName]="state.areaName(s.area)" (closed)="layoutsArea.set(null)" />
+  }
+}

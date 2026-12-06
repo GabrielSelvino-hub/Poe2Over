@@ -262,7 +262,10 @@ export class RunesOverlayComponent implements AfterViewInit, OnDestroy {
     (ev.target as HTMLInputElement).value = '';
   }
 
-  /** ESC: clears the text; with nothing typed, gives the keyboard back to the game. */
+  /**
+   * ESC: clears the text; with nothing typed, gives the keyboard back to the game and closes the panel (the game's own
+   * Esc never reaches us while the panel has the keyboard). Pinned, it only gives the keyboard back.
+   */
   protected escape(ev: Event): void {
     ev.preventDefault();
     if (this.query()) {
@@ -270,6 +273,7 @@ export class RunesOverlayComponent implements AfterViewInit, OnDestroy {
       return this.query.set('');
     }
     this.stopTyping(ev.target as HTMLInputElement);
+    if (!this.pinned()) this.close();
   }
 
   protected leave(ev: Event): void {

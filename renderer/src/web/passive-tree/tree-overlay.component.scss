@@ -1,3 +1,5 @@
+@use '../ui/overlay-type' as type;
+
 // Passive tree overlay: a canvas over the whole game window and a small toolbar at the top middle (shares the card,
 // head, grip and close buttons with the other overlays: widgets.scss). Only the toolbar takes the mouse.
 :host {
@@ -21,6 +23,7 @@
 }
 
 .tb {
+  @include type.overlay-type-scale;
   position: absolute;
   top: 8px;
   left: 50%;
@@ -41,12 +44,12 @@
   .title {
     flex: 0 1 auto;
     min-width: 0;
-    max-width: 380px;
+    max-width: 420px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     font-family: var(--font-title);
-    font-size: var(--fs-xs);
+    font-size: var(--fs-sm);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
@@ -94,7 +97,7 @@
   background: rgba(255, 255, 255, 0.03);
   color: #b4a899;
   font-family: inherit;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   cursor: pointer;
   &:hover {
     color: #fff;
@@ -116,7 +119,7 @@
 .val {
   min-width: 3.2em;
   text-align: center;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
   color: #b4a899;
 }
@@ -146,7 +149,7 @@
   align-items: center;
   gap: 4px 12px;
   padding: 4px 10px 6px;
-  font-size: var(--fs-xs);
+  font-size: var(--fs-md);
   color: var(--muted);
   .key {
     display: inline-flex;
@@ -181,6 +184,6 @@
   margin: 0;
   padding: 6px 10px 8px;
   border-top: 1px solid #3a3027;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
   color: #f3ede4;
 }

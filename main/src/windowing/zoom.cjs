@@ -9,7 +9,8 @@ const shared = require('../app/shared.cjs');
  * Overlays (HUD, item info, macros) scale with screen height, like Exile-UI:
  * 1080p = 100%, 1440p ≈ 133%, 4K ≈ 200%; the player can still adjust it in Settings → HUD.
  */
-const BASE_SCALE = 0.576;
+// 0.576 × 1.1: the old 110% is the new 100% (author's request, config v16 keeps adjusted sizes looking the same).
+const BASE_SCALE = 0.6336;
 
 function overlayZoom() {
   const { bounds } = screen.getPrimaryDisplay();
@@ -26,7 +27,7 @@ const BASE_HUD_BAR = { width: 1480, height: 150 };
 
 /** Per-overlay size chosen by the player (Settings › Overlays), on top of the general size. */
 const SIZE_MIN = 0.6;
-const SIZE_MAX = 1.6;
+const SIZE_MAX = 2.0;
 
 function overlaySize(kind) {
   const v = Number(shared.config?.hud?.sizes?.[kind]);
@@ -83,17 +84,14 @@ function priceWidth() {
 }
 
 /**
- * Cards over the game with the price/PoB2 top bar (PoB2 comparison, zone layouts, gems, runes): slightly smaller than
- * the other overlays, times their own size (Settings › Overlays), so the bar and the text are the same size in all.
+ * PoB2 comparison card: slightly smaller than the other overlays, times its own size (Settings › Overlays).
+ * Zone layouts, gems and runes use the plain kindZoom: their text follows the price window's size through the
+ * overlay type scale (renderer/src/web/ui/overlay-type.scss).
  */
 const CARD_SCALE = 0.9;
 
-function cardZoom(kind) {
-  return kindZoom(kind) * CARD_SCALE;
-}
-
 function compareZoom() {
-  return cardZoom('compare');
+  return kindZoom('compare') * CARD_SCALE;
 }
 
 function compareWidth() {
@@ -111,15 +109,15 @@ function zoomOf(win) {
   if (win === shared.priceWin || win === shared.priceTipWin) return priceZoom();
   if (win === shared.regexWin || win === shared.macroWin) return regexZoom();
   if (win === shared.hudWin) return kindZoom('hud');
-  if (win === shared.layoutWin) return cardZoom('layouts');
+  if (win === shared.layoutWin) return kindZoom('layouts');
   // --- slot: gems ---
-  if (win === shared.gemsWin) return cardZoom('gems');
+  if (win === shared.gemsWin) return kindZoom('gems');
   // --- slot: tree ---
   if (win === shared.treeWin) return kindZoom('tree');
   // --- slot: stash ---
   if (win === shared.stashWin) return kindZoom('stash');
   // --- slot: runes ---
-  if (win === shared.runesWin) return cardZoom('runes');
+  if (win === shared.runesWin) return kindZoom('runes');
   if (win === shared.widgetWins?.alarm) return kindZoom('alarm');
   if (win === shared.widgetWins?.note) return kindZoom('note');
   return overlayZoom();
@@ -129,4 +127,4 @@ function applyZoom(win) {
   if (win && !win.isDestroyed()) win.webContents.setZoomFactor(zoomOf(win));
 }
 
-Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, kindZoom, cardZoom, itemWidth, priceWidth, priceZoom, compareZoom, compareWidth, macroWidth, regexWidth, itemZoom });
+Object.assign(exports, { appZoom, hudSize, applyZoom, overlayZoom, kindZoom, itemWidth, priceWidth, priceZoom, compareZoom, compareWidth, macroWidth, regexWidth, itemZoom });

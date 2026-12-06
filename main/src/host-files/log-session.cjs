@@ -56,7 +56,7 @@ function startWatcher() {
   watcher.start(file);
   if (autoDetectTimer) clearInterval(autoDetectTimer);
   if (!shared.config?.log?.file) {
-    // Automatic mode: if the game creates a newer log (e.g. LatestClient.txt), switch to it.
+    // Automatic mode: if another install's log becomes the most recent one, switch to it.
     autoDetectTimer = setInterval(() => {
       const found = findClientLogs();
       if (found.length && found[0].file !== watcher.file) watcher.start(found[0].file);

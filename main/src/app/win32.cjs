@@ -342,8 +342,12 @@ function vkOf(token) {
   if (/^[0-9]$/.test(t)) return t.charCodeAt(0);
   const f = /^f(\d{1,2})$/i.exec(t);
   if (f && Number(f[1]) >= 1 && Number(f[1]) <= 24) return 0x70 + Number(f[1]) - 1;
+  const num = /^num([0-9])$/.exec(low);
+  if (num) return 0x60 + Number(num[1]);
   const map = { space: 0x20, tab: 0x09, enter: 0x0d, return: 0x0d, backspace: 0x08, delete: 0x2e, insert: 0x2d, home: 0x24, end: 0x23, pageup: 0x21, pagedown: 0x22, up: 0x26, down: 0x28, left: 0x25, right: 0x27, capslock: 0x14 };
-  return map[low] || 0;
+  // The =/+ and -/_ keys of the main keyboard (OEM keys) and the numpad + and -.
+  const extra = { '=': 0xbb, plus: 0xbb, '-': 0xbd, minus: 0xbd, numadd: 0x6b, numsub: 0x6d };
+  return map[low] || extra[low] || 0;
 }
 
 function modifiersOf(accelerator) {

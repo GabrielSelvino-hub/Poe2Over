@@ -11,7 +11,7 @@ const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-const CONFIG_VERSION = 14;
+const CONFIG_VERSION = 16;
 
 /** Default "App text size" (Settings › Appearance). */
 export const APP_SCALE_DEFAULT = 1;
@@ -22,7 +22,7 @@ const DEFAULT_CONFIG: AppConfig = {
   guide: { showOptionals: true, autoAdvance: true },
   timer: { enabled: true, autoStart: true },
   hud: { enabled: true, locked: true, onlyWithGame: true, opacity: 0.94, showTimers: true, hideOutsideCampaign: true, scale: 1, sizes: { hud: 1, alarm: 1, note: 1, price: 1, compare: 1, layouts: 1, gems: 1, tree: 1, stash: 1, runes: 1 }, layout: 'panel' },
-  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C', zoneLayouts: 'Alt+L', passiveTree: 'Alt+T', stashPrices: 'F7', runeshape: 'Alt+R' },
+  hotkeys: { prev: '', next: '', pause: '', toggleHud: '', omnikey: 'Capslock', hideout: 'F5', macroMenu: 'F3', regexMenu: 'F6', priceCheck: 'Ctrl+D', priceLocked: 'Ctrl+Alt+D', pobCompare: 'Ctrl+Shift+C', zoneLayouts: 'Alt+L', passiveTree: 'Alt+T', stashPrices: 'F7', runeshape: 'Alt+R', gemSetPrev: 'Q', gemSetNext: 'E', treePrev: 'Q', treeNext: 'E', treeZoomIn: '=', treeZoomOut: '-', treeUp: 'Up', treeDown: 'Down', treeLeft: 'Left', treeRight: 'Right' },
   layouts: { enabled: true, pos: null, pinned: false },
   // New sections and keys need no migration: merge() fills them in on old configs.
   // --- slot: anoints ---
@@ -75,6 +75,14 @@ function merge<T>(base: T, over: unknown): T {
 /** General overlay size allowed in Settings (1 = default for the screen resolution). */
 export const OVERLAY_SCALE_MIN = 0.6;
 export const OVERLAY_SCALE_MAX = 2;
+
+/** One overlay's own size allowed in Settings › Overlays (same limits as main/src/windowing/zoom.cjs). */
+export const OVERLAY_SIZE_MIN = 0.6;
+export const OVERLAY_SIZE_MAX = 2;
+
+function clampOverlaySize(v: number): number {
+  return Math.max(OVERLAY_SIZE_MIN, Math.min(OVERLAY_SIZE_MAX, v));
+}
 
 export function clampOverlayScale(v: number): number {
   return Math.max(OVERLAY_SCALE_MIN, Math.min(OVERLAY_SCALE_MAX, Number.isFinite(v) && v > 0 ? v : 1));
@@ -209,6 +217,35 @@ export class ConfigService {
       const stash: Record<string, unknown> = { ...cfg.stash, offsetX: 0, offsetY: 0 };
       delete stash['pinned'];
       cfg = { ...cfg, version: 14, stash: stash as AppConfig['stash'] };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 15) {
+      // v15: zone layouts, gems and runes lost the 0.9 card zoom (their text now matches the price window). Untouched
+      // sizes (100%) take the new, larger default; sizes the player adjusted keep the same look (old size × 0.9).
+      const sizes: Record<string, number> = { ...(cfg.hud?.sizes ?? {}) };
+      for (const k of ['layouts', 'gems', 'runes']) {
+        const old = Number(sizes[k]);
+        if (Number.isFinite(old) && old > 0 && old !== 1) sizes[k] = clampOverlaySize(Math.round(old * 0.9 * 20) / 20);
+      }
+      cfg = { ...cfg, version: 15, hud: { ...cfg.hud, sizes: sizes as AppConfig['hud']['sizes'] } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 16) {
+      // v16: every overlay's 100% is now the old 110% (main/src/windowing/zoom.cjs BASE_SCALE). Untouched sizes take the
+      // new, larger default; a size the player adjusted keeps its look (÷ 1.1): the general size if it was changed,
+      // otherwise each overlay's own size that was changed (never both, or the look would shrink twice).
+      const rescale = (v: number) => Math.round((v / 1.1) * 20) / 20;
+      const oldScale = Number(cfg.hud?.scale ?? 1);
+      const sizes: Record<string, number> = { ...(cfg.hud?.sizes ?? {}) };
+      let scale = Number.isFinite(oldScale) && oldScale > 0 ? oldScale : 1;
+      if (scale !== 1) scale = clampOverlayScale(rescale(scale));
+      else {
+        for (const [k, old] of Object.entries(sizes)) {
+          const n = Number(old);
+          if (Number.isFinite(n) && n > 0 && n !== 1) sizes[k] = clampOverlaySize(rescale(n));
+        }
+      }
+      cfg = { ...cfg, version: 16, hud: { ...cfg.hud, scale, sizes: sizes as AppConfig['hud']['sizes'] } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

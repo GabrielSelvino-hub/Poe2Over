@@ -36,6 +36,9 @@
 
 @for (g of hotkeyGroups; track g.id) {
   <h3 class="set-group" [class.gap]="!$first">{{ 'set.hk.group.' + g.id | t }}</h3>
+  @if (g.id === 'overlay') {
+    <p class="set-intro">{{ 'set.hk.group.overlay.d' | t }}</p>
+  }
   @if (g.id === 'game') {
     <!-- The omnikey can be turned off to copy items by hand -->
     <label class="set-row">
@@ -54,7 +57,7 @@
           <span class="d">{{ d | t }}</span>
         }
       </div>
-      <div class="set-ctrl"><app-hotkey-field [name]="h" /></div>
+      <div class="set-ctrl"><app-hotkey-field [name]="h" [single]="singleKeys.has(h)" /></div>
     </div>
   }
 }

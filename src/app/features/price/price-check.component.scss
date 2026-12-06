@@ -36,6 +36,30 @@
     color: var(--muted);
   }
 }
+.zoom-controls {
+  display: flex;
+  gap: 2px;
+  margin-inline-end: 4px;
+}
+.zoom-button {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    border-color: var(--copper-2);
+  }
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
 .x {
   width: 22px;
   height: 22px;

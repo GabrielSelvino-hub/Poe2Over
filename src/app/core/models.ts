@@ -142,6 +142,7 @@ export interface AppConfig {
     showSeller: boolean;
     accountName: string;
     defaultAll: boolean;
+    overlaySize?: number;
   };
   macros: { items: ChatMacro[] };
   updates: { autoCheck: boolean };

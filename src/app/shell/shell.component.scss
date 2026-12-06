@@ -181,7 +181,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 22px;
+  flex-wrap: wrap;
+  gap: 4px 22px;
   padding: 8px 34px 10px;
   border-top: 1px solid var(--line);
   font-size: var(--fs-sm);
@@ -209,6 +210,11 @@
       color: var(--copper-2);
     }
   }
+}
+
+.app-version {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
 }
 
 .reason {

@@ -17,6 +17,12 @@
         }
       </div>
     }
+    <div class="zoom-controls">
+      <button class="zoom-button" type="button" (click)="resizeOverlay(-10)" [disabled]="overlaySize() <= minSize"
+        [title]="'price.zoomOut' | t" [attr.aria-label]="'price.zoomOut' | t">−</button>
+      <button class="zoom-button" type="button" (click)="resizeOverlay(10)" [disabled]="overlaySize() >= maxSize"
+        [title]="'price.zoomIn' | t" [attr.aria-label]="'price.zoomIn' | t">+</button>
+    </div>
     <button class="pin" [class.on]="pinned()" (click)="togglePin()" [title]="(pinned() ? 'price.unpin' : 'price.pin') | t" aria-label="pin">
       <svg viewBox="0 0 16 16" width="13" height="13"><path d="M9.5 1.5l5 5-1.4 1.4-1-.3-2.6 2.6.3 2.2-1.2 1.2-2.7-2.7L2 14.2 1.8 14l3.3-3.4L2.4 7.9l1.2-1.2 2.2.3 2.6-2.6-.3-1z" fill="currentColor"/></svg>
     </button>

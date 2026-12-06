@@ -1205,6 +1205,8 @@ export const PT_BR: Record<string, string> = {
   'settings.hk.priceLocked': 'Checar preço: sem fechar sozinho',
   'price.title': 'Preço',
   'price.league': 'Liga',
+  'price.zoomOut': 'Diminuir tamanho e fonte',
+  'price.zoomIn': 'Aumentar tamanho e fonte',
   'price.close': 'Fechar (Esc)',
   'price.pin': 'Fixar a janela (para tirar print): ela só fecha pelo × ou Esc',
   'price.unpin': 'Desafixar a janela',

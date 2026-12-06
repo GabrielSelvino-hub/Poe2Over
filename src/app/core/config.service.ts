@@ -21,7 +21,7 @@ export const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-export const CONFIG_VERSION = 9;
+export const CONFIG_VERSION = 10;
 
 export const DEFAULT_CONFIG: AppConfig = {
   version: CONFIG_VERSION,
@@ -65,7 +65,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     coreCurrency: 'exalted',
     showSeller: false,
     accountName: '',
-    defaultAll: false,
+    defaultAll: true,
   },
   macros: {
     items: [
@@ -77,7 +77,7 @@ export const DEFAULT_CONFIG: AppConfig = {
       { id: 'm-deaths', label: 'Mortes', command: '/deaths' },
     ],
   },
-  itemInfo: { enabled: true, omnikey: true },
+  itemInfo: { enabled: false, omnikey: true },
   updates: { autoCheck: false },
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: 1.1 },
   window: { escMenu: true, startMinimized: false, disableGpu: false },
@@ -252,6 +252,10 @@ export class ConfigService {
         social: { ...DEFAULT_CONFIG.social, ...(cfg.social ?? {}) },
       };
       await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 10) {
+      // Apply the new default once to existing profiles. Later choices are kept.
+      cfg = { ...cfg, version: 10, price: { ...cfg.price, defaultAll: true } };
     }
     if (!cfg.regex.seeded) {
       const lg = cfg.ui.lang;

@@ -399,10 +399,23 @@ export class PriceCheckComponent implements AfterViewInit, OnDestroy {
     this.ro?.disconnect();
   }
 
+  protected readonly minSize = 80;
+  protected readonly maxSize = 150;
+  protected readonly overlaySize = computed(() => {
+    const size = this.cfg.config().price.overlaySize;
+    if (typeof size !== 'number' || !Number.isFinite(size)) return 100;
+    return Math.max(this.minSize, Math.min(this.maxSize, size));
+  });
+
+  protected resizeOverlay(step: number): void {
+    const size = Math.max(this.minSize, Math.min(this.maxSize, this.overlaySize() + step));
+    if (size !== this.overlaySize()) this.cfg.patch('price', { overlaySize: size });
+  }
+
   /** Drag the window by the top bar (pinned or not). A click without moving is still a click. */
   protected barDown(e: MouseEvent): void {
     const t = e.target as HTMLElement | null;
-    if (e.button !== 0 || t?.closest('.pin, .x, .lg-menu')) return;
+    if (e.button !== 0 || t?.closest('.pin, .x, .lg-menu, .zoom-controls')) return;
     const sx = e.screenX;
     const sy = e.screenY;
     let moved = false;

@@ -77,6 +77,9 @@
         }
       </div>
     }
+    @if (up.current) {
+      <span class="st-item app-version muted">{{ 'help.version' | t: { v: up.current } }}</span>
+    }
   }
 </footer>
 

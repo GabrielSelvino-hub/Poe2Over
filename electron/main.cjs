@@ -68,7 +68,9 @@ function macroWidth() {
 /** Price window: a bit smaller than the other overlays (it has a lot of content). */
 function priceZoom() {
   // Font ~7% larger (text is small in game); the width in design px shrinks by the same ratio.
-  return overlayZoom() * PRICE_FONT_BOOST;
+  const size = config?.price?.overlaySize;
+  const scale = Number.isFinite(size) ? Math.max(80, Math.min(150, size)) / 100 : 1;
+  return overlayZoom() * PRICE_FONT_BOOST * scale;
 }
 const PRICE_FONT_BOOST = 1.07;
 function priceWidth() {
@@ -233,7 +235,7 @@ function registerOverlayProtocol() {
 }
 
 function overlayUrl(hash, host = 'overlay') {
-  if (DEV_URL) return `${DEV_URL.replace('localhost', host === 'item' ? '[::1]' : '127.0.0.1')}/#/${hash}`;
+  if (DEV_URL) return `${DEV_URL}/#/${hash}`;
   return `gde://${host}/index.html#/${hash}`;
 }
 
@@ -337,7 +339,7 @@ function trackGameForOverlays(inGame) {
     overlayCoolTimer = null;
     if (overlaysWarm) return;
     overlaysWarm = true;
-    if (config?.itemInfo?.enabled !== false && !itemWin) createItemWindow();
+    if (config?.itemInfo?.enabled === true && !itemWin) createItemWindow();
     if (config?.price?.enabled !== false && !priceWin) createPriceWindow();
   } else if (overlaysWarm && !overlayCoolTimer) {
     overlayCoolTimer = setTimeout(() => {
@@ -1089,10 +1091,19 @@ function hideItem() {
 /* Price check (modeled on Exiled Exchange 2)                          */
 /* ------------------------------------------------------------------ */
 
+// Dev overlays share localhost, so keep the price zoom separate from the other windows.
+const priceWebPreferences = {
+  preload: path.join(__dirname, 'preload.cjs'),
+  contextIsolation: true,
+  nodeIntegration: false,
+  sandbox: true,
+  ...(DEV_URL ? { partition: 'price-overlay' } : {}),
+};
+
 function createPriceWindow() {
   priceWin = new BrowserWindow({
     width: priceWidth(),
-    height: priceState.height,
+    height: priceHeight(),
     show: false,
     frame: false,
     transparent: true,
@@ -1103,7 +1114,7 @@ function createPriceWindow() {
     alwaysOnTop: true,
     fullscreenable: false,
     backgroundColor: '#00000000',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: priceWebPreferences,
   });
   priceWin.setAlwaysOnTop(true, 'screen-saver');
   // When typing ends, give focus back to the game (the window becomes non-focusable again).
@@ -1134,7 +1145,7 @@ function createPriceTipWindow() {
     alwaysOnTop: true,
     fullscreenable: false,
     backgroundColor: '#00000000',
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+    webPreferences: priceWebPreferences,
   });
   priceTipWin.setAlwaysOnTop(true, 'screen-saver');
   priceTipWin.setIgnoreMouseEvents(true);
@@ -1149,11 +1160,11 @@ function placePriceTip() {
   if (!priceTipWin || priceTipWin.isDestroyed() || !priceWin || priceWin.isDestroyed()) return;
   const b = priceWin.getBounds();
   const { bounds } = screen.getDisplayNearestPoint({ x: b.x + Math.round(b.width / 2), y: b.y + 10 });
-  const w = priceTipWidth();
+  const w = Math.min(priceTipWidth(), bounds.width);
   const h = Math.min(Math.round(priceTip.height * priceZoom()), bounds.height - 12);
   const left = b.x - bounds.x >= w + 8;
   const x = left ? b.x - w - 4 : b.x + b.width + 4;
-  let y = b.y + Math.round(priceTip.rowTop) - 8;
+  let y = b.y + Math.round(priceTip.rowTop * priceZoom()) - 8;
   y = Math.max(bounds.y + 6, Math.min(y, bounds.y + bounds.height - h - 6));
   priceTipWin.setBounds({ x: Math.round(Math.min(Math.max(bounds.x, x), bounds.x + bounds.width - w)), y: Math.round(y), width: w, height: h });
 }
@@ -1170,12 +1181,16 @@ function hidePriceTip() {
  * (cursor on the right half → window left of the right panel; otherwise right of the left panel).
  * The game panel is 986/1600 of the screen height.
  */
+function priceHeight() {
+  return Math.max(120, Math.min(1600, Math.round(priceState.height * priceZoom())));
+}
+
 function placePriceWindow() {
   if (!priceWin) return;
   const c = priceState.anchor;
   const { bounds } = screen.getDisplayNearestPoint(c);
-  const w = priceWidth();
-  const h = Math.min(priceState.height, bounds.height - 12);
+  const w = Math.min(priceWidth(), bounds.width);
+  const h = Math.min(priceHeight(), bounds.height - 12);
   const panel = Math.round(bounds.height * (986 / 1600));
   const x = c.x - bounds.x > bounds.width / 2 ? bounds.x + bounds.width - panel - w : bounds.x + panel;
   const y = bounds.y + 6;
@@ -1183,10 +1198,11 @@ function placePriceWindow() {
   if (priceState.moved) {
     const m = priceState.moved;
     const d = screen.getDisplayNearestPoint({ x: m.x, y: m.y }).bounds;
-    const mh = Math.min(priceState.height, d.height - 12);
-    return priceWin.setBounds({ x: Math.round(Math.min(Math.max(d.x, m.x), d.x + d.width - w)), y: Math.round(Math.min(Math.max(d.y, m.y), d.y + d.height - mh)), width: w, height: mh });
+    const mw = Math.min(priceWidth(), d.width);
+    const mh = Math.min(priceHeight(), d.height - 12);
+    return priceWin.setBounds({ x: Math.round(Math.min(Math.max(d.x, m.x), d.x + d.width - mw)), y: Math.round(Math.min(Math.max(d.y, m.y), d.y + d.height - mh)), width: mw, height: mh });
   }
-  priceWin.setBounds({ x: Math.round(Math.max(bounds.x, x)), y, width: w, height: h });
+  priceWin.setBounds({ x: Math.round(Math.min(Math.max(bounds.x, x), bounds.x + bounds.width - w)), y, width: w, height: h });
 }
 
 /** Dragging the price window by the top bar: it follows the cursor until the button is released. */
@@ -1407,7 +1423,7 @@ async function clipboardTickInner() {
           showPrice(text, pend.locked);
           return;
         }
-        if (config?.itemInfo?.enabled !== false) {
+        if (config?.itemInfo?.enabled === true) {
           showItem(text);
           return;
         }
@@ -1428,7 +1444,7 @@ async function clipboardTickInner() {
 }
 
 function startClipboardWatch() {
-  const enabled = config?.itemInfo?.enabled !== false || config?.price?.enabled !== false;
+  const enabled = config?.itemInfo?.enabled === true || config?.price?.enabled !== false || !!socialCaptureMode;
   if (enabled && !clipTimer) {
     // Does not read the clipboard content when starting (GGG policy: only on a player action in the game). The Windows
     // sequence number is enough to ignore what had been copied before.
@@ -1933,15 +1949,22 @@ function registerIpc() {
     if (prev?.ui?.lang !== config?.ui?.lang) applyLang();
     if (prev?.log?.file !== config?.log?.file || prev?.log?.character !== config?.log?.character) startWatcher();
     if (JSON.stringify(prev?.hotkeys) !== JSON.stringify(config?.hotkeys) || prev?.itemInfo?.omnikey !== config?.itemInfo?.omnikey || prev?.price?.enabled !== config?.price?.enabled) registerHotkeys();
+    if (prev?.itemInfo?.enabled && !config?.itemInfo?.enabled) hideItem();
     startClipboardWatch();
     if (prev?.hud?.scale !== config?.hud?.scale) {
-      for (const w of [hudWin, itemWin, macroWin, regexWin, priceWin, priceTipWin]) applyZoom(w);
+      for (const w of [hudWin, itemWin, macroWin, regexWin]) applyZoom(w);
       if (hudWin) {
         const b = hudWin.getBounds();
         const size = hudSize();
         hudWin.setBounds({ x: b.x, y: b.y + b.height - size.height, ...size });
         saveHudPosition();
       }
+    }
+    if (prev?.hud?.scale !== config?.hud?.scale || prev?.price?.overlaySize !== config?.price?.overlaySize) {
+      applyZoom(priceWin);
+      applyZoom(priceTipWin);
+      if (priceState.visible) placePriceWindow();
+      if (priceTip.shown) placePriceTip();
     }
     syncObsServer(prev);
     if (prev?.ui?.appScale !== config?.ui?.appScale && mainWin && !mainWin.isDestroyed()) mainWin.webContents.setZoomFactor(appZoom());
@@ -2107,7 +2130,7 @@ function registerIpc() {
   // Only runs on a player click; the item text goes to the browser and from there to craftofexile.com.
   ipcMain.on('item:craft', (_e, text) => openCraftOfExile(String(text ?? '')));
   ipcMain.on('price:size', (_e, height) => {
-    priceState.height = Math.max(120, Math.min(1600, Math.round((Number(height) || 400) * priceZoom())));
+    priceState.height = Number(height) || 400;
     if (priceState.visible) placePriceWindow();
   });
   ipcMain.on('price:close', () => hidePrice());
@@ -2152,7 +2175,7 @@ function registerIpc() {
     }
     if (priceTip.hideTimer) clearTimeout(priceTip.hideTimer);
     priceTip.hideTimer = null;
-    priceTip.rowTop = Math.max(0, Number(rowTop) || 0) * priceZoom();
+    priceTip.rowTop = Math.max(0, Number(rowTop) || 0);
     send(priceTipWin, 'price:tip', item);
     placePriceTip();
     if (!priceTip.shown) {
@@ -2216,6 +2239,7 @@ function registerIpc() {
   ipcMain.handle('social:request', (_e, opts) => social?.request(opts || {}));
   ipcMain.on('social:capture-mode', (_e, mode) => {
     socialCaptureMode = mode === 'gear' || mode === 'stash' || mode === 'loan' ? mode : null;
+    startClipboardWatch();
   });
   ipcMain.handle('social:deeplink-consume', () => {
     const dl = pendingDeepLink;

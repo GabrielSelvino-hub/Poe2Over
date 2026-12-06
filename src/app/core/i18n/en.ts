@@ -1203,6 +1203,8 @@ export const EN: Record<string, string> = {
   'settings.hk.priceLocked': 'Price check: without auto-hide',
   'price.title': 'Price',
   'price.league': 'League',
+  'price.zoomOut': 'Decrease window and text size',
+  'price.zoomIn': 'Increase window and text size',
   'price.close': 'Close (Esc)',
   'price.pin': 'Pin the window (for screenshots): it only closes with × or Esc',
   'price.unpin': 'Unpin the window',

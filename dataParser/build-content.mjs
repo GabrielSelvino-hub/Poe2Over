@@ -13,10 +13,10 @@ const at = (...p) => path.join(root, ...p);
 const BUILD_KEYS = ['format', 'order', 'id', 'name', 'class', 'ascendancy', 'skill', 'summary', 'summaryEn', 'purposes', 'languages', 'creator', 'image', 'status', 'league', 'playstyle', 'damage', 'investment', 'difficulty', 'difficultyEn', 'links'];
 const BUILD_REQUIRED = ['name', 'class', 'ascendancy', 'skill', 'summary', 'summaryEn', 'creator'];
 const CREATOR_KEYS = ['id', 'name', 'youtube', 'twitch', 'mobalytics', 'maxroll'];
-const GUIDE_KEYS = ['format', 'order', 'notes', 'id', 'title', 'category', 'level', 'desc', 'readMin', 'cover', 'about', 'chapters'];
+const GUIDE_KEYS = ['format', 'order', 'notes', 'id', 'title', 'category', 'level', 'desc', 'creator', 'readMin', 'cover', 'about', 'chapters'];
 const CATEGORIES = ['campanha', 'endgame', 'farm', 'crafting', 'economia'];
 const LEVELS = ['iniciante', 'intermediario', 'avancado'];
-const BLOCKS = ['p', 'rarity', 'cur', 'flow', 'callout', 'table', 'image', 'code', 'tree', 'goto', 'links'];
+const BLOCKS = ['p', 'h', 'rarity', 'cur', 'flow', 'callout', 'table', 'image', 'code', 'tree', 'goto', 'links'];
 
 export function buildContent({ write = true } = {}) {
   const errors = [];
@@ -85,12 +85,14 @@ export function buildContent({ write = true } = {}) {
   const guide = (folder, file, g) => {
     const where = `${folder}/${file}`;
     unknown(where, g, GUIDE_KEYS);
-    for (const k of ['title', 'category', 'level', 'desc', 'readMin', 'chapters']) if (!g[k]) fail(where, `falta "${k}"`);
+    for (const k of ['title', 'category', 'level', 'desc', 'creator', 'readMin', 'chapters']) if (!g[k]) fail(where, `falta "${k}"`);
+    if (g.creator && !creators.some((c) => c.id === g.creator)) fail(where, `criador "${g.creator}" não existe em content/creators`);
     if (g.category && !CATEGORIES.includes(g.category)) fail(where, `categoria desconhecida "${g.category}"`);
     if (g.level && !LEVELS.includes(g.level)) fail(where, `dificuldade desconhecida "${g.level}"`);
     const blocks = (id, list) =>
       (list ?? []).map((x) => {
         if (!BLOCKS.includes(x.t)) fail(where, `${id}: bloco desconhecido "${x.t}"`);
+        if (['p', 'h', 'callout'].includes(x.t) && !String(x.text ?? '').trim()) fail(where, `${id}: bloco "${x.t}" sem texto`);
         return x.t === 'image' ? { ...x, src: image(where, folder, x.src) } : x;
       });
     const chapters = (g.chapters ?? []).map((c) => ({ ...c, blocks: blocks(c.id, c.blocks) }));
@@ -130,6 +132,7 @@ export function buildContent({ write = true } = {}) {
     const b = readJson(at(folder, 'en.json'));
     if (!a || !b) continue;
     if (a.id !== id || b.id !== id) fail(folder, `o "id" dos dois arquivos tem de ser igual ao nome da pasta (${id})`);
+    if (a.creator !== b.creator) fail(folder, 'o "creator" tem de ser igual em pt.json e en.json');
     parity(folder, a, b);
     guides.push({ id, order: a.order, pt: guide(folder, 'pt.json', a), en: guide(folder, 'en.json', b) });
   }

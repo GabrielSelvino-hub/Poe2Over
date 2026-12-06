@@ -89,12 +89,12 @@
 }
 
 .hero {
-  width: 50%;
-  min-width: min(100%, 18rem);
+  width: 100%;
   overflow: hidden;
   border-radius: 20px;
   border: 1px solid var(--line);
-  aspect-ratio: 12 / 5;
+  /* Full width at the same height as before (half width, 12:5): the image is cropped, never stretched. */
+  aspect-ratio: 24 / 5;
 }
 
 .hero img {
@@ -161,4 +161,67 @@
   grid-template-columns: 14.5rem minmax(0, 1fr);
   gap: 28px;
   align-items: start;
+}
+
+/* Creator of the guide on step 00, same look as the build details */
+.creator {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin: var(--space-sm) 0 var(--space-md);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #15110d;
+}
+
+.creator small {
+  display: block;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.creator b {
+  font-family: var(--font-body);
+  font-size: var(--fs-lg);
+  color: #f4ebde;
+}
+
+.creator .csoc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.creator .ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  cursor: pointer;
+}
+
+.creator .ghost:hover {
+  border-color: var(--copper-dim);
+}
+
+.creator .ghost svg {
+  fill: currentColor;
+}
+
+.creator .ghost.yt {
+  color: #ff4a3a;
+}
+
+.creator .ghost.tw {
+  color: #b38bff;
 }

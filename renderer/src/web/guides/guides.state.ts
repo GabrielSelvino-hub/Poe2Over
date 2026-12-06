@@ -1,6 +1,8 @@
 // Shared state of the Guides tab: filters, saved lists, the open guide and chapter.
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { bridge } from '../background/bridge';
 import { DataService } from '../background/data.service';
+import { BuildsService, type BuildCreator } from '../builds/builds.service';
 import { I18n } from '../i18n/i18n';
 import { type Guide, type GuideCategory, type GuideLevel } from './guide-types';
 import { guidesFor } from './guides-index';
@@ -28,6 +30,8 @@ export type View = 'all' | 'fav' | 'later' | 'recent';
 export class GuidesState {
   private game = inject(DataService);
   private i18n = inject(I18n);
+  /** Creators come from the same catalog as the Builds tab (data/builds.json). */
+  private builds = inject(BuildsService);
 
   readonly all = computed(() => guidesFor(this.i18n.lang()));
 
@@ -41,6 +45,8 @@ export class GuidesState {
 
   readonly cat = signal<GuideCategory | 'all'>('all');
   readonly level = signal<GuideLevel | null>(null);
+  /** Creator filter ('' = everyone). */
+  readonly creatorId = signal('');
   readonly view = signal<View>('all');
   progress: Record<string, number> = this.loadProgress();
   readonly saved = signal<Saved>(this.loadSaved());
@@ -88,6 +94,16 @@ export class GuidesState {
   toggle(list: 'fav' | 'later', id: string, ev?: Event): void {
     ev?.stopPropagation();
     this.saved.update((s) => ({ ...s, [list]: s[list].includes(id) ? s[list].filter((i) => i !== id) : [...s[list], id] }));
+  }
+
+  creator(id: string): BuildCreator | undefined {
+    return this.builds.creator(id);
+  }
+
+  /** Opens a creator link in the browser without opening the guide card behind it. */
+  link(url: string, ev?: Event): void {
+    ev?.stopPropagation();
+    if (url) void bridge.files.openExternal(url);
   }
 
   /** Splits "text **bold** text" into pieces, without using innerHTML. */

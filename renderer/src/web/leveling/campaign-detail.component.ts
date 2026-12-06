@@ -63,6 +63,8 @@ export class CampaignDetailComponent {
   protected resetGuide(): void {
     if (!confirm(this.i18n.t('campaign.resetConfirm'))) return;
     this.guide.reset();
+    // Starting the guide over is a new run, so the timer goes back to zero too.
+    this.timer.reset();
     this.state.showCurrentAct();
   }
 }

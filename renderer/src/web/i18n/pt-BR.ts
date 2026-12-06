@@ -333,6 +333,8 @@ export const PT_BR: Record<string, string> = {
   'guides.emptyLater': 'Nada para ler mais tarde. Marque o marcador de um guia para ele aparecer aqui.',
   'guides.emptyRecent': 'Os guias que você abrir aparecem aqui.',
   'guides.clear': 'Limpar filtros',
+  'guides.by': 'Guia feito por',
+  'guides.creatorHelp': 'Filtrar por criador',
   'guides.addFav': 'Favoritar',
   'guides.delFav': 'Remover dos favoritos',
   'guides.addLater': 'Ler mais tarde',
@@ -425,7 +427,7 @@ export const PT_BR: Record<string, string> = {
   'campaign.youAreHere': 'Você está aqui',
   'campaign.goTo': 'Ir para esta etapa',
   'campaign.reset': 'Recomeçar guia',
-  'campaign.resetConfirm': 'Voltar o guia para o início da campanha?',
+  'campaign.resetConfirm': 'Voltar o guia para o início da campanha? O timer também volta a zero.',
   'campaign.end': 'Fim da campanha',
   'campaign.step': 'Etapa {n} de {total}',
 

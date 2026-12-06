@@ -1,6 +1,7 @@
 // Library: card of one guide.
 import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
+import { TWITCH_PATH, YOUTUBE_PATH } from '../ui/brand-paths';
 import { IconComponent } from '../ui/icon.component';
 import { type Guide } from './guide-types';
 import { GuidesState } from './guides.state';
@@ -16,6 +17,8 @@ import { GuidesState } from './guides.state';
 export class GuideCardComponent {
   protected readonly state = inject(GuidesState);
   @Input({ required: true }) g!: Guide;
+  protected readonly youtubePath = YOUTUBE_PATH;
+  protected readonly twitchPath = TWITCH_PATH;
 
   protected open(g: Guide): void {
     this.state.openId.set(g.id);

@@ -33,6 +33,14 @@
   line-height: 1.55;
 }
 
+.chap .sub {
+  margin: 8px 0 0;
+  font-family: var(--font-body);
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  color: #f4ebde;
+}
+
 .chap .para b {
   color: #f0dcb4;
   font-weight: 600;
@@ -267,4 +275,9 @@
   width: 100%;
   border: 1px solid var(--line);
   border-radius: 16px;
+}
+
+.gtable b {
+  color: #f0dcb4;
+  font-weight: 600;
 }

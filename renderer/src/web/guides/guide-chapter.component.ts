@@ -45,7 +45,7 @@ export class GuideChapterComponent {
    */
   protected cols(n: number, rows: string[][]): string {
     if (n > 2) return `minmax(3.5rem, 0.45fr) repeat(${n - 1}, minmax(0, 1fr))`;
-    const avg = (i: number): number => (rows.reduce((sum, r) => sum + (r[i]?.length ?? 0), 0) || 1) / (rows.length || 1);
+    const avg = (i: number): number => (rows.reduce((sum, r) => sum + (r[i]?.replaceAll('**', '').length ?? 0), 0) || 1) / (rows.length || 1);
     return avg(1) > avg(0) * 2 ? '1fr 2.4fr' : '1.6fr 1fr';
   }
 

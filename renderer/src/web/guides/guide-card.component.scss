@@ -126,3 +126,53 @@
 .g-card .g-foot .read {
   color: var(--copper-2);
 }
+
+/* Creator line, same look as the Builds cards */
+.g-card .g-by {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-sm);
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-sm);
+}
+
+.g-card .g-by .who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+}
+
+.g-card .g-by .soc {
+  display: inline-flex;
+  gap: 4px;
+  min-height: 26px;
+}
+
+.g-card .g-by .soc button {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.g-card .g-by .soc button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.g-card .g-by svg {
+  fill: currentColor;
+}
+
+.g-card .g-by .yt {
+  color: #ff4a3a;
+}
+
+.g-card .g-by .tw {
+  color: #9146ff;
+}

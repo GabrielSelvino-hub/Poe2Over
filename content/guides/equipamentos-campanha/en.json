@@ -6,6 +6,7 @@
   "readMin": 5,
   "cover": "cover.webp",
   "desc": "No need to swap weapons all the time. See which swaps really make a difference.",
+  "creator": "zahduk",
   "about": [
     {
       "t": "p",
@@ -235,8 +236,8 @@
               "Go with Semi-Strict, the one suggested for beginners. The stricter it is, the less shows up. Very Strict and above only when you are well geared"
             ],
             [
-              "3. Download",
-              "Download the filter and put the file in Documents > My Games > Path of Exile 2 OR use online sync and FilterBlade itself imports the filter into the game for you"
+              "3. Sync",
+              "Use online sync: FilterBlade sends the filter straight to your account and it shows up in the game. This way you can also adjust the filter in the Loot Filter tab of Guia do Exilado (step by step in the Loot filter guide)"
             ],
             [
               "4. Turn it on in game",
@@ -247,12 +248,12 @@
         {
           "t": "callout",
           "kind": "good",
-          "text": "**Want bows to stand out more?** On FilterBlade, search for \"bow\", open **Campaign Magic & Normal, Bows** and click **Edit visuals and sounds**. Change it however you like and download the filter again. This applies to all normal and magic bows in the campaign."
+          "text": "**Want bows to stand out more?** On FilterBlade, search for \"bow\", open **Campaign Magic & Normal, Bows** and click **Edit visuals and sounds**. Change it however you like and sync the filter again. This applies to all normal and magic bows in the campaign."
         },
         {
           "t": "callout",
           "kind": "info",
-          "text": "**Tip:** new patch or new league? Download the filter again to keep it up to date."
+          "text": "**Tip:** new patch or new league? Sync the filter again to keep it up to date."
         }
       ]
     },

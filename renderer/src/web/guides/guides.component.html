@@ -46,6 +46,29 @@
         @if (state.isAbout()) {
           <h1 class="g-title">{{ state.loc(g.title) }}</h1>
           <p class="rmin"><app-icon name="timer" [size]="15" /> {{ g.readMin }} {{ 'guides.readMin' | t }}</p>
+          @let c = state.creator(g.creator);
+          @if (c) {
+            <div class="creator">
+              <div class="cwho">
+                <small>{{ 'guides.by' | t }}</small>
+                <b>{{ c.name }}</b>
+              </div>
+              <div class="csoc">
+                @if (c.youtube) {
+                  <button class="ghost yt" (click)="state.link(c.youtube)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="youtubePath" /></svg> YouTube</button>
+                }
+                @if (c.twitch) {
+                  <button class="ghost tw" (click)="state.link(c.twitch)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="twitchPath" /></svg> Twitch</button>
+                }
+                @if (c.mobalytics) {
+                  <button class="ghost" (click)="state.link(c.mobalytics)"><app-icon name="route" [size]="16" /> Mobalytics</button>
+                }
+                @if (c.maxroll) {
+                  <button class="ghost" (click)="state.link(c.maxroll)"><app-icon name="route" [size]="16" /> Maxroll</button>
+                }
+              </div>
+            </div>
+          }
         }
 
       <app-guide-chapter />

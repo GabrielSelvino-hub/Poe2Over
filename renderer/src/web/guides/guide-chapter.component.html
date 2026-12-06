@@ -19,6 +19,9 @@
                   }
                 </p>
               }
+              @case ('h') {
+                <h3 class="sub">{{ state.loc(b.text) }}</h3>
+              }
               @case ('rarity') {
                 <div class="rarities">
                   @for (r of b.items; track r.name) {
@@ -68,13 +71,25 @@
                 <div class="gtable" [style.--cols]="cols(b.head.length, b.rows)">
                   <div class="tr head">
                     @for (h of b.head; track h) {
-                      <span>{{ state.loc(h) }}</span>
+                      <span>
+                        @for (s of state.segs(h); track $index) {
+                          @if (s.b) {
+                            <b>{{ s.t }}</b>
+                          } @else {{{ s.t }}}
+                        }
+                      </span>
                     }
                   </div>
                   @for (row of b.rows; track $index) {
                     <div class="tr">
                       @for (cell of row; track $index) {
-                        <span>{{ state.loc(cell) }}</span>
+                        <span>
+                          @for (s of state.segs(cell); track $index) {
+                            @if (s.b) {
+                              <b>{{ s.t }}</b>
+                            } @else {{{ s.t }}}
+                          }
+                        </span>
                       }
                     </div>
                   }

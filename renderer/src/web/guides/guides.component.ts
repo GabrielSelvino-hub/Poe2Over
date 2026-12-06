@@ -9,6 +9,7 @@ import { GuideFiltersComponent } from './guide-filters.component';
 import { GuideIconsService } from './guide-icons.service';
 import { GuideTocComponent } from './guide-toc.component';
 import { GUIDE_CATEGORIES, type Guide, type GuideBlock } from './guide-types';
+import { TWITCH_PATH, YOUTUBE_PATH } from '../ui/brand-paths';
 import { GuidesState, KEY, KEY2, View } from './guides.state';
 import { plainText } from '../background/plain-text';
 
@@ -16,6 +17,7 @@ import { plainText } from '../background/plain-text';
 function blockText(b: GuideBlock): string {
   switch (b.t) {
     case 'p':
+    case 'h':
     case 'callout':
       return b.text;
     case 'rarity':
@@ -53,6 +55,8 @@ export class GuidesComponent {
   protected readonly state = inject(GuidesState);
 
   private i18n = inject(I18n);
+  protected readonly youtubePath = YOUTUBE_PATH;
+  protected readonly twitchPath = TWITCH_PATH;
 
   /** Top tabs (one choice): Favorites, Read later, All, the categories and, at the right end, History. */
   protected readonly tabs = computed<PageHeadTab[]>(() => {
@@ -74,13 +78,13 @@ export class GuidesComponent {
     this.state.cat.set(saved ? 'all' : (id as never));
   }
 
-  /** Searchable text of each guide (title, description, chapters and content), without accents. */
+  /** Searchable text of each guide (title, description, creator, chapters and content), without accents. */
   private readonly index = computed(
     () =>
       new Map<string, string>(
         this.state.all().map((g) => [
           g.id,
-          plainText([g.title, g.desc, ...(g.about ?? []).map(blockText), ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
+          plainText([g.title, g.desc, this.state.creator(g.creator)?.name ?? '', ...(g.about ?? []).map(blockText), ...g.chapters.map((c) => [c.title, c.intro ?? '', ...c.blocks.map(blockText)].join(' '))].join(' ')),
         ]),
       ),
   );
@@ -89,12 +93,14 @@ export class GuidesComponent {
     const words = plainText(this.state.query().trim()).split(/\s+/).filter(Boolean);
     const cat = this.state.cat();
     const lvl = this.state.level();
+    const who = this.state.creatorId();
     const view = this.state.view();
     const s = this.state.saved();
     const idx = this.index();
     const list = this.state.all().filter((g) => {
       if (cat !== 'all' && g.category !== cat) return false;
       if (lvl && g.level !== lvl) return false;
+      if (who && g.creator !== who) return false;
       if (view === 'fav' && !s.fav.includes(g.id)) return false;
       if (view === 'later' && !s.later.includes(g.id)) return false;
       if (view === 'recent' && !s.recent.includes(g.id)) return false;
@@ -106,7 +112,7 @@ export class GuidesComponent {
 
   /** Empty library text: search or level hide everything, or the list/category itself is empty. */
   protected readonly emptyKey = computed(() => {
-    if (this.state.query().trim() || this.state.level()) return 'guides.empty';
+    if (this.state.query().trim() || this.state.level() || this.state.creatorId()) return 'guides.empty';
     const view = this.state.view();
     if (view === 'fav') return 'guides.emptyFav';
     if (view === 'later') return 'guides.emptyLater';

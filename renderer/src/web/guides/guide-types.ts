@@ -20,6 +20,8 @@ export interface CurrencyRow {
 
 export type GuideBlock =
   | { t: 'p'; text: string }
+  /** Subtitle inside a chapter (e.g. "How does the Atlas work?"). */
+  | { t: 'h'; text: string }
   | { t: 'rarity'; items: { cls: 'normal' | 'magic' | 'rare' | 'unique'; name: string; desc: string }[] }
   | { t: 'cur'; items: CurrencyRow[] }
   | { t: 'flow'; before: ItemCard; cur: string; curName: string; after: ItemCard; note: string }
@@ -51,6 +53,8 @@ export interface Guide {
   category: GuideCategory;
   level: GuideLevel;
   desc: string;
+  /** Id of the content creator (content/creators/<id>.json, the same list as the Builds tab). */
+  creator: string;
   readMin: number;
   /** Library cover image (path in renderer/public/). */
   cover?: string;

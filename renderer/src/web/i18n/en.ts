@@ -333,6 +333,8 @@ export const EN: Record<string, string> = {
   'guides.emptyLater': 'Nothing to read later. Bookmark a guide to see it here.',
   'guides.emptyRecent': 'The guides you open show up here.',
   'guides.clear': 'Clear filters',
+  'guides.by': 'Guide by',
+  'guides.creatorHelp': 'Filter by creator',
   'guides.addFav': 'Favorite',
   'guides.delFav': 'Remove from favorites',
   'guides.addLater': 'Read later',
@@ -425,7 +427,7 @@ export const EN: Record<string, string> = {
   'campaign.youAreHere': 'You are here',
   'campaign.goTo': 'Go to this step',
   'campaign.reset': 'Restart guide',
-  'campaign.resetConfirm': 'Reset the guide to the start of the campaign?',
+  'campaign.resetConfirm': 'Reset the guide to the start of the campaign? The timer goes back to zero too.',
   'campaign.end': 'End of campaign',
   'campaign.step': 'Step {n} of {total}',
 

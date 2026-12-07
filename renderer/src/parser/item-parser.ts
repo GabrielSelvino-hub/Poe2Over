@@ -4,8 +4,8 @@
  * - Ctrl+Alt+C: advanced text, with { Prefix Modifier "Name" (Tier: N) — Tags } headers and 45(40-49) ranges.
  */
 
-export type Rarity = 'Normal' | 'Magic' | 'Rare' | 'Unique' | 'Currency' | 'Gem' | string;
-export type ModKind = 'prefix' | 'suffix' | 'implicit' | 'unique' | 'rune' | 'enchant' | 'desecrated' | 'explicit';
+type Rarity = 'Normal' | 'Magic' | 'Rare' | 'Unique' | 'Currency' | 'Gem' | string;
+type ModKind = 'prefix' | 'suffix' | 'implicit' | 'unique' | 'rune' | 'enchant' | 'desecrated' | 'explicit';
 
 export interface ModPart {
   text?: string;
@@ -15,7 +15,7 @@ export interface ModPart {
   shown?: string;
 }
 
-export type ModOrigin = 'crafted' | 'desecrated' | 'fractured' | 'essence' | 'corrupted' | null;
+type ModOrigin = 'crafted' | 'desecrated' | 'fractured' | 'essence' | 'corrupted' | null;
 
 export interface ItemMod {
   kind: ModKind;

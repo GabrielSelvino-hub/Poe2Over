@@ -39,10 +39,13 @@ export class CampaignDetailComponent {
 
   /** The step's area has layout drawings (same as the Alt+L overlay): shows the button that opens them. */
   protected readonly hasLayouts = computed(() => !!this.layouts.of(normalizeAreaId(this.step()?.area)));
-  /** Area whose layouts dialog is open; it resets (closes) whenever the step moves to another area. */
+  /**
+   * Area whose layouts dialog is open; it resets (closes) only when the step moves to another area. The step is rebuilt
+   * on every config save (a turned drawing is one), so the same area must keep the dialog open.
+   */
   protected readonly layoutsArea = linkedSignal<string | undefined, string | null>({
     source: () => this.step()?.area,
-    computation: () => null,
+    computation: (area, prev) => (prev && prev.source === area ? prev.value : null),
   });
 
   constructor() {

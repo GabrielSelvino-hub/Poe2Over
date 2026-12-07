@@ -8,7 +8,7 @@ export type HotkeyName = keyof AppConfig['hotkeys'];
 
 /**
  * Hotkey field: click and press the key; Esc, Backspace or Delete clear it. Saves into hotkeys.<name>.
- * `single`: a key read inside an open overlay (one key, no Ctrl/Alt/Shift, saved by physical key, e.g. "Q", "=", "Up").
+ * `single`: a key read inside an open overlay (one key, no Ctrl/Alt/Shift, saved as Windows names it, e.g. "Q", "=", "Up"; see singleKeyName).
  */
 @Component({
   selector: 'app-hotkey-field',

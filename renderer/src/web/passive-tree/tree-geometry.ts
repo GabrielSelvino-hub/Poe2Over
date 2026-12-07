@@ -46,7 +46,7 @@ const ANGLES_40 = [
 const DEG = Math.PI / 180;
 
 /** Angle of a slot on an orbit, in radians (0 = up, clockwise). `table` = tree.json's orbitAnglesByOrbit row when it has one. */
-export function orbitAngle(skillsPerOrbit: number, index: number, table?: readonly number[]): number {
+function orbitAngle(skillsPerOrbit: number, index: number, table?: readonly number[]): number {
   if (table && Number.isFinite(table[index])) return table[index];
   if (skillsPerOrbit === 16) return (ANGLES_16[index] ?? 0) * DEG;
   if (skillsPerOrbit === 40) return (ANGLES_40[index] ?? 0) * DEG;
@@ -126,27 +126,4 @@ export function nodeKind(node: GeoNode): NodeKind {
 export function visibleIn(node: GeoNode, ascendancy: string | null): boolean {
   if (node.onlyImage) return false;
   return ascendancy ? node.ascendancy === ascendancy : !node.ascendancy;
-}
-
-export interface Bounds {
-  minX: number;
-  minY: number;
-  maxX: number;
-  maxY: number;
-}
-
-/** Box around points (null for none). */
-export function boundsOf(points: readonly Point[]): Bounds | null {
-  if (!points.length) return null;
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const p of points) {
-    minX = Math.min(minX, p.x);
-    minY = Math.min(minY, p.y);
-    maxX = Math.max(maxX, p.x);
-    maxY = Math.max(maxY, p.y);
-  }
-  return { minX, minY, maxX, maxY };
 }

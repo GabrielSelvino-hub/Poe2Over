@@ -187,4 +187,4 @@ function resizeStashWindow() {
 // Held key down (even while the page is still loading) counts as open: another overlay opening lets it go.
 overlayExclusive.registerOverlay('stash', { isOpen: () => stashState.held || stashState.visible, close: hideStash, isShown: isStashOpen });
 
-Object.assign(exports, { createStashWindow, showStash, hideStash, isStashOpen, resizeStashWindow, registerStashIpc });
+Object.assign(exports, { showStash, hideStash, isStashOpen, resizeStashWindow, registerStashIpc });

@@ -7,7 +7,7 @@
 import { connector, nodeKind, nodePosition, visibleIn, type GeoTree, type NodeKind, type Point, type Segment } from './tree-geometry';
 import { edgeState, stateMap, type NodeState, type TreeDiff } from './tree-diff';
 
-export interface SceneNode {
+interface SceneNode {
   id: number;
   x: number;
   y: number;
@@ -15,7 +15,7 @@ export interface SceneNode {
   state: NodeState;
 }
 
-export interface SceneEdge {
+interface SceneEdge {
   seg: Segment;
   state: NodeState;
 }

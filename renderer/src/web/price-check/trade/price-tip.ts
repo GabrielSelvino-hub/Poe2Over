@@ -40,7 +40,7 @@ export interface TradeItem {
 }
 
 /** The site returns the modifier as text (old format) or as an object { description, mods: [{ tier }] }. */
-export type TradeMod = string | { description?: string; text?: string; mods?: { tier?: string }[] };
+type TradeMod = string | { description?: string; text?: string; mods?: { tier?: string }[] };
 
 interface TradeProp {
   name: string;
@@ -48,7 +48,7 @@ interface TradeProp {
   displayMode?: number;
 }
 
-export type TipKind = 'prop' | 'req' | 'socket' | 'enchant' | 'rune' | 'implicit' | 'explicit' | 'fractured' | 'desecrated' | 'crafted' | 'state' | 'desc' | 'flavour';
+type TipKind = 'prop' | 'req' | 'socket' | 'enchant' | 'rune' | 'implicit' | 'explicit' | 'fractured' | 'desecrated' | 'crafted' | 'state' | 'desc' | 'flavour';
 
 export interface TipLine {
   kind: TipKind;

@@ -17,6 +17,9 @@ const GUIDE_KEYS = ['format', 'order', 'notes', 'id', 'title', 'category', 'leve
 const CATEGORIES = ['campanha', 'endgame', 'farm', 'crafting', 'economia'];
 const LEVELS = ['iniciante', 'intermediario', 'avancado'];
 const BLOCKS = ['p', 'h', 'rarity', 'cur', 'flow', 'callout', 'table', 'image', 'code', 'tree', 'goto', 'links'];
+/** Lists and fields each block type needs (renderer/src/web/guides/guide-types.ts). */
+const BLOCK_LISTS = { rarity: ['items'], cur: ['items'], links: ['items'], table: ['head', 'rows'] };
+const BLOCK_FIELDS = { flow: ['before', 'after', 'cur'], code: ['label', 'pattern'], goto: ['label', 'route'], image: ['src'] };
 
 export function buildContent({ write = true } = {}) {
   const errors = [];
@@ -86,6 +89,8 @@ export function buildContent({ write = true } = {}) {
     const where = `${folder}/${file}`;
     unknown(where, g, GUIDE_KEYS);
     for (const k of ['title', 'category', 'level', 'desc', 'creator', 'readMin', 'chapters']) if (!g[k]) fail(where, `falta "${k}"`);
+    // The reader steps through the chapters: an empty list would leave it with nothing to show.
+    if (Array.isArray(g.chapters) && !g.chapters.length) fail(where, 'o guia precisa de pelo menos um capítulo');
     if (g.creator && !creators.some((c) => c.id === g.creator)) fail(where, `criador "${g.creator}" não existe em content/creators`);
     if (g.category && !CATEGORIES.includes(g.category)) fail(where, `categoria desconhecida "${g.category}"`);
     if (g.level && !LEVELS.includes(g.level)) fail(where, `dificuldade desconhecida "${g.level}"`);
@@ -93,6 +98,10 @@ export function buildContent({ write = true } = {}) {
       (list ?? []).map((x) => {
         if (!BLOCKS.includes(x.t)) fail(where, `${id}: bloco desconhecido "${x.t}"`);
         if (['p', 'h', 'callout'].includes(x.t) && !String(x.text ?? '').trim()) fail(where, `${id}: bloco "${x.t}" sem texto`);
+        // Fields the reader uses without checking (a missing list would break the whole Guides tab, not just this guide).
+        for (const k of BLOCK_LISTS[x.t] ?? []) if (!Array.isArray(x[k])) fail(where, `${id}: bloco "${x.t}" sem a lista "${k}"`);
+        for (const k of BLOCK_FIELDS[x.t] ?? []) if (!x[k]) fail(where, `${id}: bloco "${x.t}" sem "${k}"`);
+        if (x.t === 'links' && Array.isArray(x.items)) for (const l of x.items) if (!/^https:\/\/\S+$/.test(l?.url ?? '')) fail(where, `${id}: todo link precisa começar com https://`);
         return x.t === 'image' ? { ...x, src: image(where, folder, x.src) } : x;
       });
     const chapters = (g.chapters ?? []).map((c) => ({ ...c, blocks: blocks(c.id, c.blocks) }));
@@ -114,13 +123,13 @@ export function buildContent({ write = true } = {}) {
       c.blocks.forEach((x, j) => {
         const y = d.blocks[j];
         if (x.t !== y.t) return fail(where, `bloco ${j + 1} é ${x.t} em português e ${y.t} em inglês`);
-        const lists = { table: ['head', 'rows'], cur: ['items'], links: ['items'] }[x.t] ?? [];
+        const lists = BLOCK_LISTS[x.t] ?? [];
         const missing = lists.find((k) => !Array.isArray(x[k]) || !Array.isArray(y[k]));
         if (missing) return fail(where, `falta "${missing}" no bloco ${j + 1}`);
         if (x.t === 'table' && (x.rows.length !== y.rows.length || x.head.length !== y.head.length)) fail(where, `tabela ${j + 1} com tamanho diferente`);
         if (x.t === 'code' && (x.pattern !== y.pattern || x.patternPt !== y.patternPt)) fail(where, `a busca do bloco ${j + 1} não pode mudar entre idiomas`);
         if (x.t === 'goto' && x.route !== y.route) fail(where, `o atalho do bloco ${j + 1} não pode mudar entre idiomas`);
-        if (x.t === 'cur' && x.items.length !== y.items.length) fail(where, `lista de currencies ${j + 1} com tamanho diferente`);
+        if ((x.t === 'cur' || x.t === 'rarity') && x.items.length !== y.items.length) fail(where, `lista do bloco ${j + 1} com tamanho diferente`);
         if (x.t === 'links' && x.items.map((l) => l.url).join() !== y.items.map((l) => l.url).join()) fail(where, 'links diferentes no inglês');
       });
     });
@@ -133,6 +142,8 @@ export function buildContent({ write = true } = {}) {
     if (!a || !b) continue;
     if (a.id !== id || b.id !== id) fail(folder, `o "id" dos dois arquivos tem de ser igual ao nome da pasta (${id})`);
     if (a.creator !== b.creator) fail(folder, 'o "creator" tem de ser igual em pt.json e en.json');
+    // A cover in one language only would show the placeholder to the other language's readers.
+    if (!a.cover !== !b.cover) fail(folder, 'a capa ("cover") tem de estar em pt.json e en.json');
     parity(folder, a, b);
     guides.push({ id, order: a.order, pt: guide(folder, 'pt.json', a), en: guide(folder, 'en.json', b) });
   }

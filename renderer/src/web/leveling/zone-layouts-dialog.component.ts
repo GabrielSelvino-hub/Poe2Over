@@ -19,7 +19,7 @@ import { ZoneLayoutsViewComponent } from './zone-layouts-view.component';
           @if (canGoBack()) {
             <button class="btn small ghost" type="button" (click)="view()?.back()"><app-icon name="arrowLeft" [size]="15" /> {{ 'zl.back' | t }}</button>
           }
-          <button #closeBtn class="x" type="button" (click)="closed.emit()" [attr.aria-label]="'help.close' | t">×</button>
+          <button #closeBtn class="x" type="button" (click)="closed.emit()" [attr.aria-label]="'widget.close' | t">×</button>
         </header>
         <div class="body">
           <app-zone-layouts-view [areaId]="areaId()" [remember]="false" [large]="true" />

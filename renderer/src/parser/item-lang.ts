@@ -41,7 +41,7 @@ export function buildStatTexts(ptStats: { entries: { id: string; text: string }[
   return { pt: read(ptStats), en: read(enStats) };
 }
 
-export interface StatCand {
+interface StatCand {
   pt: string;
   en: string;
   re?: RegExp;

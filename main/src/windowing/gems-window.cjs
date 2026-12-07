@@ -422,6 +422,7 @@ function isGemsShown() {
   return gemsState.visible;
 }
 
-overlayExclusive.registerOverlay('gems', { isOpen: isGemsOpen, close: closeGems, isPinned: isGemsPinned });
+// isShown: a card still loading counts as open (Esc cancels it) but not as on screen, so that Esc still reaches the game.
+overlayExclusive.registerOverlay('gems', { isOpen: isGemsOpen, close: closeGems, isPinned: isGemsPinned, isShown: isGemsShown });
 
-Object.assign(exports, { createGemsWindow, onGemCopied, onUncutCopied, routeEnabled, closeGems, isGemsOpen, isGemsShown, isGemsPinned, resizeGemsWindow, registerGemsIpc });
+Object.assign(exports, { onGemCopied, onUncutCopied, routeEnabled, closeGems, isGemsOpen, isGemsShown, isGemsPinned, resizeGemsWindow, registerGemsIpc });

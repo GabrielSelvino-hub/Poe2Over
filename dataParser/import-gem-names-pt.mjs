@@ -10,7 +10,8 @@ import path from 'node:path';
 
 const PAGES = ['Skill_Gems', 'Support_Gems', 'Spirit_Gems', 'Lineage_Supports'];
 const UA = { 'User-Agent': 'guia-do-exilado-data-import (open source)' };
-const OUT = path.resolve('renderer/public/data/gem-names-pt.json');
+// From the script's own folder, so running it from another folder still writes into the app's data.
+const OUT = path.resolve(import.meta.dirname, '..', 'renderer/public/data/gem-names-pt.json');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const htmlArg = process.argv.indexOf('--html');

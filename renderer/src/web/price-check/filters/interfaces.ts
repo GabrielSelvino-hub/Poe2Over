@@ -2,7 +2,7 @@
 export type Listing = 'securable' | 'available' | 'online' | 'any';
 
 /** Filter type: item modifier, base property (defense/damage) or waystone property. */
-export type StatKind = 'stat' | 'prop' | 'map';
+type StatKind = 'stat' | 'prop' | 'map';
 
 export interface StatFilter {
   key: string;
@@ -72,7 +72,7 @@ export interface NumFilter {
 }
 
 /** Search rarity: exact (normal/magic/rare) or "any non-unique". */
-export type RarityOption = 'normal' | 'magic' | 'rare' | 'nonunique' | 'unique';
+type RarityOption = 'normal' | 'magic' | 'rare' | 'nonunique' | 'unique';
 
 /** How long ago the listing was posted (site "indexed" filter). */
 export type ListedOption = '' | '1day' | '3days' | '1week' | '2weeks' | '1month' | '2months';
@@ -118,7 +118,7 @@ export interface ItemFilterState {
 /** Filter preset: "pseudo" (default, summed mods) or "base" (base price: ilvl, implicits and high tier mods). */
 export type PricePreset = 'pseudo' | 'base';
 
-export type PriceMode = 'bulk' | 'search' | 'unsupported';
+type PriceMode = 'bulk' | 'search' | 'unsupported';
 
 export interface PricePlan {
   mode: PriceMode;

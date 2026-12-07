@@ -40,6 +40,8 @@ function createHudWindow() {
   if (shared.config?.hud?.posV === 3 && shared.config?.hud?.pos) {
     const savedH = shared.config.hud.posH || 134;
     if (savedH !== hudSize().height) pos = { x: pos.x, y: pos.y - (hudSize().height - savedH) };
+    // A place saved with a smaller HUD (or another screen) must not leave the HUD partly off the screen.
+    pos = { x: clampHudX(pos.x, hudSize().width, { ...pos, ...hudSize() }), y: pos.y };
   }
   shared.hudWin = new BrowserWindow({
     ...hudSize(),

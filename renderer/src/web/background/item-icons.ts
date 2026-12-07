@@ -4,7 +4,7 @@
  */
 
 /** File name of an item picture: same rule as the import script. */
-export function itemSlug(name: string): string {
+function itemSlug(name: string): string {
   return name
     .replace(/['’]/g, '')
     .replace(/[^A-Za-z0-9-]+/g, '_')

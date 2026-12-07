@@ -80,7 +80,7 @@ function occurs(others: string, piece: string, before = '', after = ''): boolean
 const toRegex = (token: string, dec = false): string => token.replace(/[+()[\]{}*?]/g, '\\$&').replace(/#/g, dec ? '[\\d.]+' : '\\d+');
 
 /** A token: the piece of the (cleaned) line and where it is anchored. */
-export interface Token {
+interface Token {
   from: number;
   to: number;
   start: boolean;

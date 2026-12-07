@@ -12,7 +12,7 @@ export interface AreaInfo {
   levelMax?: number;
 }
 
-export type StepTag = 'optional';
+type StepTag = 'optional';
 
 /** Quest reward: items in English as in game ("100 Gold, Uncut Support Gem"). */
 export interface QuestReward {
@@ -24,7 +24,7 @@ export interface QuestReward {
 /** Optional: text in pt-BR, English version and items (names in English, as in game). */
 export type GuideOptional = string | { text: string; en?: string; items?: string; reward?: QuestReward; /** Own area: when entering it, the HUD shows this optional instead of the main one. */ area?: string };
 
-export interface GuideStep {
+interface GuideStep {
   id: string;
   area: string;
   kind: StepKind;
@@ -38,7 +38,7 @@ export interface GuideStep {
   tags?: StepTag[];
 }
 
-export interface GuideAct {
+interface GuideAct {
   act: number;
   draft?: boolean;
   steps: GuideStep[];

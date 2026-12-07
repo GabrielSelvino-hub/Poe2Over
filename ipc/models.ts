@@ -144,7 +144,8 @@ export interface AppConfig {
    * Zone layouts over the game (drawings of the current area, opened by the player's key). pos = where the player dragged it;
    * pinned = the thumbtack is on (only × or the key close it). Both are changed only by the main process.
    */
-  layouts: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean };
+  /** turns: drawings turned/flipped by the player ("<area> <drawing>" -> quarter turns 0-3 and flip), shared by the Alt+L overlay and the Campaign tab. */
+  layouts: { enabled: boolean; pos?: { x: number; y: number } | null; pinned?: boolean; turns?: Record<string, { r: number; f: boolean }> };
 
   // Phase 1 features: each one only changes its own section (keep the blank lines between slots).
   // --- slot: anoints ---

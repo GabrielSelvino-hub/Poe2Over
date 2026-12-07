@@ -29,13 +29,13 @@ export const EMOTION_ITEMS: Readonly<Record<string, string>> = {
  * Reforging makes one emotion from three of the one before it. Exile-UI (PoE2) only does it for targets below
  * Melancholy (0-based index < 10), so the three Potent emotions are never made, and Ire, having nothing before it, neither.
  */
-export const REFORGE_BELOW = 10;
+const REFORGE_BELOW = 10;
 /** Emotions needed to make one of the next. */
-export const REFORGE_COST = 3;
+const REFORGE_COST = 3;
 /** Highest count accepted for one emotion (typed or read from a stack). */
 export const MAX_COUNT = 99_999;
 /** The game's search field takes at most this many characters. */
-export const SEARCH_MAX = 250;
+const SEARCH_MAX = 250;
 
 export interface AnointData {
   id: number;

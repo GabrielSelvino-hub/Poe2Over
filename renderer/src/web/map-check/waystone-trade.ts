@@ -15,7 +15,7 @@ export type CorruptedState = FlagState;
 /** Currency id of the trade site (static "Currency" group, e.g. "chaos", "exalted", "divine"). */
 export type PriceCurrency = string;
 export const DEFAULT_PRICE_CURRENCY = 'chaos';
-export type ListingStatus = 'securable' | 'available' | 'online' | 'any';
+type ListingStatus = 'securable' | 'available' | 'online' | 'any';
 
 export interface WaystoneTradeOptions {
   tierMin?: number;

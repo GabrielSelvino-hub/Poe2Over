@@ -291,4 +291,4 @@ function registerObsIpc() {
   ipcMain.handle('obs:status', () => ({ running: !!shared.obs?.running, port: shared.obs?.port || 0, error: shared.obs?.error || '' }));
 }
 
-Object.assign(exports, { obsMirrorTick, startObs, stopObsMirror, syncObsServer, registerObsIpc });
+Object.assign(exports, { startObs, stopObsMirror, syncObsServer, registerObsIpc });

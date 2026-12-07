@@ -224,4 +224,4 @@ function registerRunesIpc() {
 
 overlayExclusive.registerOverlay('runes', { isOpen: isRunesOpen, close: closeRunes, isPinned: isRunesPinned });
 
-Object.assign(exports, { createRunesWindow, toggleRunes, closeRunes, isRunesOpen, isRunesPinned, isRunesFocused, isRunesFocusMoving, resizeRunesWindow, registerRunesIpc });
+Object.assign(exports, { toggleRunes, closeRunes, isRunesOpen, isRunesPinned, isRunesFocused, isRunesFocusMoving, resizeRunesWindow, registerRunesIpc });

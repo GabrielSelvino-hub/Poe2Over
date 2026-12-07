@@ -288,8 +288,10 @@ export class TreeOverlayComponent implements AfterViewInit, OnDestroy {
     this.loading.set(true);
     const res = await this.pob.pob2Tree(version);
     if (seq !== this.loadSeq) return;
+    if (res.ok) this.trees.set(version, res.data);
+    // The player stepped to a tree of another version meanwhile: that load shows its own tree, not this late reply.
+    if ((this.spec()?.treeVersion ?? '') !== version) return;
     if (!res.ok) return this.fail(messageKey(res.code), res.error);
-    this.trees.set(version, res.data);
     this.tree.set(res.data);
     this.loading.set(false);
   }

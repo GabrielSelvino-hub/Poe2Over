@@ -1,9 +1,9 @@
 /** Guide model: a guide has chapters, and each chapter is a list of blocks. */
 
-export type ItemRarity = 'normal' | 'magic' | 'rare';
+type ItemRarity = 'normal' | 'magic' | 'rare';
 
 /** Illustrative item card (never game art: only text and rarity colors). */
-export interface ItemCard {
+interface ItemCard {
   name: string;
   rarity: ItemRarity;
   mods: string[];
@@ -11,7 +11,7 @@ export interface ItemCard {
   empty?: string;
 }
 
-export interface CurrencyRow {
+interface CurrencyRow {
   /** English name of the currency (used to find the icon on poe.ninja). Empty = no icon. */
   cur: string;
   name: string;

@@ -3,7 +3,7 @@ import { I18n } from '../i18n/i18n';
 
 export type BuildPurpose = 'league-start' | 'endgame';
 export type ContentLang = 'pt-BR' | 'en';
-export type BuildStatus = 'current' | 'waiting' | 'old';
+type BuildStatus = 'current' | 'waiting' | 'old';
 
 export interface BuildCreator {
   id: string;
@@ -14,10 +14,10 @@ export interface BuildCreator {
   maxroll: string;
 }
 
-export type BuildLinkType = 'mobalytics' | 'maxroll' | 'video' | 'pob';
+type BuildLinkType = 'mobalytics' | 'maxroll' | 'video' | 'pob';
 
 /** A creator guide/link for the build (e.g. "Leveling guide" on Mobalytics). */
-export interface BuildLink {
+interface BuildLink {
   type: BuildLinkType;
   label: string;
   labelEn?: string;

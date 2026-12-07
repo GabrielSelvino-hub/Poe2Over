@@ -246,10 +246,4 @@ function gemsInfo(pobPath) {
   }
 }
 
-/** Forgets the cached data (the player picked another PoB2 folder). */
-function clearPob2Cache() {
-  cache.clear();
-  discoveredPath = null;
-}
-
-Object.assign(exports, { treeJson, anointRecipes, gemsInfo, parseGemsLua, treeVersions, clearPob2Cache });
+Object.assign(exports, { treeJson, anointRecipes, gemsInfo, parseGemsLua });

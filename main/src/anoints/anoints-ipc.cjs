@@ -103,7 +103,8 @@ async function bringGame() {
  * @returns {Promise<{ ok: boolean, reason?: 'invalid' | 'busy' | 'copy-failed' | 'no-game' }>}
  */
 async function searchInGame(text) {
-  if (typeof text !== 'string' || !text || text.length > SEARCH_MAX || /[\r\n]/.test(text)) return { ok: false, reason: 'invalid' };
+  // One plain line within the game's limit (no control characters), same rule as the gems search.
+  if (typeof text !== 'string' || !text || text.length > SEARCH_MAX || /[\u0000-\u001f\u007f]/.test(text)) return { ok: false, reason: 'invalid' };
   if (searching || Date.now() - lastSearchAt < CLICK_GAP_MS) return { ok: false, reason: 'busy' };
   searching = true;
   lastSearchAt = Date.now();
@@ -151,4 +152,4 @@ function registerAnointsIpc() {
   clipboardWatch.registerItemRoute('emotion', takeEmotionStack, emotionRouteEnabled);
 }
 
-Object.assign(exports, { registerAnointsIpc, takeEmotionStack, searchInGame, staleStock });
+Object.assign(exports, { registerAnointsIpc, searchInGame, staleStock });

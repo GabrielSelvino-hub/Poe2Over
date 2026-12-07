@@ -7,7 +7,7 @@ import type { SelectOption } from '../ui/select.component';
 import { tabIds, validTab, type StashTabsData } from './stash-layout';
 
 /** Fine offset allowed, in game pixels (a few pixels are enough; more means the wrong tab or resolution). */
-export const STASH_OFFSET_MAX = 40;
+const STASH_OFFSET_MAX = 40;
 const MIN_MAX = 100000;
 /** How long the Restore button shows its confirmation (same as the other overlays' Restore). */
 const RESTORED_MS = 1800;

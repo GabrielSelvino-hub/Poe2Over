@@ -1,6 +1,6 @@
 /** Craft simulator types. The data (renderer/public/data/craft/*.json) comes from PoE2DB (dataParser/import-poe2db-craft.mjs). */
 
-export interface CraftBase {
+interface CraftBase {
   name: string;
   pt: string;
   img: string;
@@ -63,7 +63,7 @@ export interface CraftSocket {
   pt: string;
 }
 
-export interface CraftSource {
+interface CraftSource {
   id: string;
   title: { en: string; pt: string };
   rows: CraftRow[];

@@ -3,7 +3,7 @@ import { ALARM_PRESETS, swapName } from '../background/default-names';
 import { I18n } from '../i18n/i18n';
 import type { UiLang } from '../background/models';
 
-export type AlarmState = 'running' | 'paused' | 'ringing';
+type AlarmState = 'running' | 'paused' | 'ringing';
 
 export interface Alarm {
   id: string;
@@ -35,7 +35,7 @@ export interface Note {
   tasks?: NoteTask[];
 }
 
-export interface NoteTask {
+interface NoteTask {
   id: string;
   text: string;
   done: boolean;

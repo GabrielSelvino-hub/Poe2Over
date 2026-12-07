@@ -384,4 +384,4 @@ function resizeTreeWindow() {
 
 overlayExclusive.registerOverlay('tree', { isOpen: isTreeOpen, close: closeTree, isPinned: isTreePinned });
 
-Object.assign(exports, { createTreeWindow, toggleTree, closeTree, isTreeOpen, setTreeGameFocus, resizeTreeWindow, registerTreeIpc });
+Object.assign(exports, { toggleTree, closeTree, isTreeOpen, setTreeGameFocus, resizeTreeWindow, registerTreeIpc });

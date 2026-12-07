@@ -4,7 +4,7 @@
  * scripts/test-zone-layouts.mjs).
  */
 
-export type LabelTone = 'white' | 'grey' | 'cyan' | 'green' | 'yellow';
+type LabelTone = 'white' | 'grey' | 'cyan' | 'green' | 'yellow';
 
 /** Text written on a drawing; box in the 600 px drawing; {..} = highlighted part; [[Name]] = official game name. */
 export interface LayoutLabel {
@@ -51,7 +51,7 @@ export function normalizeAreaId(id: string | null | undefined): string {
 }
 
 /** Numbers first (1, 2, 10), then letters (x = other layouts, y = generic). */
-export function compareVariants(a: string, b: string): number {
+function compareVariants(a: string, b: string): number {
   return a.localeCompare(b, 'en', { numeric: true });
 }
 
@@ -64,7 +64,7 @@ export function childrenOf(variants: readonly string[], parent: string): string[
 }
 
 /** Level of a variant ('1' = 1, '1_2' = 2). */
-export function depthOf(id: string): number {
+function depthOf(id: string): number {
   return id ? id.split('_').length : 0;
 }
 
@@ -74,7 +74,7 @@ export function isLegend(id: string): boolean {
 }
 
 /** The legend of a level, if the area has one. */
-export function legendAt(variants: readonly string[], depth: number): string | null {
+function legendAt(variants: readonly string[], depth: number): string | null {
   return variants.find((v) => isLegend(v) && depthOf(v) === depth) ?? null;
 }
 
@@ -168,7 +168,15 @@ export interface Turn {
   f: boolean;
 }
 
-export function turnCss(t: Turn | undefined): string {
-  if (!t || (!t.r && !t.f)) return '';
-  return `rotate(${(t.r % 4) * 90}deg)${t.f ? ' scaleX(-1)' : ''}`;
+/** A saved turn as a valid one (the config file can be edited by hand): bad values mean no turn. */
+export function asTurn(t: unknown): Turn {
+  const v = (t ?? {}) as Partial<Record<keyof Turn, unknown>>;
+  const r = Number.isInteger(v.r) ? (((v.r as number) % 4) + 4) % 4 : 0;
+  return { r, f: v.f === true };
+}
+
+export function turnCss(saved: Turn | undefined): string {
+  const t = asTurn(saved);
+  if (!t.r && !t.f) return '';
+  return `rotate(${t.r * 90}deg)${t.f ? ' scaleX(-1)' : ''}`;
 }

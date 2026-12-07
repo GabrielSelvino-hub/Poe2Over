@@ -101,7 +101,8 @@ function registerAppIpc() {
         const b = shared.hudWin.getBounds();
         const size = hudSize();
         // A new layout keeps the HUD centered where it was (the bar is much wider than the panel); the bottom edge stays put.
-        const x = layoutChanged ? hudWindow.clampHudX(b.x + Math.round((b.width - size.width) / 2), size.width, b) : b.x;
+        // Any new size is kept inside the screen (a bigger bar or size up to 200% would run off the right edge).
+        const x = hudWindow.clampHudX(layoutChanged ? b.x + Math.round((b.width - size.width) / 2) : b.x, size.width, b);
         shared.hudWin.setBounds({ x, y: b.y + b.height - size.height, ...size });
         hudWindow.saveHudPosition();
       }

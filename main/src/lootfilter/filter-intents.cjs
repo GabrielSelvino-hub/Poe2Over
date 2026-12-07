@@ -273,4 +273,4 @@ function applyIntents(filter, intents) {
   return { filter: current, unresolved };
 }
 
-Object.assign(exports, { validateIntent, applyIntents, ACTION_RULES, THRESHOLD_KEYS });
+Object.assign(exports, { validateIntent, applyIntents, THRESHOLD_KEYS });

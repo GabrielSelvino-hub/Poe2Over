@@ -1,11 +1,15 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ConfigService } from '../background/config.service';
 import { DataService } from '../background/data.service';
 import { I18n, TPipe } from '../i18n/i18n';
 import { IconComponent } from '../ui/icon.component';
 import { ZoneLayoutsIndexService } from './zone-layouts-index.service';
-import { labelView, normalizeAreaId, pickKey, trimOldest, turnCss, validPath, variantNumber, viewOf, type LabelView, type Turn } from './zone-layouts';
+import { asTurn, labelView, normalizeAreaId, pickKey, trimOldest, turnCss, validPath, variantNumber, viewOf, type LabelView, type Turn } from './zone-layouts';
 
-/** Remembered choices and turns live in the window's own storage. */
+/**
+ * Remembered choices (per map, overlay only) live in the window's own storage. Turns live in the config: the overlay
+ * (gde://layouts) and the main window (file://) have separate storages, and the config reaches every window.
+ */
 const STORE_KEY = 'gde.zoneLayouts.v1';
 const MAX_PICKS = 300;
 const MAX_TURNS = 400;
@@ -14,7 +18,6 @@ const PER_ROW = 3;
 
 interface Store {
   picks: Record<string, string[]>;
-  turns: Record<string, Turn>;
 }
 
 interface Tile {
@@ -31,9 +34,9 @@ interface Tile {
 function readStore(): Store {
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') as Partial<Store>;
-    return { picks: raw.picks && typeof raw.picks === 'object' ? raw.picks : {}, turns: raw.turns && typeof raw.turns === 'object' ? raw.turns : {} };
+    return { picks: raw.picks && typeof raw.picks === 'object' ? raw.picks : {} };
   } catch {
-    return { picks: {}, turns: {} };
+    return { picks: {} };
   }
 }
 
@@ -53,6 +56,7 @@ function readStore(): Store {
 })
 export class ZoneLayoutsViewComponent {
   private data = inject(DataService);
+  private cfg = inject(ConfigService);
   private i18n = inject(I18n);
   private idx = inject(ZoneLayoutsIndexService);
 
@@ -69,6 +73,8 @@ export class ZoneLayoutsViewComponent {
   readonly large = input(false);
 
   private readonly store = signal<Store>(readStore());
+  /** Turned/flipped drawings, the same in the overlay and in the Campaign tab. */
+  private readonly turns = computed<Record<string, Turn>>(() => this.cfg.config().layouts?.turns ?? {});
   /** Choice of a view that does not remember it. */
   private readonly localPath = signal<string[]>([]);
 
@@ -88,7 +94,7 @@ export class ZoneLayoutsViewComponent {
     const path = this.path();
     const view = viewOf(lay.variants, path[path.length - 1] ?? '');
     const lang = this.i18n.lang() === 'en' ? 'en' : 'pt';
-    const turns = this.store().turns;
+    const turns = this.turns();
     const area = this.area();
     const tile = (id: string, legend: boolean): Tile => {
       const labels = (lay.labels?.[id] ?? []).map((l) => labelView(l, lang, (en) => this.data.gameName(en)));
@@ -119,12 +125,6 @@ export class ZoneLayoutsViewComponent {
     this.large() ? null : `repeat(${Math.min(PER_ROW, Math.max(1, this.tiles().length))}, auto)`,
   );
 
-  /** Another window (overlay or main window) changed the saved choices or turns: show them here too. */
-  @HostListener('window:storage', ['$event'])
-  onStorage(ev: StorageEvent): void {
-    if (ev.key === STORE_KEY) this.store.set(readStore());
-  }
-
   constructor() {
     this.idx.load();
     this.data.load().catch(() => undefined);
@@ -142,15 +142,15 @@ export class ZoneLayoutsViewComponent {
 
   protected turn(t: Tile, ev: Event, what: 'rotate' | 'flip'): void {
     ev.stopPropagation();
+    // Before the config is read, a save would write the defaults over the player's settings.
+    if (!this.cfg.loaded()) return;
     const k = `${this.area()} ${t.id}`;
-    // Fresh copy: the overlay and the main window may share this storage.
-    const base = readStore();
-    const cur = base.turns[k] ?? { r: 0, f: false };
+    const cur = asTurn(this.turns()[k]);
     const next: Turn = what === 'rotate' ? { r: (cur.r + 1) % 4, f: cur.f } : { r: cur.r, f: !cur.f };
-    const turns = { ...base.turns };
+    const turns = { ...this.turns() };
     delete turns[k];
     if (next.r || next.f) turns[k] = next;
-    this.save({ ...base, turns: trimOldest(turns, MAX_TURNS) });
+    this.cfg.patch('layouts', { turns: trimOldest(turns, MAX_TURNS) });
   }
 
   private savePath(path: string[]): void {
@@ -158,11 +158,10 @@ export class ZoneLayoutsViewComponent {
       this.localPath.set(path);
       return;
     }
-    const base = readStore();
-    const picks = { ...base.picks };
+    const picks = { ...readStore().picks };
     delete picks[this.key()];
     if (path.length) picks[this.key()] = path;
-    this.save({ ...base, picks: trimOldest(picks, MAX_PICKS) });
+    this.save({ picks: trimOldest(picks, MAX_PICKS) });
   }
 
   private save(s: Store): void {

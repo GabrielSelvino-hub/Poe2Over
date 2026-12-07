@@ -22,7 +22,7 @@ export interface Group {
 }
 
 /** Modifier row ready to show on the item card. */
-export interface ModView {
+interface ModView {
   uid: number;
   text: string;
   tier: number;

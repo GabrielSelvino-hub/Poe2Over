@@ -6,7 +6,7 @@
 // one box plus the gap, or the previous y). A tab inside a stash folder sits 47 reference pixels lower.
 
 /** One slot as in renderer/public/data/stash-tabs.json (1440p units; x/y null = continue the row). */
-export interface StashSlotDef {
+interface StashSlotDef {
   x: number | null;
   y: number | null;
   w: number;
@@ -18,7 +18,7 @@ export interface StashSlotDef {
 }
 
 /** The game's own sub-tab button (rune tab: runes1, runes2, soulcores, idols). */
-export interface StashButtonDef {
+interface StashButtonDef {
   x: number | null;
   y: number | null;
   tab: string;
@@ -71,23 +71,23 @@ const REF = 1440;
 const FOLDER = 47;
 
 /** Box size in physical pixels for a client height (AHK `h // n`). */
-export function boxSize(clientH: number, tab: Pick<StashTabDef, 'box'>): number {
+function boxSize(clientH: number, tab: Pick<StashTabDef, 'box'>): number {
   return Math.floor(clientH / tab.box);
 }
 
 /** Gap between boxes in physical pixels (AHK `Round(h * a / b)`). */
-export function gapSize(clientH: number, tab: Pick<StashTabDef, 'gap'>): number {
+function gapSize(clientH: number, tab: Pick<StashTabDef, 'gap'>): number {
   const [a, b] = tab.gap;
   return Math.round((clientH * a) / b);
 }
 
 /** x of a reference coordinate: Exile-UI formats the ratio to 10 decimals before multiplying. */
-export function scaleX(x: number, clientH: number, ref = REF): number {
+function scaleX(x: number, clientH: number, ref = REF): number {
   return Math.floor(Number((x / ref).toFixed(10)) * clientH);
 }
 
 /** y of a reference coordinate (with the folder offset already added by the caller). */
-export function scaleY(y: number, clientH: number, ref = REF): number {
+function scaleY(y: number, clientH: number, ref = REF): number {
   return Math.floor((y / ref) * clientH);
 }
 
@@ -136,13 +136,13 @@ export function layoutTab(tab: StashTabDef, clientH: number, opts: LayoutOptions
 export type CoreCurrency = 'exalted' | 'chaos';
 
 /** Value in the core currency (exalted or chaos) of a price in Divine; null when the rate is unknown. */
-export function inCore(div: number, rates: Record<string, number>, core: CoreCurrency): number | null {
+function inCore(div: number, rates: Record<string, number>, core: CoreCurrency): number | null {
   const per = rates[core];
   return per && Number.isFinite(per) ? div * per : null;
 }
 
 /** Same rule as the price check: from 0.8 Divine up in Divine, below that in the core currency. */
-export const DIVINE_FROM = 0.8;
+const DIVINE_FROM = 0.8;
 
 export interface PriceText {
   n: string;
@@ -150,7 +150,7 @@ export interface PriceText {
 }
 
 /** Rounds like the price check: whole from 100, one decimal from 10, two below. */
-export function roundPrice(n: number): number {
+function roundPrice(n: number): number {
   return n >= 100 ? Math.round(n) : n >= 10 ? Math.round(n * 10) / 10 : Math.round(n * 100) / 100;
 }
 
@@ -180,7 +180,7 @@ export function passesMin(div: number, rates: Record<string, number>, core: Core
 }
 
 /** How many of the most valuable tags are highlighted. */
-export const BEST_COUNT = 3;
+const BEST_COUNT = 3;
 
 /** ninja ids of the most valuable slots (ties keep the stash order). */
 export function bestIds(values: { id: string; div: number }[], count = BEST_COUNT): Set<string> {

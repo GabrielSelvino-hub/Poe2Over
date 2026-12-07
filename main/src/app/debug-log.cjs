@@ -34,4 +34,4 @@ function dlog(...args) {
   }
 }
 
-Object.assign(exports, { dlog, scrubPersonal });
+Object.assign(exports, { dlog });

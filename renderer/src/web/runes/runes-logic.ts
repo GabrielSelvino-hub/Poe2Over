@@ -93,7 +93,7 @@ export function buildRows(defs: readonly RewardDef[], lines: readonly PriceLine[
 }
 
 /** Every word of the search is in the English name or in the name in the game language (no case, no accents). */
-export function matches(row: RewardRow, query: string, gameName: (en: string) => string = (en) => en): boolean {
+function matches(row: RewardRow, query: string, gameName: (en: string) => string = (en) => en): boolean {
   const words = plainText(query).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const hay = plainText(row.name + '\n' + gameName(row.name));
@@ -126,7 +126,7 @@ export function quickMatch(rows: readonly RewardRow[], query: string, gameName: 
   return known.length === 1 ? known[0] : null;
 }
 
-export function sortByUnit(rows: readonly RewardRow[]): RewardRow[] {
+function sortByUnit(rows: readonly RewardRow[]): RewardRow[] {
   return [...rows].sort((a, b) => {
     if (a.div !== null && b.div !== null) return b.div - a.div || a.name.localeCompare(b.name);
     if (a.div !== null) return -1;

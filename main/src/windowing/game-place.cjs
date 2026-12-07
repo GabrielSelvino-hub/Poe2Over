@@ -69,4 +69,4 @@ function placeOnGame(win, opts = {}) {
   return !!game;
 }
 
-Object.assign(exports, { placeOnGame, gameBounds, placementRect, ANCHORS });
+Object.assign(exports, { placeOnGame, gameBounds });

@@ -154,4 +154,4 @@ function isLayoutsOpen() {
 
 overlayExclusive.registerOverlay('layouts', { isOpen: isLayoutsOpen, close: closeLayouts, isPinned: isLayoutsPinned });
 
-Object.assign(exports, { createLayoutWindow, toggleLayouts, closeLayouts, onAreaChanged, isLayoutsOpen, isLayoutsPinned, resizeLayoutWindow, registerLayoutIpc });
+Object.assign(exports, { toggleLayouts, closeLayouts, onAreaChanged, isLayoutsOpen, isLayoutsPinned, resizeLayoutWindow, registerLayoutIpc });

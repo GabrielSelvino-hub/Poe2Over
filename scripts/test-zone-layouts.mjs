@@ -61,6 +61,10 @@ const long = zl.labelView({ box: [132, 48, 237, 101], en: 'ship', pt: 'uma tradu
 ok(long.size < ((101 - 48) * 0.95 * 100) / 600, 'tradução longa encolhe para caber');
 same(zl.turnCss({ r: 1, f: true }), 'rotate(90deg) scaleX(-1)', 'girar e espelhar');
 same(zl.turnCss({ r: 0, f: false }), '', 'sem giro');
+same(zl.turnCss({ r: 'x', f: true }), 'rotate(0deg) scaleX(-1)', 'giro inválido na config vira sem giro');
+same(zl.turnCss({ r: -1, f: false }), 'rotate(270deg)', 'giro negativo volta para 0–3');
+same(zl.turnCss('lixo'), '', 'valor que não é giro');
+same(zl.asTurn({ r: 2.5, f: 1 }), { r: 0, f: false }, 'só inteiro e true contam');
 
 // Data: index, drawings and labels.
 const indexFile = path.join(root, 'renderer', 'public', 'data', 'zone-layouts.json');

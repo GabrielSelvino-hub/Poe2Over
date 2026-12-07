@@ -12,7 +12,7 @@ import {
   suggestTitle,
   toUploadBody,
   validateDraft,
-} from '../src/app/features/clan/loot-filters.ts';
+} from '../renderer/src/web/clan/loot-filters.ts';
 
 // Synthetic fixtures only (fake ids and names, nothing is read from disk or the network).
 const draft = (over = {}) => ({

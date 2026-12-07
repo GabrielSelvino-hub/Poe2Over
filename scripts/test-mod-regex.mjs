@@ -9,10 +9,10 @@ import { registerHooks } from 'node:module';
 registerHooks({
   resolve: (spec, ctx, next) => (spec.startsWith('./') && !path.extname(spec) && ctx.parentURL?.endsWith('.ts') ? next(spec + '.ts', ctx) : next(spec, ctx)),
 });
-const { statLines, modTokens, numberAtLeast, hasMin } = await import('../src/app/features/regex/mod-regex.ts');
+const { statLines, modTokens, numberAtLeast, hasMin } = await import('../renderer/src/web/stash-search/mod-regex.ts');
 
 const root = path.resolve(import.meta.dirname, '..');
-const dir = path.join(root, 'public', 'data', 'regex');
+const dir = path.join(root, 'renderer', 'public', 'data', 'regex');
 let errors = 0;
 let checked = 0;
 const fail = (msg) => {
@@ -75,6 +75,41 @@ for (const file of fs.readdirSync(dir)) {
     }
   }
 }
+
+/* Vendor searches saved without their choices: reading the text back gives choices that rebuild exactly the same text. */
+const { buildVendorRegex, VENDOR_CLASSES, VENDOR_GROUPS } = await import('../renderer/src/web/stash-search/vendor-regex.ts');
+const { recoverVendorSel } = await import('../renderer/src/web/stash-search/vendor-regex-recover.ts');
+const allClasses = VENDOR_CLASSES.flatMap((g) => g.options.map((o) => o.id));
+const allOptions = VENDOR_GROUPS.flatMap((g) => g.options.map((o) => `${g.id}:${o.id}`));
+let seed = 7;
+const rand = (n) => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed % n);
+const pick = (list, k) => [...new Set(Array.from({ length: k }, () => list[rand(list.length)]))];
+const roundTrip = (sel, lang) => {
+  const text = buildVendorRegex({ ...sel, classes: new Set(sel.classes), options: new Set(sel.options), lang }).text;
+  if (!text) return;
+  checked++;
+  const back = recoverVendorSel(text);
+  const again = back && buildVendorRegex({ ...back, classes: new Set(back.classes), options: new Set(back.options), lang }).text;
+  if (again !== text) fail(`vendor ${lang}: não voltou para as escolhas: ${text}`);
+};
+const base = { classes: [], options: [], modMode: 'any', moveSpeed: 0, minItemLevel: 0, maxReqLevel: 0 };
+for (const lang of ['en', 'pt']) {
+  for (const c of allClasses) roundTrip({ ...base, classes: [c] }, lang);
+  for (const o of allOptions) for (const modMode of ['any', 'all']) roundTrip({ ...base, options: [o], modMode }, lang);
+  for (let i = 0; i < 1500; i++)
+    roundTrip(
+      {
+        classes: pick(allClasses, rand(4)),
+        options: pick(allOptions, rand(7)),
+        modMode: rand(2) ? 'all' : 'any',
+        moveSpeed: rand(3) ? 0 : 1 + rand(99),
+        minItemLevel: rand(3) ? 0 : 1 + rand(99),
+        maxReqLevel: rand(3) ? 0 : 1 + rand(99),
+      },
+      lang,
+    );
+}
+for (const text of ['', 'abc', '"foo"', '"s: da" extra', '"s: da" "foo|y: r"']) if (recoverVendorSel(text)) fail(`vendor: "${text}" não devia virar escolhas do Criar`);
 
 console.log(errors ? `${errors} erro(s) em ${checked} buscas` : `Tudo certo: ${checked} buscas conferidas.`);
 process.exit(errors ? 1 : 0);

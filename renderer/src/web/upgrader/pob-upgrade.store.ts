@@ -1,0 +1,76 @@
+// State of the PoB2 Comparator "Find upgrade" sub-tab. It lives while the app is open, so switching sub-tabs or tabs
+// (or "Test" on a listing) keeps the last search, its filters and the result.
+import { Injectable, inject, signal } from '@angular/core';
+import {
+  bridge,
+  type PobTraderMetaData,
+  type PobTraderModConstraint,
+  type PobTraderProgress,
+  type PobTraderSearchOpts,
+  type PobTraderSearchResult,
+  type PobTraderSlotMod,
+  type PobTraderStatWeight,
+} from '../background/bridge';
+import { ConfigService } from '../background/config.service';
+
+export type SortMode = 'statValue' | 'statValuePrice' | 'price' | 'dps' | 'ehp' | 'weight';
+export type TradeType = PobTraderSearchOpts['tradeType'];
+export type Behaviour = 'Copy Current' | 'Keep' | 'Remove';
+
+/** PoB2's default: damage counts twice as much as the effective hit pool. */
+export const DEFAULT_WEIGHTS: PobTraderStatWeight[] = [
+  { stat: 'FullDPS', label: 'Full DPS', weightMult: 1 },
+  { stat: 'TotalEHP', label: 'Effective Hit Pool', weightMult: 0.5 },
+];
+export const MAX_PAGES = 10;
+
+@Injectable({ providedIn: 'root' })
+export class PobUpgradeStore {
+  private readonly cfg = inject(ConfigService);
+  /** Build and slot the loaded data belongs to (reloaded only when they change). */
+  lastMetaKey = '';
+  lastModsKey = '';
+
+  readonly meta = signal<PobTraderMetaData | null>(null);
+  readonly slotMods = signal<PobTraderSlotMod[]>([]);
+  readonly loadingMeta = signal(false);
+  readonly searching = signal(false);
+  readonly progress = signal<PobTraderProgress | null>(null);
+  readonly error = signal('');
+  readonly tempBaselineRaw = signal('');
+  readonly tempBaselineLabel = signal('');
+  readonly itemNotice = signal('');
+  readonly detectedNotice = signal('');
+  readonly selectedSlot = signal('Weapon 1');
+  readonly selectedNodeId = signal<number | null>(null);
+  readonly leagueChoice = signal('');
+  readonly tradeType = signal<TradeType>(this.cfg.config().price.listing ?? 'securable');
+  readonly fetchPages = signal(MAX_PAGES);
+  readonly sortMode = signal<SortMode>('statValue');
+  readonly maxPrice = signal<number | null>(null);
+  /** Starts on the core currency of Settings › Price check (Exalted or Chaos); "any currency" stays one click away. */
+  readonly maxPriceType = signal<string>(this.cfg.config().price.coreCurrency ?? '');
+  readonly advancedOpen = signal(false);
+  readonly weightsOpen = signal(false);
+  readonly statWeights = signal<PobTraderStatWeight[]>(DEFAULT_WEIGHTS);
+  readonly minWeight = signal<number | null>(null);
+  readonly maxLevel = signal<number | null>(null);
+  readonly minSockets = signal<number | null>(null);
+  readonly includeCorrupted = signal(true);
+  readonly includeMirrored = signal(false);
+  // Listings are measured as sold, with their own runes and anoint, like the in-game card and ExileLens
+  // (PoB2's own trade search defaults to copying the equipped item's, which made the two disagree).
+  readonly augmentBehaviour = signal<Behaviour>('Keep');
+  readonly anointBehaviour = signal<Behaviour>('Keep');
+  readonly jewelType = signal<'Base' | 'Radius'>('Base');
+  readonly requiredMods = signal<PobTraderModConstraint[]>([]);
+  readonly blockedMods = signal<PobTraderModConstraint[]>([]);
+  readonly pasteUrl = signal('');
+  readonly result = signal<PobTraderSearchResult | null>(null);
+  readonly selectedId = signal('');
+
+  constructor() {
+    // Progress keeps arriving even when the sub-tab is closed during a search.
+    bridge.pobTrader.onProgress((p) => this.progress.set(p));
+  }
+}

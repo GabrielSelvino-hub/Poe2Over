@@ -1,0 +1,48 @@
+<header class="set-head">
+  <h2>{{ 'set.nav.account' | t }}</h2>
+</header>
+
+@if (!social.user()) {
+  <p class="set-note">{{ 'set.account.signedOut' | t }}</p>
+} @else {
+  <div class="set-row">
+    <div class="set-label">
+      <span class="t">{{ 'set.account.rc.title' | t }}</span>
+      <span class="d">{{ 'set.account.rc.desc' | t }}</span>
+    </div>
+    <div class="set-ctrl">
+      @if (rcStage() === 'idle') {
+        <button class="btn small" (click)="rcAsk()"><app-icon name="key" [size]="16" /> {{ 'set.account.rc.generate' | t }}</button>
+      }
+    </div>
+  </div>
+
+  @if (rcError(); as err) {
+    <p class="set-note rc-err" role="alert">{{ err }}</p>
+  }
+
+  @if (rcStage() === 'confirm' || rcStage() === 'busy') {
+    <section class="rc-box" role="alertdialog" aria-labelledby="rc-confirm-t">
+      <strong id="rc-confirm-t">{{ 'set.account.rc.confirmTitle' | t }}</strong>
+      <p>{{ 'set.account.rc.confirmBody' | t }}</p>
+      <div class="rc-actions">
+        <button class="btn small danger-outline" [disabled]="rcStage() === 'busy'" (click)="rcGenerate()">
+          {{ (rcStage() === 'busy' ? 'set.account.rc.working' : 'set.account.rc.confirm') | t }}
+        </button>
+        <button class="btn small" [disabled]="rcStage() === 'busy'" (click)="rcReset()">{{ 'set.account.rc.cancel' | t }}</button>
+      </div>
+    </section>
+  }
+
+  @if (rcStage() === 'shown' && rcCode(); as code) {
+    <section class="rc-box" aria-live="polite">
+      <strong>{{ 'set.account.rc.shownTitle' | t }}</strong>
+      <code class="rc-code">{{ code }}</code>
+      <p class="rc-warn">{{ 'set.account.rc.shownWarn' | t }}</p>
+      <div class="rc-actions">
+        <button class="btn small" (click)="rcCopy()"><app-icon name="copy" [size]="16" /> {{ (rcCopied() ? 'clan.copied' : 'clan.copyCode') | t }}</button>
+        <button class="btn small" (click)="rcReset()">{{ 'set.account.rc.done' | t }}</button>
+      </div>
+    </section>
+  }
+}

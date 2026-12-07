@@ -9,6 +9,7 @@
   "readMin": 5,
   "cover": "cover.webp",
   "desc": "Não precisa trocar de arma toda hora. Veja quais trocas realmente fazem diferença.",
+  "creator": "zahduk",
   "about": [
     {
       "t": "p",
@@ -171,30 +172,35 @@
           "t": "code",
           "label": "Nível 5: Shortbow",
           "pattern": "\"shortbow\"",
+          "patternPt": "",
           "note": "Destaca só os Shortbows do vendedor."
         },
         {
           "t": "code",
           "label": "Nível 16: Recurve Bow",
           "pattern": "\"recurve\"",
+          "patternPt": "",
           "note": "Destaca só os Recurve Bows."
         },
         {
           "t": "code",
           "label": "Níveis 28 e 33: Dualstring ou Cultist",
           "pattern": "\"dualstring|cultist\"",
+          "patternPt": "",
           "note": "Destaca as duas bases boas dessa faixa."
         },
         {
           "t": "code",
           "label": "Nível 45: Artillery Bow",
           "pattern": "\"artillery\"",
+          "patternPt": "",
           "note": "Destaca o grande degrau da campanha."
         },
         {
           "t": "code",
           "label": "Todos os degraus de uma vez",
           "pattern": "\"shortbow|recurve|dualstring|cultist|artillery\"",
+          "patternPt": "",
           "note": "Boa para deixar salva e usar em qualquer vendedor."
         },
         {
@@ -233,8 +239,8 @@
               "Vá de Semi-Strict, o indicado para quem está começando. Quanto mais rigoroso, menos coisa aparece. Do Very Strict para cima, só quando estiver bem equipado"
             ],
             [
-              "3. Baixar",
-              "Baixe o filtro e coloque o arquivo em Documentos > My Games > Path of Exile 2 OU faça a sincronização online e o próprio filterblade vai importar o filtro no jogo pra você"
+              "3. Sincronizar",
+              "Use a sincronização online: o FilterBlade manda o filtro direto para a sua conta e ele aparece no jogo. Assim você também pode ajustar o filtro na aba Filtro do Guia do Exilado (o passo a passo está no guia Filtro de itens)"
             ],
             [
               "4. Ligar no jogo",
@@ -245,12 +251,12 @@
         {
           "t": "callout",
           "kind": "good",
-          "text": "**Quer que os arcos chamem mais atenção?** No FilterBlade, pesquise por \"bow\", abra **Campaign Magic & Normal, Bows** e clique em **Edit visuals and sounds**. Mude do jeito que quiser e baixe o filtro de novo. Isso vale para todos os arcos normais e mágicos da campanha."
+          "text": "**Quer que os arcos chamem mais atenção?** No FilterBlade, pesquise por \"bow\", abra **Campaign Magic & Normal, Bows** e clique em **Edit visuals and sounds**. Mude do jeito que quiser e sincronize o filtro de novo. Isso vale para todos os arcos normais e mágicos da campanha."
         },
         {
           "t": "callout",
           "kind": "info",
-          "text": "**Dica:** saiu patch ou liga nova? Baixe o filtro de novo para ele ficar em dia."
+          "text": "**Dica:** saiu patch ou liga nova? Sincronize o filtro de novo para ele ficar em dia."
         }
       ]
     },

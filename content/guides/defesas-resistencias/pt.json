@@ -9,6 +9,7 @@
   "readMin": 5,
   "cover": "cover.webp",
   "desc": "Tá morrendo demais? Bora descobrir o que tem de errado nas defesas do seu personagem.",
+  "creator": "zahduk",
   "about": [
     {
       "t": "p",
@@ -172,24 +173,28 @@
           "t": "code",
           "label": "Resistências elementais",
           "pattern": "\"re res|ld res|ng res\"",
+          "patternPt": "",
           "note": "Destaca peças com resistência a fogo, gelo ou raio."
         },
         {
           "t": "code",
           "label": "Vida e resistências",
           "pattern": "\"m life|re res|ld res|ng res\"",
+          "patternPt": "",
           "note": "Boa para o dia a dia da campanha: vida máxima ou qualquer resistência elemental."
         },
         {
           "t": "code",
           "label": "Anéis e amuletos com resistência",
           "pattern": "\"s: ri|s: am\" \"re res|ld res|ng res|os res|l ele\"",
+          "patternPt": "",
           "note": "Só anéis e amuletos, e só os que têm alguma resistência (inclusive caos e \"todas as elementais\")."
         },
         {
           "t": "code",
           "label": "Resistência a caos",
           "pattern": "\"os res\"",
+          "patternPt": "",
           "note": "Para quando o caos começar a pesar, nos atos mais avançados."
         },
         {

@@ -1,13 +1,13 @@
 // Downloads from PoE2DB the inventory art of every equipment base and unique (weapons, armour, jewellery, flasks,
-// charms) for the Equipment screen of the Clan profile: public/icons/gear/*.webp, and adds the names in English and
-// Portuguese (lowercase) to public/data/base-icons.json. Usage: node scripts/import-poe2db-gear-icons.mjs
+// charms) for the Equipment screen of the Clan profile: renderer/public/icons/gear/*.webp, and adds the names in English and
+// Portuguese (lowercase) to renderer/public/data/base-icons.json. Usage: node scripts/import-poe2db-gear-icons.mjs
 // Reads one class page per language and downloads each image once; what was already downloaded is not requested again.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
-const outDir = path.join(root, 'public', 'icons', 'gear');
-const mapFile = path.join(root, 'public', 'data', 'base-icons.json');
+const outDir = path.join(root, 'renderer', 'public', 'icons', 'gear');
+const mapFile = path.join(root, 'renderer', 'public', 'data', 'base-icons.json');
 const UA =
   'Mozilla/5.0 (compatible; guia-do-exilado-import; +https://github.com/zahduk/guia-do-exilado)';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

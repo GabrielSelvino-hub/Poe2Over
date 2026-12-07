@@ -10,7 +10,7 @@ import {
   renameProfile,
   scopedProfiles,
   updateSlots,
-} from '../src/app/features/clan/gear-profiles.ts';
+} from '../renderer/src/web/clan/gear-profiles.ts';
 
 // Synthetic fixtures only (fake ids and names).
 const NOW = '2026-12-05T00:00:00.000Z';

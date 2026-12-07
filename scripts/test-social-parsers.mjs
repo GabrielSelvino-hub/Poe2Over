@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { parseItem } from '../src/app/features/item/item-parser.ts';
-import { buildGearSnapshot, classifyGearSlot, computeWeaponDps, toGearItem } from '../src/app/features/clan/gear-capture.ts';
+import { parseItem } from '../renderer/src/parser/item-parser.ts';
+import { buildGearSnapshot, classifyGearSlot, computeWeaponDps, toGearItem } from '../renderer/src/web/clan/gear-capture.ts';
 
 const require = createRequire(import.meta.url);
-const { parseLine } = require('../electron/log-watcher.cjs');
+const { parseLine } = require('../main/src/host-files/log-watcher.cjs');
 
 // 1. /played EN & PT-BR
 const pEn = parseLine('2026/12/03 14:22:10 12345 1a [INFO Client 99] : You have played for 2 days, 3 hours, 15 minutes, and 40 seconds.');

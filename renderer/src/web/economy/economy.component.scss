@@ -1,0 +1,44 @@
+:host {
+  display: block;
+}
+
+.eco {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding: var(--space-lg) var(--page-x) var(--space-xl);
+}
+
+.err {
+  margin: 0;
+  color: var(--danger);
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.main.with-detail {
+  grid-template-columns: minmax(0, 1fr) 22.5rem;
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+
+.foot .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #7bd88f;
+}

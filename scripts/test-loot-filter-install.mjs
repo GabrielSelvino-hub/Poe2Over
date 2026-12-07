@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const lf = require('../electron/loot-filters.cjs');
+const lf = require('../main/src/social/clan-filters.cjs');
 
 // Synthetic fixtures only. Every file is created inside a throwaway folder under the OS temp dir and removed at the
 // end: the real Documents folder, the game folder and any real filter are never touched.

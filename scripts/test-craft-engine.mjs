@@ -2,10 +2,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
-import * as E from '../src/app/features/craft/craft-engine.ts';
+import * as E from '../renderer/src/web/craft/craft-engine.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
-const data = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/Bows.json'), 'utf8'));
+const data = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Bows.json'), 'utf8'));
 const base = data.bases.find((b) => b.name === 'Fanatic Bow') ?? data.bases[data.bases.length - 1];
 const fresh = () => ({ slug: data.slug, base, ilvl: 82, rarity: 'normal', mods: [], sockets: 2, socketed: [] });
 const cur = (id) => E.CURRENCIES.find((m) => m.id === id);
@@ -100,7 +100,7 @@ assert.equal(E.apply(si, data, socks[0], [], rnd).key, 'craft.err.socketsFull');
 assert.equal(E.apply({ ...fresh(), sockets: 0 }, data, socks[0], [], rnd).key, 'craft.err.noSockets');
 // Fluxes: converts resistances (ring)
 {
-  const ring = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/Rings.json'), 'utf8'));
+  const ring = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Rings.json'), 'utf8'));
   const row = (fam, lvl) => ring.mods.filter((m) => m.fam === fam && m.gen === 2).sort((a, b) => b.lvl - a.lvl)[lvl];
   const it0 = { slug: 'Rings', base: ring.bases[0], ilvl: 82, rarity: 'rare', mods: [], sockets: 0, socketed: [] };
   const mk = (r, v) => ({ uid: Math.random(), row: r, vals: [v], src: 'explicit', fractured: false });
@@ -120,7 +120,7 @@ assert.equal(E.apply({ ...fresh(), sockets: 0 }, data, socks[0], [], rnd).key, '
 {
   const mg = E.apply(fresh(), data, cur('transmute'), [], rnd).item;
   assert.equal(E.apply(mg, data, cur('annul'), [], rnd).item.rarity, 'normal', 'annul tira o último mod do mágico');
-  const ring2 = JSON.parse(fs.readFileSync(path.join(root, 'public/data/craft/Rings.json'), 'utf8'));
+  const ring2 = JSON.parse(fs.readFileSync(path.join(root, 'renderer/public/data/craft/Rings.json'), 'utf8'));
   const rw = (fam) => ring2.mods.filter((m) => m.fam === fam && m.gen === 2).sort((a, b) => b.lvl - a.lvl)[0];
   const mk2 = (r, v) => ({ uid: Math.random(), row: r, vals: [v], src: 'explicit', fractured: false });
   const fx = E.apply({ slug: 'Rings', base: ring2.bases[0], ilvl: 82, rarity: 'rare', mods: [mk2(rw('ColdResistance'), 40), mk2(rw('LightningResistance'), 38)], sockets: 0, socketed: [] }, ring2, E.FLUXES.find((x) => x.id === 'flux:fire'), [], rnd);
@@ -145,5 +145,24 @@ console.log('motor OK');
   assert.equal(E.apply(fresh(), data, serle, [], rnd).ok, true);
   const s2 = E.apply(E.apply(fresh(), data, serle, [], rnd).item, data, serle, [], rnd);
   assert.equal(s2.key, 'craft.err.limited', 'Serle só 1');
+  // Only Serle's Triumph adds the extra suffix; Astrid only adds the 2nd essence.
+  const rare = (it) => ({ ...it, rarity: 'rare' });
+  assert.equal(E.sideMax(rare(s1.item), 2), 3, 'Astrid não dá sufixo extra');
+  assert.equal(E.totalMax(rare(s1.item)), 6);
+  const sr = E.apply(fresh(), data, serle, [], rnd).item;
+  assert.equal(E.sideMax(rare(sr), 2), 4, 'Serle dá +1 sufixo');
+  assert.equal(E.sideMax(rare(sr), 1), 3, 'Serle não mexe nos prefixos');
 }
 console.log('ok (runas presas)');
+
+// Chaos pool: a full rare still shows chances (one modifier taken out first), and the original item is not touched.
+{
+  let full = { ...fresh(), rarity: 'rare', mods: [] };
+  for (let i = 0; i < 6; i++) { const x = E.apply(full, data, cur('exalt'), [], rnd); assert.ok(x.ok, 'exalt cheio ' + i); full = x.item; }
+  assert.equal(full.mods.length, 6);
+  const c = E.chaosPoolItem(full);
+  assert.equal(c.mods.length, 5, 'Chaos tira um modificador antes de sortear');
+  assert.equal(full.mods.length, 6, 'o item original não muda');
+  assert.ok(E.poolGroups(c, data, { rarity: 'rare' }).totalWeight > 0, 'raro cheio ainda mostra chances no Chaos');
+  console.log('ok (chaos)');
+}

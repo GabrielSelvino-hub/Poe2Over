@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { findOwnCloud, resolveOwnGear, slotsToImport } from '../src/app/features/clan/own-gear.ts';
+import { findOwnCloud, resolveOwnGear, slotsToImport } from '../renderer/src/web/clan/own-gear.ts';
 
 // Synthetic fixtures only (fake ids, fake names).
 const ME = 'user-me-0001';

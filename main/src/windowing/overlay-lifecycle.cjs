@@ -35,10 +35,9 @@ function trackGameForOverlays(inGame) {
     overlayCoolTimer = null;
     if (overlaysWarm) return;
     overlaysWarm = true;
-    const hk = shared.config?.hotkeys || {};
-    if (hk.macroMenu && macroMenu.macroItems().length && !shared.macroWin) macroMenu.createMacroWindow();
-    if (hk.regexMenu && !shared.regexWin) regexMenu.createRegexWindow();
-    if (shared.config?.itemInfo?.enabled !== false && !shared.itemWin) itemWindow.createItemWindow();
+    // Olho O Poe Aee!: the macro and regex menus are only created on first use (each window is one more process while
+    // playing); item info and price stay ready because they answer a copy right away.
+    if (shared.config?.itemInfo?.enabled === true && !shared.itemWin) itemWindow.createItemWindow();
     if (shared.config?.price?.enabled !== false && !shared.priceWin) priceWindow.createPriceWindow();
   } else if (overlaysWarm && !overlayCoolTimer) {
     overlayCoolTimer = setTimeout(() => {

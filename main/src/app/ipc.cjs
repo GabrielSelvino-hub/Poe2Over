@@ -15,6 +15,7 @@ const gameFocus = require('../shortcuts/game-focus.cjs');
 const hotkeys = require('../shortcuts/hotkeys.cjs');
 const hudWindow = require('../windowing/hud-window.cjs');
 const overlays = require('../windowing/overlays.cjs');
+const itemWindow = require('../windowing/item-window.cjs');
 const trayMenu = require('../windowing/tray.cjs');
 const widgets = require('../windowing/widgets.cjs');
 const layoutWindow = require('../windowing/layout-window.cjs');
@@ -78,6 +79,8 @@ function registerAppIpc() {
     // Turning a feature with a key on or off registers the keys again.
     const switched = ['price', 'pob', 'layouts', 'gems', 'tree', 'stash', 'runes'].some((k) => prev?.[k]?.enabled !== shared.config?.[k]?.enabled);
     if (switched || JSON.stringify(prev?.hotkeys) !== JSON.stringify(shared.config?.hotkeys) || prev?.itemInfo?.omnikey !== shared.config?.itemInfo?.omnikey) hotkeys.registerHotkeys();
+    // Olho O Poe Aee!: turning item info off closes the open popup right away.
+    if (prev?.itemInfo?.enabled && !shared.config?.itemInfo?.enabled) itemWindow.hideItem();
     clipboardWatch.startClipboardWatch();
     const layoutChanged = (prev?.hud?.layout || 'panel') !== (shared.config?.hud?.layout || 'panel');
     if (layoutChanged || prev?.hud?.scale !== shared.config?.hud?.scale || JSON.stringify(prev?.hud?.sizes) !== JSON.stringify(shared.config?.hud?.sizes)) {

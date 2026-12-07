@@ -65,7 +65,7 @@ function takeEmotionStack(_text, parsed) {
  * clipboard watch does not stay on just for this.
  */
 function emotionRouteEnabled() {
-  return shared.config?.itemInfo?.enabled !== false;
+  return shared.config?.itemInfo?.enabled === true;
 }
 
 /**

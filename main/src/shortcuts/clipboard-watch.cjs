@@ -160,7 +160,8 @@ async function clipboardTickInner() {
         }
         // Gems, uncut gems, emotions and relics go to their own feature (anoints, gems...) when one is registered and on.
         if (routeToFeature(text)) return;
-        if (shared.config?.itemInfo?.enabled !== false) {
+        // Olho O Poe Aee!: the item popup is off until the player turns it on (Settings).
+        if (shared.config?.itemInfo?.enabled === true) {
           itemWindow.showItem(text);
           return;
         }
@@ -175,7 +176,7 @@ function stopClipboardWatch() {
 }
 
 function startClipboardWatch() {
-  const enabled = shared.config?.itemInfo?.enabled !== false || shared.config?.price?.enabled !== false || shared.config?.pob?.enabled === true || anyItemRouteOn() || !!shared.socialCaptureMode;
+  const enabled = shared.config?.itemInfo?.enabled === true || shared.config?.price?.enabled !== false || shared.config?.pob?.enabled === true || anyItemRouteOn() || !!shared.socialCaptureMode;
   if (enabled && !clipTimer) {
     // Does not read the clipboard content when starting (GGG policy: only on a player action in the game). The Windows
     // sequence number is enough to ignore what had been copied before.

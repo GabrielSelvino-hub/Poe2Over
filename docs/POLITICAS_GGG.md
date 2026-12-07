@@ -13,3 +13,16 @@ vale sempre o texto oficial: [Developer Docs](https://www.pathofexile.com/develo
 | Respeitar os limites do site de trade | Segue os limites que o site informa e espera quando precisa |
 | Sem uso comercial do jogo | App gratuito, sem anúncios, assinatura ou pagamento |
 | Não se passar pela GGG | Aviso de não afiliação no app e no README |
+
+## Olho O Poe Aee!
+
+Notas desta versão (fork do Guia do Exilado), conferidas no código em 2026-12-06:
+
+- **A área de transferência é lida por um vigia, não por tecla** (`main/src/shortcuts/clipboard-watch.cjs`). Um timer de
+  200 ms compara o número de sequência do Windows e só lê o texto quando ele muda e o PoE2 está em foco (ou logo depois de
+  um pedido de preço ou comparação feito pela tecla). Assim cada cópia é lida no máximo uma vez, mas qualquer cópia feita
+  com o jogo em foco conta, inclusive um Ctrl+C à mão. Cópias feitas fora do jogo nunca são lidas.
+- **Captura do Clã (gear, baú e empréstimo)**: enquanto a tela do Clã pede uma captura, o item que você copia no jogo
+  também vai para essa tela, até você desligar o botão de captura. É a mesma cópia descrita acima: nada é lido sem você copiar.
+- **Filtros de loot do Clã** só são gravados na pasta de filtros do PoE2, com um nome novo, sem sobrescrever nem ativar
+  nada no jogo (`main/src/social/clan-filters.cjs`).

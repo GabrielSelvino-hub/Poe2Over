@@ -11,7 +11,7 @@ const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-const CONFIG_VERSION = 16;
+const CONFIG_VERSION = 17;
 
 /** Default "App text size" (Settings › Appearance). */
 export const APP_SCALE_DEFAULT = 1;
@@ -40,7 +40,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   // --- slot: runes ---
   runes: { enabled: true, pos: null, pinned: false },
 
-  price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: false },
+  price: { enabled: true, league: '', statRange: 10, exact: true, listing: 'securable', coreCurrency: 'exalted', showSeller: false, accountName: '', defaultAll: true },
   // Optional: off until the player adds a Path of Building build.
   pob: { enabled: false, pobPath: '', activeProfileId: '', profiles: [], overlayPosition: 'cursor' },
   macros: {
@@ -53,8 +53,8 @@ export const DEFAULT_CONFIG: AppConfig = {
       { id: 'm-deaths', label: 'Mortes', command: '/deaths' },
     ],
   },
-  itemInfo: { enabled: true, omnikey: true },
-  updates: { autoCheck: true },
+  itemInfo: { enabled: false, omnikey: true },
+  updates: { autoCheck: false },
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: APP_SCALE_DEFAULT },
   window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
@@ -128,6 +128,8 @@ export class ConfigService {
   async load(): Promise<void> {
     const stored = await bridge.config.get();
     let cfg = forkBaseVersion(stored, withDefaults(stored));
+    // Olho O Poe Aee! 0.7.x at version 10 already got "all mods checked" once (the player's later choice stays).
+    const forkHadDefaultAll = !!(stored as Partial<AppConfig> | null)?.social && stored?.version === 10;
     if (!stored?.ui?.lang) {
       // 1st launch (or old config without a language): follows the Windows language; whoever already used the app in Portuguese stays in Portuguese.
       const first = !stored || Object.keys(stored).length === 0;
@@ -268,6 +270,13 @@ export class ConfigService {
         }
       }
       cfg = { ...cfg, version: 16, hud: { ...cfg.hud, scale, sizes: sizes as AppConfig['hud']['sizes'] } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 17) {
+      // v17: Olho O Poe Aee! defaults, applied once: no update check against the Guia do Exilado releases (they would
+      // replace this version) and the price check starts with every mod checked. Later choices are kept.
+      const price = forkHadDefaultAll ? cfg.price : { ...cfg.price, defaultAll: true };
+      cfg = { ...cfg, version: 17, price, updates: { ...cfg.updates, autoCheck: false } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

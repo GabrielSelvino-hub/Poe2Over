@@ -4,7 +4,7 @@
  */
 const { JsonStore } = require('../host-files/store.cjs');
 const { screen, BrowserWindow, ipcMain } = require('electron');
-const { isKeyDown } = require('../app/win32.cjs');
+const { isKeyDown, isBelowForeground } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { DRAG_MS, PRELOAD } = require('../app/constants.cjs');
 const { dlog } = require('../app/debug-log.cjs');
@@ -121,7 +121,11 @@ function widgetHasContent(kind) {
 
 /** The game may put itself on top again when focused: raises the visible widgets without stealing focus. */
 function raiseShownWidgets() {
-  for (const k of WIDGET_KINDS) if (widgetShown[k] && widgetWins[k] && !widgetWins[k].isDestroyed()) widgetWins[k].moveTop();
+  for (const k of WIDGET_KINDS) {
+    const w = widgetWins[k];
+    // Olho O Poe Aee!: only the ones the game covered.
+    if (widgetShown[k] && w && !w.isDestroyed() && isBelowForeground(w.getNativeWindowHandle())) w.moveTop();
+  }
 }
 
 function registerWidgetIpc() {

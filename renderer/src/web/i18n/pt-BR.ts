@@ -893,6 +893,8 @@ export const PT_BR: Record<string, string> = {
   'settings.hk.priceLocked': 'Checar preço: sem fechar sozinho',
   'price.title': 'Preço',
   'price.close': 'Fechar (Esc)',
+  'price.zoomOut': 'Diminuir tamanho e fonte',
+  'price.zoomIn': 'Aumentar tamanho e fonte',
   'price.pin': 'Fixar a janela (para tirar print): ela só fecha pelo × ou Esc',
   'price.unpin': 'Desafixar a janela',
   'price.loading': 'Carregando dados do site de trade…',

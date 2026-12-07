@@ -573,6 +573,31 @@ const MAX_WINDOWS = 20000;
  * Stacking order of the app's own windows (read only): for each native handle (getNativeWindowHandle) its rank from the
  * top (0 = in front), -1 when not found, or null without Windows. Walks the top-level windows from the front.
  */
+/**
+ * Olho O Poe Aee!: is one of our windows below the foreground window (the game) in the Windows z-order? Walks the
+ * top-level windows from the front (read only, like windowZOrder) until it meets either one.
+ * @param {Buffer} nativeHandle BrowserWindow.getNativeWindowHandle()
+ * @returns {boolean} true also when it cannot check (then the caller raises the window, as before)
+ */
+function isBelowForeground(nativeHandle) {
+  const a = load();
+  if (!a || !nativeHandle) return true;
+  try {
+    const fg = a.GetForegroundWindow();
+    if (!fg) return false;
+    const target = BigInt(a.koffi.address(fg));
+    const ours = nativeHandle.length >= 8 ? nativeHandle.readBigUInt64LE(0) : BigInt(nativeHandle.readUInt32LE(0));
+    for (let h = a.GetTopWindow(null), n = 0; h && n < MAX_WINDOWS; h = a.GetWindow(h, GW_HWNDNEXT), n++) {
+      const addr = BigInt(a.koffi.address(h));
+      if (addr === ours) return false;
+      if (addr === target) return true;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 function windowZOrder(handles) {
   const a = load();
   if (!a || !handles.length) return null;
@@ -590,4 +615,4 @@ function windowZOrder(handles) {
   }
 }
 
-module.exports = { gameClientRect, windowZOrder, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };
+module.exports = { gameClientRect, windowZOrder, isBelowForeground, watchForeground, setExtraTitle, foregroundHandle, restoreForeground, focusGameWindow, copyItemForPrice, copyDeadline, COPY_WAIT_MS, modifiersOf, foregroundInfo, gameWindowExists, sendAdvancedCopy, clipboardSequence, sendChatPaste, isKeyDown, keyRepeatDelayMs, vkOf, sendKeyTap, sendCtrlTap };

@@ -894,6 +894,8 @@ export const EN: Record<string, string> = {
   'settings.hk.priceLocked': 'Price check: without auto-hide',
   'price.title': 'Price',
   'price.close': 'Close (Esc)',
+  'price.zoomOut': 'Decrease window and text size',
+  'price.zoomIn': 'Increase window and text size',
   'price.pin': 'Pin the window (for screenshots): it only closes with × or Esc',
   'price.unpin': 'Unpin the window',
   'price.loading': 'Loading trade site data…',

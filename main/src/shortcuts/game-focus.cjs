@@ -3,7 +3,7 @@
  * Environment: game focus and inactivity (AFK), and what changes on screen with them.
  */
 const { BrowserWindow, powerMonitor } = require('electron');
-const { foregroundInfo, restoreForeground, gameWindowExists, setExtraTitle, foregroundHandle } = require('../app/win32.cjs');
+const { foregroundInfo, restoreForeground, gameWindowExists, setExtraTitle, foregroundHandle, isBelowForeground } = require('../app/win32.cjs');
 const shared = require('../app/shared.cjs');
 const { dlog } = require('../app/debug-log.cjs');
 const hotkeys = require('./hotkeys.cjs');
@@ -252,9 +252,10 @@ function pollEnv() {
   syncHotkeys(fg);
   widgets.evalWidgets(fg);
   // The game may put itself on top again (also "topmost") when focused: raise the overlays again without stealing focus.
+  // Olho O Poe Aee!: only when the game really is above them (raising every second made Windows recompose the screen for nothing).
   if (fg.poeFocused) {
     try {
-      if (shared.hudWin && !shared.hudWin.isDestroyed() && shared.hudWin.isVisible()) shared.hudWin.moveTop();
+      if (shared.hudWin && !shared.hudWin.isDestroyed() && shared.hudWin.isVisible() && isBelowForeground(shared.hudWin.getNativeWindowHandle())) shared.hudWin.moveTop();
       widgets.raiseShownWidgets();
     } catch {
       /* ignore */

@@ -2114,6 +2114,7 @@ export const EN: Record<string, string> = {
   'clan.gear.weaponSet': 'Weapon set',
   'clan.gear.equipment': 'Equipment',
   'clan.gear.remove': 'Remove',
+  'clan.gear.trade': 'Search similar items on trade',
   'clan.gear.loading': 'Loading the gear saved in the cloud…',
   'clan.gear.loadError': 'Could not load the gear from the cloud. What you captured on this computer is still here.',
   'clan.gear.retry': 'Try again',

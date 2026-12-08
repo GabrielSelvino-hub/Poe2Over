@@ -2113,6 +2113,7 @@ export const PT_BR: Record<string, string> = {
   'clan.gear.weaponSet': 'Conjunto de armas',
   'clan.gear.equipment': 'Equipamento',
   'clan.gear.remove': 'Remover',
+  'clan.gear.trade': 'Buscar itens parecidos no trade',
   'clan.gear.loading': 'Carregando o gear salvo na nuvem…',
   'clan.gear.loadError': 'Não foi possível carregar o gear da nuvem. O que você capturou neste computador continua aqui.',
   'clan.gear.retry': 'Tentar de novo',

@@ -2,13 +2,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
   model,
   output,
   signal,
 } from '@angular/core';
 import { TPipe } from '../i18n/i18n';
+import { IconComponent } from '../ui/icon.component';
 import { GEAR_SLOTS } from './gear-capture';
+import { GearTradeService } from './gear-trade';
 import type { GearItemData } from './social-models';
 
 /** Base or unique name (lowercase, English or Portuguese) → inventory art (public/data/base-icons.json). */
@@ -59,7 +62,7 @@ interface Tip {
  */
 @Component({
   selector: 'app-gear-paperdoll',
-  imports: [TPipe],
+  imports: [TPipe, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'pinned.set(null)', '(document:click)': 'pinned.set(null)' },
   template: `
@@ -127,6 +130,15 @@ interface Tip {
               } @else {
                 <span class="nm">{{ it.name }}</span>
               }
+
+              <span
+                [class]="'shop' + (trading() === it ? ' busy' : '')"
+                role="button"
+                [title]="'clan.gear.trade' | t"
+                [attr.aria-label]="'clan.gear.trade' | t"
+                (click)="trade(it, $event)"
+                ><app-icon name="bag" [size]="12"
+              /></span>
               @if (editable()) {
                 <span
                   class="rm"
@@ -162,6 +174,15 @@ interface Tip {
                 } @else {
                   <span class="nm">{{ it.name }}</span>
                 }
+
+                <span
+                  [class]="'shop' + (trading() === it ? ' busy' : '')"
+                  role="button"
+                  [title]="'clan.gear.trade' | t"
+                  [attr.aria-label]="'clan.gear.trade' | t"
+                  (click)="trade(it, $event)"
+                  ><app-icon name="bag" [size]="12"
+                /></span>
                 @if (editable()) {
                   <span
                     class="rm"
@@ -407,6 +428,40 @@ interface Tip {
     .r-magic .nm {
       color: #8888ff;
     }
+    .shop {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      z-index: 1;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border: 1px solid rgba(201, 162, 122, 0.45);
+      border-radius: 4px;
+      background: rgba(12, 10, 8, 0.78);
+      color: #c9a27a;
+      cursor: pointer;
+      opacity: 0.75;
+      transition: opacity 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .cell:hover .shop {
+      opacity: 1;
+    }
+    .shop:hover {
+      color: #f4ebde;
+      border-color: var(--copper-2);
+    }
+    .shop.busy {
+      opacity: 0.5;
+      cursor: progress;
+    }
+    .charm .shop {
+      top: 1px;
+      left: 1px;
+      width: 15px;
+      height: 15px;
+    }
     .rm {
       position: absolute;
       top: 1px;
@@ -531,6 +586,9 @@ export class GearPaperdollComponent {
   /** Weapon set shown (I or II); two-way, so my profile can capture into the set being viewed. */
   readonly weaponSet = model<1 | 2>(1);
   readonly remove = output<string>();
+  private gearTrade = inject(GearTradeService);
+  /** Item whose trade search is being prepared (the first time loads the trade site data). */
+  protected readonly trading = signal<GearItemData | null>(null);
 
   protected readonly hovered = signal<Tip | null>(null);
   protected readonly pinned = signal<Tip | null>(null);
@@ -541,6 +599,14 @@ export class GearPaperdollComponent {
 
   constructor() {
     loadBaseIcons();
+  }
+
+  /** Shop icon: opens the trade site (same league as the price check) searching for items like this one. */
+  protected trade(it: GearItemData, ev: Event): void {
+    ev.stopPropagation();
+    if (this.trading()) return;
+    this.trading.set(it);
+    void this.gearTrade.open(it).finally(() => this.trading.set(null));
   }
 
   /** Slots one row down (row 1 holds the I / II toggles). */

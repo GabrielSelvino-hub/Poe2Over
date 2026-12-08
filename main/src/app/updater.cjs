@@ -1,6 +1,6 @@
 'use strict';
 /**
- * Updater: checks the latest GitHub Release (zahduk/guia-do-exilado),
+ * Updater: checks the latest GitHub Release of Olho O Poe Aee! (GabrielSelvino-hub/Poe2Over),
  * downloads the right EXE (installer or portable) and runs it.
  *
  * - Installed version (NSIS): downloads the installer, runs it silently (/S) and reopens the app.
@@ -17,8 +17,9 @@ const { Readable, Transform } = require('node:stream');
 const { pipeline } = require('node:stream/promises');
 const { tr } = require('./lang.cjs');
 
-// Fork repo for releases (empty = no update check, so the upstream release never overwrites this fork).
-const REPO = process.env.POE2OVER_UPDATE_REPO || '';
+// Releases of this fork only: the Guia do Exilado releases never replace Olho O Poe Aee!.
+// POE2OVER_UPDATE_REPO can point to another repository for tests.
+const REPO = process.env.POE2OVER_UPDATE_REPO || 'GabrielSelvino-hub/Poe2Over';
 /** Longest wait for the release check, and longest time the installer download may go without receiving any data. */
 const CHECK_TIMEOUT_MS = 15000;
 const DOWNLOAD_STALL_MS = 60 * 1000;

@@ -11,7 +11,7 @@ const SEED_STRINGS: SavedString[] = [
 ];
 
 /** Config format version; goes up when a default changes and needs migration. */
-const CONFIG_VERSION = 17;
+const CONFIG_VERSION = 18;
 
 /** Default "App text size" (Settings › Appearance). */
 export const APP_SCALE_DEFAULT = 1;
@@ -54,7 +54,7 @@ export const DEFAULT_CONFIG: AppConfig = {
     ],
   },
   itemInfo: { enabled: false, omnikey: true },
-  updates: { autoCheck: false },
+  updates: { autoCheck: true },
   ui: { lang: 'pt-BR', gameNames: 'en', appScale: APP_SCALE_DEFAULT },
   window: { escMenu: true, startMinimized: false, disableGpu: false },
   obs: { enabled: false, port: 47631, key: '' },
@@ -277,6 +277,11 @@ export class ConfigService {
       // replace this version) and the price check starts with every mod checked. Later choices are kept.
       const price = forkHadDefaultAll ? cfg.price : { ...cfg.price, defaultAll: true };
       cfg = { ...cfg, version: 17, price, updates: { ...cfg.updates, autoCheck: false } };
+      await bridge.config.set(cfg);
+    }
+    if ((cfg.version ?? 1) < 18) {
+      // v18: updates now come from the Olho O Poe Aee! releases (main/src/app/updater.cjs), so the check is on again.
+      cfg = { ...cfg, version: 18, updates: { ...cfg.updates, autoCheck: true } };
       await bridge.config.set(cfg);
     }
     if (!cfg.regex.seeded) {

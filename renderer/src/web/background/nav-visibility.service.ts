@@ -7,6 +7,7 @@ export const NAV_TABS = [
   { id: 'campaign', path: '/campanha', icon: 'map', label: 'nav.campaign' },
   { id: 'regex', path: '/regex', icon: 'search', label: 'nav.regex' },
   { id: 'lootfilter', path: '/filtro', icon: 'layers', label: 'nav.lootfilter' },
+  { id: 'myBuild', path: '/minha-build', icon: 'route', label: 'nav.myBuild' },
   { id: 'upgrader', path: '/upgrader', icon: 'swords', label: 'nav.upgrader' },
   { id: 'economy', path: '/economia', icon: 'coins', label: 'nav.economy' },
   { id: 'guides', path: '/guias', icon: 'book', label: 'nav.guides' },
